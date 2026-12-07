@@ -1,6 +1,6 @@
 # M1 S1 plan
 
-Module 1 Segment 1, from Sairam's guide doc (`guide_doc_module_1_seg_1.pdf`) and the Notion objectives export. Each part lists its objective (the guide's objective number in brackets) and what it builds on. The detailed Step 2 notes for parts not yet rebuilt (planned cards, illustration, practice tiers, quiz items tagged [E]/[F]/[N]) are in the "M1 S1 plan" tab of the [DSA Course Planning Method doc](https://claude.ai/artifact/7r6J2QeLnAtBsW57gsvih6), kept read-only as background; read that tab before rebuilding a part. Where it disagrees with this file or the guide, this repo wins.
+Module 1 Segment 1, from Sairam's guide doc (`guide_doc_module_1_seg_1.pdf`, which holds the objectives and reading order). His existing quiz questions are in the Notion quiz bank export (`ExportBlock-cfe528c2…`): pages per Topic 1 objective, o1 (arrays), o2 (intervals) and o - tp (two pointers). Each part lists its objective (the guide's objective number in brackets) and what it builds on. The detailed Step 2 notes for parts not yet rebuilt (planned cards, illustration, practice tiers, quiz items tagged [E]/[F]/[N]) are in the "M1 S1 plan" tab of the [DSA Course Planning Method doc](https://claude.ai/artifact/7r6J2QeLnAtBsW57gsvih6), kept read-only as background; read that tab before rebuilding a part. Where it disagrees with this file or the guide, this repo wins.
 
 ## Parts and objectives
 
