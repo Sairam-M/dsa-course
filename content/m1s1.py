@@ -680,7 +680,7 @@ part("2.2", 2, "Search, insert and delete", "Say how sorted and unsorted arrays 
    {"k": "link", "label": "Now try it yourself", "href": "#/p/2.2.1"}
   )])
 part("2.2.1", 2, "Try it: Search, insert and delete", "Solve at least one problem on your own, from a blank page.",
-   {"k": "card", "h": "Now try it yourself", "p": ["Reading and playing are not the same as solving a problem on your own. Interviews test whether you can write it, from a blank page, without help.", "Pick the first problem below and give it a real try before you look anything up: about 20 minutes. If you get stuck, read a solution, then close it and write it again from memory the next day. Tick each one you try."]},
+   {"k": "card", "h": "Now try it yourself", "p": ["Reading and playing are not the same as solving a problem on your own. Interviews test whether you can write it, from a blank page, without help.", "Pick the first problem below and give it a real try before you look anything up: about 20 minutes. If you get stuck, read a solution, then close it and write it again from memory the next day. Tick each one you try.", "<b>Best on a laptop:</b> you will be writing code."]},
    prac(("27. Remove Element", "https://leetcode.com/problems/remove-element/", "LeetCode"), ("35. Search Insert Position", "https://leetcode.com/problems/search-insert-position/", "LeetCode"), ("704. Binary Search", "https://leetcode.com/problems/binary-search/", "LeetCode")),
    kind="try")
 
@@ -791,7 +791,7 @@ part("2.3", 2, "Reverse", "Write reverse for an array.",
    {"k": "link", "label": "Now try it yourself", "href": "#/p/2.3.1"}
   )])
 part("2.3.1", 2, "Try it: Reverse", "Solve at least one problem on your own, from a blank page.",
-   {"k": "card", "h": "Now try it yourself", "p": ["Reading and playing are not the same as solving a problem on your own. Interviews test whether you can write it, from a blank page, without help.", "Pick the first problem below and give it a real try before you look anything up: about 20 minutes. If you get stuck, read a solution, then close it and write it again from memory the next day. Tick each one you try."]},
+   {"k": "card", "h": "Now try it yourself", "p": ["Reading and playing are not the same as solving a problem on your own. Interviews test whether you can write it, from a blank page, without help.", "Pick the first problem below and give it a real try before you look anything up: about 20 minutes. If you get stuck, read a solution, then close it and write it again from memory the next day. Tick each one you try.", "<b>Best on a laptop:</b> you will be writing code."]},
    prac(("Reverse an array (GeeksforGeeks)", g("write-a-program-to-reverse-an-array-or-string"), "Target practice: write it yourself"), ("344. Reverse String", "https://leetcode.com/problems/reverse-string/", "LeetCode")),
    kind="try")
 part("2.4", 2, "Rotate on top of reverse", "Build rotate from reverse and give the complexity of both.",
@@ -836,7 +836,7 @@ part("2.4", 2, "Rotate on top of reverse", "Build rotate from reverse and give t
    {"k": "link", "label": "Now try it yourself", "href": "#/p/2.4.1"}
   )])
 part("2.4.1", 2, "Try it: Rotate on top of reverse", "Solve at least one problem on your own, from a blank page.",
-   {"k": "card", "h": "Now try it yourself", "p": ["Reading and playing are not the same as solving a problem on your own. Interviews test whether you can write it, from a blank page, without help.", "Pick the first problem below and give it a real try before you look anything up: about 20 minutes. If you get stuck, read a solution, then close it and write it again from memory the next day. Tick each one you try."]},
+   {"k": "card", "h": "Now try it yourself", "p": ["Reading and playing are not the same as solving a problem on your own. Interviews test whether you can write it, from a blank page, without help.", "Pick the first problem below and give it a real try before you look anything up: about 20 minutes. If you get stuck, read a solution, then close it and write it again from memory the next day. Tick each one you try.", "<b>Best on a laptop:</b> you will be writing code."]},
    prac(("Left rotate (read, remember the reverse-based solution)", g("array-rotation"), "Read"), ("Right rotate (try yourself)", g("print-array-after-it-is-right-rotated-k-times"), "Try"), ("Reversal algorithm", g("program-for-array-rotation-continued-reversal-algorithm"), "Read"), ("189. Rotate Array", "https://leetcode.com/problems/rotate-array/", "LeetCode")),
    kind="try")
 part("2.q", 2, "Array quiz", "Mixed check across Topic 2.", quiz(
@@ -935,7 +935,7 @@ part("5.1", 5, "Two sum on a sorted array", "Say why sorting helps, which pointe
    {"k": "link", "label": "Now try it yourself", "href": "#/p/5.1.1"}
   )])
 part("5.1.1", 5, "Try it: Two sum on a sorted array", "Solve at least one problem on your own, from a blank page.",
-   {"k": "card", "h": "Now try it yourself", "p": ["Reading and playing are not the same as solving a problem on your own. Interviews test whether you can write it, from a blank page, without help.", "Pick the first problem below and give it a real try before you look anything up: about 20 minutes. If you get stuck, read a solution, then close it and write it again from memory the next day. Tick each one you try."]},
+   {"k": "card", "h": "Now try it yourself", "p": ["Reading and playing are not the same as solving a problem on your own. Interviews test whether you can write it, from a blank page, without help.", "Pick the first problem below and give it a real try before you look anything up: about 20 minutes. If you get stuck, read a solution, then close it and write it again from memory the next day. Tick each one you try.", "<b>Best on a laptop:</b> you will be writing code."]},
    prac(("Two pointers technique: the problem and solution on GeeksforGeeks", g("two-pointers-technique"), "Read, then code it yourself"), ("Two Sum II, sorted input (LeetCode)", "https://leetcode.com/problems/two-sum-ii-input-array-is-sorted/", "Target practice"), ("125. Valid Palindrome", "https://leetcode.com/problems/valid-palindrome/", "LeetCode"), ("344. Reverse String", "https://leetcode.com/problems/reverse-string/", "LeetCode")),
    kind="try")
 part("5.2", 5, "Triplets as two sum", "Reduce a bigger problem to two sum.",

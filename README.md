@@ -1,13 +1,12 @@
 # DSA Foundations Lab (Module 1, Segment 1)
 
-Interactive course for product-company coding rounds. Single-page app, published as a claude.ai artifact:
-https://claude.ai/artifact/1RDsmpX88oSF4LGxU54kyC
+Interactive course for product-company coding rounds. Single-page app, live on GitHub Pages:
+https://sairam-m.github.io/dsa-course/
 
-Rules for writing lessons: "DSA Course: Lesson Authoring Guide" (https://claude.ai/artifact/GzqzTCC48a4dM38CwyPhD6).
-Plan and objectives per part: "DSA Course Planning Method" (https://claude.ai/artifact/7r6J2QeLnAtBsW57gsvih6).
+Rules for writing lessons: guide/AUTHORING_GUIDE.md. Objectives per part and the LeetCode mapping: guide/M1S1_PLAN.md.
 
 ## Build
-    python3 build.py        # runs every check, writes dist/artifact.html (publish) and dist/index.html (tests)
+    python3 build.py        # runs every check, writes dist/ (tests) and docs/index.html (the site)
 Needs python3, javac/java and g++ (Java and C++ code is compiled and run at build time).
 
 ## Files
@@ -19,3 +18,5 @@ Needs python3, javac/java and g++ (Java and C++ code is compiled and run at buil
 - content/prompts.py copy-prompt builders (visualizer, more questions, code-tracing tutor)
 - src/boards.js      every interactive board;  src/app.js  shell, tabs, quiz, language switch;  src/style.css
 - tests/             Playwright playthroughs (python3 tests/test_topic1.py)
+- docs/              built site served by GitHub Pages (do not edit by hand)
+- guide/             authoring guide and segment plan (master copies)

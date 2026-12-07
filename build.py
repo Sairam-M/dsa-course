@@ -27,4 +27,7 @@ frag = f"""<title>DSA Foundations Lab</title>
 (root / "dist").mkdir(exist_ok=True)
 (root / "dist/artifact.html").write_text(frag)
 (root / "dist/index.html").write_text("<!doctype html><html lang=en><head><meta charset=utf-8>" + frag + "</head></html>")
+(root / "docs").mkdir(exist_ok=True)
+(root / "docs/index.html").write_text("<!doctype html><html lang=en><head><meta charset=utf-8>" + frag + "</head></html>")  # GitHub Pages
+(root / "docs/.nojekyll").write_text("")
 print("parts", len(m1s1.PARTS), "quiz items", n, "bytes", len(frag))

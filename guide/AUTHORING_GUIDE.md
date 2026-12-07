@@ -1,0 +1,162 @@
+# DSA Course: Lesson Authoring Guide
+
+The rules for writing a lesson part so it comes out the way Sairam expects. Built from his feedback on M1 S1 (Topics 1 and 2 and part 5.1). This file is the master copy; edit it here (or on the GitHub site) as we learn more. The plan for each part is in [M1S1_PLAN.md](M1S1_PLAN.md).
+
+## Start a new session here
+
+1. **Get the code.** Attach the repo [Sairam-M/dsa-course](https://github.com/Sairam-M/dsa-course) to the session and clone it (branch `main`). Run `python3 build.py`. The build runs every check (answer keys computed by code, every Java and C++ snippet compiled and run) and writes `dist/` (for tests) and `docs/index.html` (the live site).
+2. **Read** this guide and [M1S1_PLAN.md](M1S1_PLAN.md) (objectives per part, the LeetCode mapping, open gaps).
+3. **Test** with the Playwright scripts in `tests/` at 360px and 390px. Solve each new challenge right and wrong, read the coaching text, look at the screenshots.
+4. **Publish** by committing and pushing to `main`. GitHub Pages serves `docs/index.html` at **https://sairam-m.github.io/dsa-course/** within about a minute. Commit and push after each finished part. (The old claude.ai artifact page is retired and points to the Pages link.)
+5. **Source material from Sairam.** Ask for what the segment needs: the guide doc PDF for the segment (`guide_doc_module_1_seg_1.pdf`, `Guidance_doc_Module_1_Segment_4.pdf`), the Notion exports (objectives pages; the roadmap and DSA DB pages per topic), `Resource_Links….md`, `Leetcode_Equivalent_Copy.xlsx` (master problem sheet, also a [Google Sheet](https://docs.google.com/spreadsheets/d/14f0kmwQZmQFHQ6DqPFS0DvkFbxTvX8le/edit)), topic notes from his Drive (for Topic 1: Growth variable, Deceptive loops, Hidden costs PDFs), and the system design app spec for look and feel. Ask for a topic's notes before writing examples from scratch.
+
+**Student-tester review.** A separate agent plays a first-time learner and reports bugs and confusions. It takes real time, so run it once per finished segment (and after any new kind of board), not per part. Review this policy after two or three runs.
+
+**Working style.** One part at a time; wait for Sairam's reaction. Flag decisions that are his; fix clear bugs yourself. Sairam does not edit these files himself except on the GitHub site, so keep them current.
+
+## Aim
+
+Help a learner meet the part's objective. Assessment is a means to that, not the goal. Teach first, then let the learner play, then check only what is worth checking. Every part is built from objectives (Step 1: objectives and content design), then sequenced into topic parts (Step 2: sequencing).
+
+Reference parts to copy from: **5.1 Two sum on a sorted array** (pattern), **1.1 Order of growth** and **2.1 Array basics** (concepts), **2.2** (process shown step by step), **1.3 / 1.4** (simple examples, advanced material split off to 1.6).
+
+## Devices
+
+Mobile-first for learning, desktop for practice. Learn, Challenge and Quiz must work at 360px (short cards, tap targets, no horizontal page scroll). Try-it parts say "Best on a laptop: you will be writing code." On desktop the app is a centred 760px column; that is fine for now. For larger visuals later (trees, graphs), design the phone layout first and let desktop show more side by side.
+
+## Part shape
+
+A part has up to four tabs with a progress bar and a tick on each finished tab. The shape adapts to the topic; drop or rename a tab when it does not fit.
+
+| Tab | What it holds |
+| --- | --- |
+| Learn | Why this matters (only when starting cold would feel random), the problem or idea in short cards, a toy at the moment the idea lands, an interview line |
+| Challenge | One goal per tab with pass/fail tests that the learner reaches by doing something |
+| Reference or Code | Reference: material that extends Learn (tables, links). Code: the code in three languages, the trace prompt, a card on the line that matters, reading links. Use Code only when the objective includes the code |
+| Quiz | Questions that deepen understanding, then a copy-prompt card for more |
+
+**Try it parts.** Every part with practice problems is followed by its own try part, numbered `.1` (2.3 then 2.3.1 "Try it: Reverse"). It is indented under its parent on the home list with a dashed outline. It holds a card on why trying matters (a real 20-minute attempt before looking anything up; if stuck, read a solution, then rewrite it from memory the next day; best on a laptop), then the GFG and LeetCode links with their tiers (read, walkthrough, try, target practice, LeetCode), each with a saved "I tried it" tick. It counts as finished once one problem is ticked, so progress and Continue push learners into it. The parent's Quiz ends with a "Now try it yourself" link to it. Problems never sit inside Code or Reference tabs. Parts with no problems have no try part (Topic 1).
+
+**Advanced parts.** Material that needs later tools gets its own part at the end of the topic, tagged `advanced: come back later`, with the prerequisites in its first card (1.6 needs a set, a stack, a heap, counting sort, lists of lists). The main part links to it. Continue on the home page skips advanced parts.
+
+**Simple examples in the main part.** Each idea gets the simplest example that meets the objective (1.3: two inputs, values not length, a condition, a fixed 26; 1.4: one loop that is O(n²), runs of equal values and a fixed outer loop that are O(n), one line that hides a loop). Harder examples move to the advanced part.
+
+## Learn tab
+
+- Open with why the learner needs this only when starting cold would feel random (1.1: "Two programs can both give the right answer. One copes with a big input and one does not."). When a part builds on the previous one, one linking sentence in the problem card is enough (2.4: "You can now reverse any range. This part uses that to build rotation, which is also an interview question on its own.").
+- State the problem first, in plain words, with a tiny example. Do not discuss a nuance of a problem the learner has not met (5.1's first draft talked about pointer rules before saying what two sum is).
+- Define every input a walkthrough uses (1.4's sliding window first ran without saying what the target t was).
+- Never point forward to parts the learner has not reached (1.5 first said "you have already seen" 2.3 and 2.4).
+- Cards are short: a sentence or two, key terms in bold, concrete numbers.
+- Put a toy where the idea lands, not after a wall of text.
+- If the objective names a term, teach the term (2.1's first draft expected address arithmetic but never introduced the index).
+- Close with a "Say it in an interview" card: two or three sentences the learner could say aloud.
+
+## Toy and challenge
+
+A **toy** is free play with instant feedback (5.1: tap any two numbers, see their sum, see a number crossed out only when the check proves it useless).
+
+A **challenge** has a goal, two or three tests that show pass, fail or pending, a Hint button, and one coaching sentence after every move. The learner reaches the goal by manipulating something, not by answering a question. If a task is really a question with a fixed answer, it belongs in the Quiz.
+
+| Part | Bad challenge | Good challenge |
+| --- | --- | --- |
+| 1.1 | Pick the cheapest of three formulas with tricky constants | Four mystery programs: grow N, read the ratio, name the family (guessing before growing N is blocked) |
+| 2.1 | Five questions ending in address arithmetic | Hands-on index tasks, including adding a student and seeing the last index change |
+| 5.1 | A multiple-choice question about which pointer moves | Drive the pointers. Tests: find the pair, at most n − 1 checks, never discard part of an answer, every move follows the sum |
+
+Rules learned so far:
+
+- **Test the objective, not a side skill.** Prefer large, realistic numbers over trick numbers.
+- **Every move must be justified.** A board must not reward a move that happens to work for the wrong reason (5.1 once accepted throwing away 9 when the sum was too small).
+- **Match the challenge to the level of the topic.** For simple operations the challenge is the mechanics (do the shifting yourself). A decision problem comes second, with no predict gate.
+- **Show a process one step at a time.** Start with an empty box, move one element per step with a Next step button and a one-line caption (2.2 is the model). Step data is generated in Python by running the algorithm.
+- **Drop a tab that only repeats Learn** (2.3 has no Challenge).
+- **Teach one case, let the learner work out its twin** (2.4 teaches left rotation; the challenge asks for right). This is a logic try in the app; a coding try belongs in a try part. Change the inputs Learn used (2.4 Learn k = 2, challenge k = 3 on 7 elements).
+- **Do not show the answer on screen.** Colours or markers that help in Learn can give the answer away; start the challenge plain and let Hint turn them on.
+- **Show counts only after a correct pick** when the counts would reveal the answer (2.2 workloads).
+- **Ask the question the tab is about.** "Tap the line that keeps this O(n)" when the key line itself costs nothing (1.4).
+- **Never mutate course data in a board.** Copy arrays per render (2.1 once kept a sixth box after leaving the tab).
+- **Never render an optional attribute as null** (`disabled:null` disables the element for good). Set the property in code only when true.
+
+## Predict then play
+
+A prediction gate is optional. Use it only when the learner probably holds a belief worth testing ("5N + 100 steps: what happens when N doubles?"). Not for trivia ("index of the last of 5 boxes?"). When used, the board shows greyed out behind the question and unlocks when answered or skipped.
+
+## Quiz tab
+
+- Keep questions that deepen understanding or are important. No target count.
+- Reuse Sairam's existing quiz items where valid (tag [E] correct, [F] needs a fix, [N] new in planning).
+- Every answer key is computed by running code at build time; the build fails on a wrong key.
+- Options are shuffled by the app; answers are stored by option text.
+- Types: `mcq`, `multi`, `order`. Snippets are given in Python and translated in `content/lang3.py` (compiled at build time), or passed as a ready three-language dict.
+
+## Copy-prompt cards
+
+Built by `content/prompts.py`:
+
+- `P_VIZ` (Challenge or Learn): asks an AI chat to build a visualizer for the learner's own inputs, verifying its logic by running code.
+- `P_QUIZ` (Quiz): asks for more questions on the objective.
+- `P_WALK(what, codes, track)` (Code tab only): a trace tutor, one version per language. Sairam tested it in ChatGPT. Rules: the goal is learning to trace, never to guess the final answer; show the code with line numbers and a small input; set up a trace table (line about to run plus the things to track, and why); the AI fills the first two or three rows by running code; then the learner fills each next row, gets checked, and gets the row only after two tries; at the end name the key line and offer a rerun on an edge case; ask if anything is unclear. Write what to track into `track` (array: the array, loop variable, value moved; two pointers: left, right, sum, decision; recursion: the call stack; tree walk: current node plus the stack or queue).
+
+## Code and languages
+
+- Every piece of code is in Python, Java and C++: code blocks, quiz snippets, toys and challenges. One "Code in" switch under the objective on every part (and on home) is saved in the browser; every code element follows it.
+- Verified at build time: `content/verify_code.py` (Code tabs), `lang3.py` (quiz snippets), `loops3.py` (loop programs written once, printed in three languages, step counts checked by running Java and C++), `growvar.py`, `simple1.py`, `adv.py` (Topic 1 examples).
+- Prose names all three languages where it mentions a call (`x not in out`, `out.contains(x)`, `find`). Chip and button labels use plain words ("j runs n times").
+- Check every example from a source by running it. Sairam's Topic 1 notes had four bugs (removing while iterating, C++ `s += ch` is not O(n²), a Java typo).
+- Long code lines scroll sideways inside the code box. Do not wrap them. Keep lines short so most fit at 360px.
+- Link GFG and LeetCode only after the idea is taught, in try parts. LeetCode problems come from the master sheet, mapped by GFG link, not by problem name; mark Premium ones. Tamil-only material is dropped unless usable.
+
+## Writing style
+
+Plain words, short sentences, concrete numbers, key terms in bold. Feedback names the specific mistake ("you multiplied by 8, but index 7 is 7 steps from the start"), not just "wrong".
+
+## UI rules
+
+- Palette and fonts match the system design app: teal accent, Bricolage Grotesque headings, Inter body, JetBrains Mono code. Light and dark mode.
+- Check at 360px and 390px. No horizontal page scroll. Wrap titles and table headers. Tables wrap or scroll inside their card. A row of up to 7 array cells fits on one line on a phone.
+- Show big numbers compactly (2×10⁷).
+- Tab labels stay short. No empty boxes or leftover placeholder text. Totals only where adding makes sense.
+
+## Building and checking a part
+
+1. Write the part in `content/m1s1.py` with the helpers `part`, `step`, `card`, `soft`, `prose`, `think`, `code`, `table`, `prompt`, `nxt`, `quiz`, `mcq`, `multi`, `order`, `board`, `prac`; try parts use `kind="try"`, advanced parts a `tag`.
+2. Add Python assertions for every number a board or question relies on.
+3. Run `python3 build.py`. It fails on a wrong key or a broken snippet.
+4. Play it with Playwright at 360px and 390px, in at least two languages: solve each challenge right and wrong, read the coaching, check overflow and console errors, read the screenshots.
+5. Commit and push to `main` (publishes to GitHub Pages).
+6. Wait for Sairam's reaction before the next part.
+
+## Boards available (src/boards.js)
+
+| Board | Used for |
+| --- | --- |
+| growth (orders, bigO, budget, families), slider, mystery | Topic 1.1 growth tables, two functions at N, mystery programs |
+| terms, simplify | 1.2 term shares and the constant; strike out terms |
+| linecount, build | 1.3 line counts per n; build a program for a target class |
+| growvar | 1.3 and 1.6 "which variable grows" with code and input presets |
+| spot, foo | 1.4 tap the line that decides the cost; one loop that is O(n²) |
+| steps | Generic step-through (array, highlights, pointer labels, temp box, code line), data generated in Python |
+| idx, tasks, array | 2.1 indexes and tasks |
+| looktoy, shift, shiftchal, workloads | 2.2 search, shifting toy and challenge, which array for which job |
+| revchal, rotchal | 2.3 reverse by swapping; 2.4 rotate with reversals (colours behind Hint) |
+| pairtoy, ptrchallenge, pointer | 5.1 two sum toy and challenge; triplet, container and move-zeros walks |
+| timeline, merge, tally, swap, range | Old-shape parts (intervals, counting sort, reverse stepper, range puzzle) |
+
+New topics usually need one new board, designed from the objective.
+
+## Status
+
+- Rebuilt in the new shape: Topic 1 (1.1 to 1.5, plus advanced 1.6), Topic 2 (2.1 to 2.4), 5.1. Try parts: 2.2.1, 2.3.1, 2.4.1, 5.1.1.
+- Still in the old shape: 3.1, 3.2, 4.1, 4.2, 5.2, 6.1, 7.1, 8.1. Topic quizzes and the checkpoint stay plain quizzes. Next: 3.1.
+- The app is M1 S1 only. M1 S4 onward is not built.
+- Live site: https://sairam-m.github.io/dsa-course/ (GitHub Pages from `docs/`).
+
+## Open items
+
+- Sairam's list of common comparator mistakes per language, needed for 3.2.
+- Not seen: the guidance videos, and the Stack, Queue, Deque, crossover and KMP quiz forms.
+- Old M1 S1 quiz fixes were not carried over; the new quizzes were written fresh.
+- GFG, LeetCode and Drive links have not been opened.
+- The visualizer and quiz prompts have not been tried in a real AI chat (the trace prompt has).
+- Stacks and heaps: which module teaches them (1.6 says "later").

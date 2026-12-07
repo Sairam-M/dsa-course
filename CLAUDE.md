@@ -1,15 +1,15 @@
 # DSA Foundations Lab
 
 Interactive DSA course for product-company coding rounds, by Sairam M (99opentabs).
+Live site: https://sairam-m.github.io/dsa-course/ (GitHub Pages, served from docs/).
 
-Before any lesson work, read with the Claude Docs tools:
-- Lesson Authoring Guide: https://claude.ai/artifact/GzqzTCC48a4dM38CwyPhD6 (every rule, start-here steps, status)
-- Planning Method, tab "M1 S1 plan": https://claude.ai/artifact/7r6J2QeLnAtBsW57gsvih6 (objectives per part, LeetCode mapping)
+Read these before any lesson work. They are the master copies of every rule and plan:
+@guide/AUTHORING_GUIDE.md
+@guide/M1S1_PLAN.md
 
-Build: `python3 build.py` (checks every answer key and compiles/runs all Java and C++ code; writes dist/).
+Build: `python3 build.py` (checks every answer key, compiles and runs all Java and C++ code; writes dist/ for tests and docs/index.html for the site).
 Test: Playwright scripts in tests/ at 360px and 390px; solve each new challenge right and wrong.
-Publish: read https://claude.ai/artifact/1RDsmpX88oSF4LGxU54kyC with the Artifact tool, then publish
-dist/artifact.html with that url. Never publish without the url (it would create a second page).
-Commit and push to main after each finished part.
+Publish: commit and push to main after each finished part. GitHub Pages updates in about a minute.
+Keep guide/ current: Sairam does not edit these files himself except on the GitHub site.
 
 Working style: one part at a time, wait for Sairam's reaction; flag decisions that are his, fix clear bugs yourself.
