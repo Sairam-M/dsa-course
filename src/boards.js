@@ -1,0 +1,646 @@
+/* Interactive boards. Each: B[name](el, cfg). Predict first, then reveal. */
+function h(t,a,...c){const e=document.createElement(t);for(const k in (a||{})){const v=a[k];if(k==='class')e.className=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else if(k==='html')e.innerHTML=v;else e.setAttribute(k,v)}
+  c.flat(9).forEach(x=>{if(x==null||x===false)return;e.append(x.nodeType?x:document.createTextNode(String(x)))});return e}
+const B={};
+/* language: one remembered choice (mem.lang), used by every piece of code */
+const curLang=()=>{try{return (typeof mem!=='undefined'&&mem.lang)||'py'}catch(e){return 'py'}};
+const LT=c=>c&&typeof c==='object'&&!Array.isArray(c)?(c[curLang()]??c.py):c;
+const onLang=(node,f)=>{const g=()=>{if(!node.isConnected){window.removeEventListener('langchange',g);return}f()};window.addEventListener('langchange',g)};
+function ask(box,q,opts,ans,why,done){ // predict then reveal
+  const wrap=h('div',{class:'ask'}),m=h('div');wrap.append(h('p',{html:q}));
+  const list=h('div',{class:'opts'});
+  opts.forEach(o=>{const b=h('button',{class:'opt'},String(o));b.onclick=()=>{
+    list.querySelectorAll('button').forEach(x=>{x.disabled=true;if(x.textContent===String(ans))x.classList.add('ok')});
+    if(String(o)!==String(ans))b.classList.add('bad');
+    m.className='msg '+(String(o)===String(ans)?'ok':'bad');m.innerHTML=(String(o)===String(ans)?'Yes. ':'Not quite. ')+why;done&&done(String(o)===String(ans))};list.append(b)});
+  wrap.append(list,m);box.append(wrap);return wrap}
+const SUP='⁰¹²³⁴⁵⁶⁷⁸⁹';
+const fmtC=n=>{if(n===Infinity)return 'astronomical';if(n<1e7)return fmt(n);const e=Math.floor(Math.log10(n)),m=n/Math.pow(10,e);return (m>=9.95?'1':(Math.round(m*10)/10).toString().replace(/\.0$/,''))+'×10'+String(m>=9.95?e+1:e).split('').map(d=>SUP[+d]).join('')};
+const fmt=n=>n>=1e15?n.toExponential(1):n.toLocaleString('en-US',{maximumFractionDigits:0});
+const cells=(arr,cls={},lab=false)=>h('div',{class:'cells'+(lab?' lab':'')},arr.map((v,i)=>h('div',{class:'cell '+(cls[i]||'')},v,lab?h('small',{},i):null)));
+
+/* 1. growth lab */
+B.growth=(el,cfg)=>{
+  const Ns=[1,10,100,1000,100000,1000000];
+  const fns=cfg.mode==='families'?[['log₂ N',n=>Math.log2(n)],['N',n=>n],['N log₂ N',n=>n*Math.log2(n)],['N²',n=>n*n],['2^N',n=>n>1000?Infinity:Math.pow(2,n)]]:cfg.mode==='bigO'?[['2N² + 10N + 100',n=>2*n*n+10*n+100],['N²',n=>n*n],['ratio',n=>(2*n*n+10*n+100)/(n*n)]]
+    :[['log₂ N',n=>Math.log2(n)],['N',n=>n],['N log₂ N',n=>n*Math.log2(n)],['1000 N',n=>1000*n],['N²',n=>n*n],['2^N',n=>n>1000?Infinity:Math.pow(2,n)]];
+  const tb=h('div');const draw=()=>{tb.innerHTML='';
+    const t=h('table',{class:'tbl'},h('tr',{},h('th',{},'N'),fns.map(f=>h('th',{},f[0]))));
+    Ns.forEach(n=>t.append(h('tr',{class:n===(cfg.mode==='families'?1000000:1000)?'hl':''},h('td',{},fmt(n)),fns.map(f=>{const v=f[1](n);return h('td',{},f[0]==='ratio'?v.toFixed(2):fmtC(v))}))));tb.append(t)};
+  if(cfg.mode==='budget'){
+    const box=h('div',{class:'board'},h('div',{class:'cap'},'Waiting time at 10⁸ steps per second'));el.append(box);
+    const cls=[['log N',n=>Math.log2(n)],['N',n=>n],['N log N',n=>n*Math.log2(n)],['N²',n=>n*n],['2^N',n=>n>60?Infinity:Math.pow(2,n)]];
+    const tm=t=>t===Infinity||t>3.2e8?'never finishes':t<1e-3?'instant':t<1?Math.round(t*1000)+' ms':t<60?t.toFixed(t<10?1:0)+' s':t<3600?Math.round(t/60)+' min':t<86400?(t/3600).toFixed(1)+' hours':t<3.15e7?Math.round(t/86400)+' days':Math.round(t/3.15e7)+' years';
+    const out=h('div'),bt=h('div',{class:'row'});
+    const show=n=>{out.innerHTML='';out.append(h('p',{html:`N = <b>${fmt(n)}</b>`}),h('table',{class:'tbl'},h('tr',{},h('th',{},'Class'),h('th',{},'Steps'),h('th',{},'Time')),cls.map(c=>{const v=c[1](n);return h('tr',{},h('td',{},c[0]),h('td',{},fmtC(v)),h('td',{},tm(v/1e8)))})))};
+    if(cfg.noask){bt.append(...[10,1000,100000,1000000].map(n=>h('button',{class:'btn sm',onclick:()=>show(n)},'N = '+fmt(n))));box.append(h('p',{class:'small muted'},'Pick a size and see how long each class would take.'),bt,out);show(100000);return}
+    ask(box,'N = 100,000 items and a computer doing 10⁸ steps per second. How long does an <code>N²</code> solution take?',['Instant','About 1 second','About 100 seconds','About 3 hours'],'About 100 seconds','N² = 10¹⁰ steps, and 10¹⁰ ÷ 10⁸ = 100 seconds. Try other sizes below.',()=>{bt.append(...[10,1000,100000,1000000].map(n=>h('button',{class:'btn sm',onclick:()=>show(n)},'N = '+fmt(n))));box.append(bt,out);show(100000)});
+    return}
+  const box=h('div',{class:'board'},h('div',{class:'cap'},cfg.mode==='bigO'?'Growth lab: the same expression, bigger and bigger N':'Growth lab: functions at different N'));
+  el.append(box);
+  if(cfg.mode==='families'){box.append(tb);draw();return}
+  if(cfg.mode==='bigO')ask(box,'The ratio of <code>2N² + 10N + 100</code> to <code>N²</code> is 112 at N = 1. As N grows, where does it settle?',['0','1','about 2','it keeps growing'],'about 2','The 10N and 100 matter less and less. Only the 2N² shape remains, and the 2 is a constant. Big O drops it.',()=>{box.append(tb);draw()});
+  else ask(box,'<code>1000N</code> starts far above <code>N²</code> (at N = 10 it is 10,000 against 100). When does <code>N²</code> catch up?',['At N = 100','At N = 1000','At N = 10⁶','Never'],'At N = 1000','They tie at N = 1000 (1,000,000 each). After that N² keeps pulling away. The constant 1000 only delays the flip.',()=>{box.append(tb,h('p',{class:'small muted'},'The highlighted row is N = 1000. Read each column top to bottom: the slow ones barely move, the fast ones explode.'));draw()});
+};
+
+/* 2. step counter */
+B.count=(el,cfg)=>{
+  const loops={
+    single:{name:'One loop',code:'for i in range(n):\n    step()',f:n=>n,q:'Double n. Steps become…',o:['×2','×4','+1','the same'],a:'×2'},
+    tri:{name:'Nested triangle',code:'for i in range(n):\n    for j in range(i):\n        step()',f:n=>n*(n-1)/2,q:'Double n. Steps become about…',o:['×2','×4','×8','+1'],a:'×4'},
+    half:{name:'Halving',code:'while n > 1:\n    n //= 2\n    step()',f:n=>{let c=0;while(n>1){n=Math.floor(n/2);c++}return c},q:'Double n. Steps become…',o:['×2','×4','+1','the same'],a:'+1'}};
+  const box=h('div',{class:'board'},h('div',{class:'cap'},'Step counter: double n and watch'));const tabs=h('div',{class:'tabs'}),body=h('div');box.append(tabs,body);el.append(box);
+  // build ask outside so it is appended once
+  const mk=k=>{const L=loops[k];let n=8;const b=h('div');const info=h('p');const upd=()=>{info.innerHTML=`n = <b>${n}</b> &nbsp; steps = <b>${fmt(L.f(n))}</b>`};upd();
+    const dbl=h('button',{class:'btn',disabled:'1',onclick:()=>{n*=2;upd()}},'Double n');
+    b.append(h('pre',{},L.code),info);ask(b,L.q,L.o,L.a,'Now press Double n a few times and compare each step with the one before.',()=>{dbl.disabled=false});b.append(dbl);return b};
+  Object.keys(loops).forEach(k=>{const t=h('button',{'data-k':k,onclick:()=>{tabs.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===t));body.innerHTML='';body.append(mk(k))}},loops[k].name);tabs.append(t)});
+  tabs.firstChild.click();
+};
+
+/* 3. deceptive foo */
+B.foo=(el,cfg)=>{
+  const run=n=>{const out=[];let i=0,j=0;while(i<n){out.push(`(${i}, ${j})`);if(j<i)j++;else{i++;j=0}}return out};
+  const fooPre=h('pre',{},LT(cfg.code));const box=h('div',{class:'board'},h('div',{class:'cap'},'Deceptive code: predict, then run'),fooPre);
+  onLang(box,()=>{fooPre.textContent=LT(cfg.code)});el.append(box);
+  ask(box,'There is only one loop. For <code>n = 3</code>, how many lines does <code>foo</code> print?',['3','6','9','27'],'6','Rows 0, 1, 2 print 1, 2 and 3 pairs: 1 + 2 + 3 = 6.',()=>{
+    const out=h('div'),show=n=>{out.innerHTML='';out.append(h('p',{},`n = ${n}: ${run(n).length} lines. `+run(n).join(' ')))};
+    box.append(h('div',{class:'row'},[3,4,5,6,10].map(n=>h('button',{class:'btn sm',onclick:()=>show(n)},'n = '+n))),out,h('p',{class:'small muted'},'3, 6, 10, 15, 21, 55 ... that is n(n+1)/2 lines. One while loop, but it walks a triangle, so the work is O(n²).'));show(3)})
+};
+
+/* 4. array board: address mode and shift mode */
+B.array=(el,cfg)=>{
+  const box=h('div',{class:'board'});el.append(box);
+  if(cfg.mode==='addr'){
+    const base=2000,arr=[7,3,9,1,5,8];let sz=4,sel=null;box.append(h('div',{class:'cap'},'Where is a[i]? Tap a box'));
+    const tabs=h('div',{class:'tabs'}),view=h('div'),info=h('p');box.append(tabs,view,info);
+    const draw=()=>{view.innerHTML='';view.append(h('div',{class:'cells lab'},arr.map((v,i)=>h('button',{class:'cell'+(i===sel?' sel':''),onclick:()=>{sel=i;draw()}},v,h('small',{},base+i*sz)))));
+      info.innerHTML=sel==null?`Start address ${base}. Each element takes ${sz} bytes. Small numbers under the boxes are addresses.`:`a[${sel}] is at <b>${base} + ${sel} × ${sz} = ${base+sel*sz}</b>`;
+      tabs.querySelectorAll('button').forEach(x=>x.classList.toggle('on',+x.dataset.s===sz))};
+    [[4,'int (4 bytes)'],[8,'long (8 bytes)']].forEach(([n,l])=>tabs.append(h('button',{'data-s':n,onclick:()=>{sz=n;draw()}},l)));
+    draw();
+    if(cfg.noask)return;
+    ask(box,'With 4-byte ints starting at 2000, the address <b>2020</b> holds which index?',['3','4','5','20'],'5','(2020 − 2000) ÷ 4 = 5. Working backwards from an address to an index uses the same formula.');return}
+  const base=[10,20,30,40,50,60];let mode='sorted',a=base.slice(),log=h('div');
+  const tabs=h('div',{class:'tabs'}),cellsBox=h('div'),acts=h('div',{class:'row'});
+  const draw=(cls)=>{cellsBox.innerHTML='';cellsBox.append(cells(a,cls||{},true))};
+  const doOp=(kind,pos,label)=>{ // ask the shifts, then do
+    log.innerHTML='';const n=a.length,shifts=kind==='ins'?n-pos:n-1-pos;
+    const hold=h('div');log.append(hold);
+    const opts=[...new Set([0,1,2,3,4,5,6].filter(x=>x<=n))].map(String);
+    ask(hold,`${label}: how many elements have to shift?`,opts,String(shifts),kind==='ins'?`Everything from the position onward moves one place right: ${n} − ${pos} = ${shifts}.`:`Everything after the removed slot moves one place left: ${n} − 1 − ${pos} = ${shifts}.`,()=>{
+      const cls={};if(kind==='ins'){a.splice(pos,0,mode==='sorted'?{0:5,3:35,6:70}[pos===0?0:pos===n?6:3]:99);for(let i=pos+1;i<a.length;i++)cls[i]='hi';cls[pos]='sel'}
+      else{a.splice(pos,1);for(let i=pos;i<a.length;i++)cls[i]='hi'}
+      draw(cls);hold.append(h('button',{class:'btn sm',onclick:()=>{a=base.slice();draw();log.innerHTML=''}},'Reset array'))})};
+  const buildActs=()=>{acts.innerHTML='';
+    if(mode==='sorted'){acts.append(h('button',{class:'btn',onclick:()=>doOp('ins',0,'Insert 5 into the sorted array (lands at the front)')},'Insert 5'),h('button',{class:'btn',onclick:()=>doOp('ins',3,'Insert 35 (lands in the middle)')},'Insert 35'),h('button',{class:'btn',onclick:()=>doOp('ins',a.length,'Insert 70 (lands at the end)')},'Insert 70'))}
+    else{acts.append(h('button',{class:'btn',onclick:()=>doOp('ins',0,'Insert at the front')},'Insert at front'),h('button',{class:'btn',onclick:()=>doOp('ins',a.length,'Insert at the end (order does not matter)')},'Insert at end'))}
+    acts.append(h('button',{class:'btn',onclick:()=>doOp('del',0,'Delete the first element')},'Delete first'),h('button',{class:'btn',onclick:()=>doOp('del',a.length-1,'Delete the last element')},'Delete last'))};
+  ['sorted','unsorted'].forEach(m=>{const b=h('button',{class:m===mode?'on':'',onclick:()=>{mode=m;a=base.slice();tabs.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));draw();log.innerHTML='';buildActs()}},m+' array');tabs.append(b)});
+  box.append(h('div',{class:'cap'},'Array board: the cost is the shifting'),tabs,cellsBox,acts,log);draw();buildActs();
+  if(mode==='sorted')box.append(h('p',{class:'small muted'},'Pick an operation, predict the shifts, then watch the highlighted cells move.'));
+};
+
+/* 5. reverse stepper */
+B.swap=(el,cfg)=>{
+  let a=cfg.arr.slice(),i=0,j=a.length-1,sw=0;const box=h('div',{class:'board'},h('div',{class:'cap'},'Two ends swap inward'));el.append(box);
+  const view=h('div'),btn=h('button',{class:'btn pri',disabled:'1'},'Swap'),info=h('p',{class:'small'});
+  const draw=()=>{view.innerHTML='';const c={};if(i<j){c[i]='sel';c[j]='sel'}view.append(cells(a,c,true));info.textContent=i<j?`i = ${i}, j = ${j}. Swaps so far: ${sw}`:`i and j have met or crossed. Swaps used: ${sw}. Done.`;btn.disabled=!(i<j)};
+  btn.onclick=()=>{[a[i],a[j]]=[a[j],a[i]];i++;j--;sw++;draw()};
+  ask(box,`The array has ${a.length} elements. How many swaps reverse it?`,['2','3','4','7'],String(Math.floor(a.length/2)),'Each swap fixes two positions, so n/2 rounded down. The middle element never moves.',()=>{btn.disabled=false;box.append(view,info,btn);draw()});
+};
+
+/* 6. reverse-a-range puzzle */
+B.range=(el,cfg)=>{
+  const box=h('div',{class:'board'},h('div',{class:'cap'},'Reverse-a-range puzzle'));el.append(box);
+  const start=cfg.start,tabs=h('div',{class:'tabs'}),view=h('div'),info=h('p'),msg=h('div');box.append(tabs,view,info,msg);
+  let a,tgt,min,moves,first=null;
+  const load=k=>{const T=cfg.targets[k];tgt=T.t;min=T.min;a=start.slice();moves=0;first=null;msg.innerHTML='';tabs.querySelectorAll('button').forEach((b,x)=>b.classList.toggle('on',x===k));draw()};
+  const draw=()=>{view.innerHTML='';const c={};if(first!=null)c[first]='sel';
+    const row=h('div',{class:'cells lab'},a.map((v,i)=>{const e=h('button',{class:'cell '+(c[i]||''),onclick:()=>tap(i)},v,h('small',{},i));return e}));
+    view.append(row);info.innerHTML=`Target: <b>${tgt.join(' ')}</b> &nbsp; Reversals used: <b>${moves}</b> &nbsp; <span class="muted small">Tap the first and last cell of a range to reverse it.</span>`};
+  const tap=i=>{if(first==null){first=i;draw();return}const l=Math.min(first,i),r=Math.max(first,i);first=null;a=a.slice(0,l).concat(a.slice(l,r+1).reverse(),a.slice(r+1));moves++;draw();
+    if(a.join()===tgt.join())msg.innerHTML=`<div class="msg ${moves<=3?'ok':'info'}">${moves<=min?`Solved in ${moves}, the shortest possible. Overlapping ranges can do it in ${min}.`:moves===3?`Solved in 3: the standard recipe (reverse the two blocks, then the whole). The absolute minimum is ${min}, using overlapping ranges, but the recipe works for any k.`:`Solved in ${moves}. Try the recipe: reverse each block, then the whole array (3 reversals).`}</div>`}
+  cfg.targets.forEach((T,k)=>tabs.append(h('button',{onclick:()=>load(k)},T.name)));
+  box.append(h('button',{class:'btn sm',onclick:()=>{const k=[...tabs.children].findIndex(b=>b.classList.contains('on'));load(k)}},'Reset'));load(0);
+};
+
+/* 7. interval timeline */
+B.timeline=(el,cfg)=>{
+  const I=cfg.iv,T=cfg.T||10;const box=h('div',{class:'board'},h('div',{class:'cap'},'Interval timeline'),h('p',{class:'small muted'},'A visitor is inside from start up to, but not including, end.'));el.append(box);
+  const tabs=h('div',{class:'tabs'}),fm=h('div'),tl=h('div',{class:'tl'}),ctl=h('div',{class:'row'}),out=h('p');
+  const fmts={pairs:()=>h('pre',{},'['+I.map(x=>`(${x[0]}, ${x[1]})`).join(', ')+']'),arrays:()=>h('pre',{},`starts = [${I.map(x=>x[0])}]\nends   = [${I.map(x=>x[1])}]`),events:()=>{const ev=[];I.forEach(x=>{ev.push([x[0],'+1']);ev.push([x[1],'-1'])});ev.sort((p,q)=>p[0]-q[0]||(p[1]==='-1'?-1:1));return h('pre',{},'events (time, change):\n'+ev.map(e=>`(${e[0]}, ${e[1]})`).join('  '))}};
+  const showF=k=>{fm.innerHTML='';fm.append(fmts[k]());tabs.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.k===k))};
+  Object.keys(fmts).forEach(k=>tabs.append(h('button',{'data-k':k,onclick:()=>showF(k)},{pairs:'Pairs',arrays:'Two arrays',events:'Events'}[k])));
+  const cnt=t=>I.filter(x=>x[0]<=t&&t<x[1]).length;
+  const draw=t=>{tl.innerHTML='';I.forEach((x,i)=>tl.append(h('div',{class:'tlr'},h('span',{},'#'+(i+1)),h('i',{class:(t!=null&&x[0]<=t&&t<x[1])?'in':'',style:`left:${6+x[0]/T*92}%;width:${(x[1]-x[0])/T*92}%`}))));
+    if(t!=null)tl.append(h('div',{class:'scrub',style:`left:${6+t/T*92}%`}));out.innerHTML=t==null?'':`At t = <b>${t}</b>, <b>${cnt(t)}</b> intervals are open.`};
+  box.append(tabs,fm,tl,ctl,out);showF('pairs');draw();
+  let best=0,bt=0;for(let t=0;t<T;t++)if(cnt(t)>best){best=cnt(t);bt=t}
+  const opts=[...new Set([bt,bt+1,bt+2,Math.max(0,bt-1)].filter(x=>x<T))].sort((a,b)=>a-b);
+  ask(box,'At which time are the most intervals open together?',opts.map(x=>'t = '+x),'t = '+bt,`${best} intervals are open at t = ${bt}. Scrub the line to see why: you only need the counts at times where something starts.`,()=>{for(let t=0;t<=T;t++)ctl.append(h('button',{class:'btn sm',onclick:()=>draw(t)},t))});
+};
+
+/* 8. merge walk */
+B.merge=(el,cfg)=>{
+  const I=cfg.iv.slice().sort((a,b)=>a[0]-b[0]);const box=h('div',{class:'board'},h('div',{class:'cap'},'Merge intervals: sorted by start'),h('p',{class:'small muted'},'Rule: intervals that touch (next start equals current end) are merged.'));el.append(box);
+  let k=1,cur=I[0].slice(),res=[];const view=h('div'),area=h('div');box.append(view,area);
+  const draw=()=>{view.innerHTML='';view.append(h('p',{html:`Sorted: <code>${I.map(x=>`[${x}]`).join(' ')}</code>`}),h('p',{html:`Current: <b>[${cur}]</b> &nbsp; Finished: <b>${res.length?res.map(x=>`[${x}]`).join(' '):'none'}</b>`}))};
+  const step=()=>{area.innerHTML='';if(k>=I.length){res.push(cur);cur=null;view.innerHTML='';view.append(h('div',{class:'msg ok'},'Result: '+res.map(x=>`[${x}]`).join(' ')));return}
+    const nx=I[k],truth=nx[0]<=cur[1]?'Merge':'Start a new one';
+    ask(area,`Next interval is <b>[${nx}]</b> and the current one is <b>[${cur}]</b>.`,['Merge','Start a new one'],truth,truth==='Merge'?`Its start ${nx[0]} is not after the current end ${cur[1]}, so they join: [${cur[0]}, ${Math.max(cur[1],nx[1])}].`:`Its start ${nx[0]} is after the current end ${cur[1]}, so the current interval is finished.`,()=>{
+      if(truth==='Merge')cur[1]=Math.max(cur[1],nx[1]);else{res.push(cur);cur=nx.slice()}k++;area.append(h('button',{class:'btn pri',onclick:()=>{draw();step()}},'Next'))})};
+  draw();step();
+};
+
+/* 9. pointer board: twosum / triplet / container / zeros */
+B.pointer=(el,cfg)=>{
+  const box=h('div',{class:'board'});el.append(box);const mode=cfg.mode;
+  if(mode==='container'){const H=cfg.arr;let L=0,R=H.length-1,best=0,miss=0;box.append(h('div',{class:'cap'},'Container: which side moves?'));
+    const view=h('div'),area=h('div'),info=h('p'),msg=h('div');box.append(view,info,area,msg);
+    const draw=()=>{view.innerHTML='';const mx=Math.max(...H);const bars=h('div',{class:'bars'},H.map((v,i)=>h('div',{class:i===L?'l':i===R?'r':'',style:`height:${v/mx*100}%`},h('b',{},v))));view.append(bars);
+      info.innerHTML=`L = ${L}, R = ${R}. Width ${R-L} × shorter side ${Math.min(H[L],H[R])} = <b>${(R-L)*Math.min(H[L],H[R])}</b>. Best so far: <b>${best}</b>`};
+    const step=()=>{area.innerHTML='';if(L>=R){msg.innerHTML=`<div class="msg ok">Done. Best area = <b>${best}</b>. Moving the taller side can only shrink the width while the height stays capped by the shorter one, so that move can never win.</div>`;return}
+      const a=(R-L)*Math.min(H[L],H[R]);best=Math.max(best,a);draw();const truth=H[L]<=H[R]?'Move L':'Move R';
+      ask(area,'Which pointer should move?',['Move L','Move R'],truth,'Move the shorter side. The taller side is not the limit, so keeping the short wall can only give a smaller or equal area.',()=>{truth==='Move L'?L++:R--;area.append(h('button',{class:'btn pri',onclick:step},'Next'))})};
+    step();return}
+  if(mode==='zeros'){const A=cfg.arr.slice();let r=0,w=0;box.append(h('div',{class:'cap'},'Rearrange: read pointer and write pointer'),h('p',{class:'small muted'},'Rule: if the element at r is not zero, swap it with the element at w, then move w. Always move r.'));
+    const view=h('div'),area=h('div');box.append(view,area);
+    const draw=()=>{view.innerHTML='';const c={};if(r<A.length)c[r]='sel';if(w<A.length)c[w]=(c[w]?'sel':'hi');view.append(cells(A,c,true));view.append(h('p',{class:'small'},`r (blue) = ${r}, w (yellow) = ${w}`))};
+    const next=()=>{area.innerHTML='';if(r>=A.length){view.innerHTML='';view.append(cells(A,{}),h('div',{class:'msg ok'},'Finished in one pass: the non-zeros kept their order and the zeros are at the end.'));return}
+      draw();const B0=A.slice(),C=A.slice();if(C[r]!==0){[C[w],C[r]]=[C[r],C[w]]}
+      const wrong1=B0.slice(),wrong2=B0.slice();if(B0[r]!==0){wrong1[w]=B0[r]}else{wrong1[w]=0;wrong1.push&&0}wrong2.sort((x,y)=>x-y);
+      const optSet=[...new Set([C.join(' '),B0.join(' '),wrong1.join(' '),wrong2.join(' ')])];
+      ask(area,`Read r = ${r} (value ${A[r]}). What is the array after this step?`,optSet,C.join(' '),A[r]===0?'A zero is skipped: nothing is written, only r moves.':`The non-zero ${A[r]} swaps into slot w = ${w}, and w moves on.`,()=>{if(A[r]!==0){[A[w],A[r]]=[A[r],A[w]];w++}r++;area.append(h('button',{class:'btn pri',onclick:next},'Next'))})};
+    next();return}
+  // twosum / triplet
+  const arr=cfg.arr,T=cfg.target,n=arr.length,tri=mode==='triplet';let I=tri?0:null,L=tri?1:0,R=n-1,miss=0,found=[],elim=new Set();
+  box.append(h('div',{class:'cap'},tri?'Triplets: fix one, run two sum on the rest':'Pointer board'),h('p',{html:`Target sum: <b>${T}</b>`}));
+  const view=h('div'),area=h('div'),msg=h('div'),grid=h('div');box.append(view,msg,area,grid);
+  const need=()=>tri?T-arr[I]:T;
+  const draw=()=>{view.innerHTML='';const c={};if(tri)c[I]='sel';c[L]=(c[L]?c[L]+' ':'')+'hi';c[R]=(c[R]?c[R]+' ':'')+'hi';if(tri){c[I]='sel'}view.append(cells(arr,c,true));
+    view.append(h('p',{class:'small'},`${tri?`fixed = ${arr[I]} (need ${need()} from the rest). `:''}L = ${L}, R = ${R}.  ${arr[L]} + ${arr[R]} = <b>${arr[L]+arr[R]}</b>`.replace(/<b>|<\/b>/g,'')))};
+  const drawGrid=()=>{grid.innerHTML='';if(tri)return;grid.append(h('p',{class:'small muted'},`Pairs ruled out without checking them: ${elim.size} of ${n*(n-1)/2}`))};
+  let checks=0;
+  const step=()=>{area.innerHTML='';const lo=tri?I+1:0;if(L>=R){if(tri&&I<n-3){I++;L=I+1;R=n-1;step();return}msg.innerHTML=found.length?`<div class="msg ok">Finished with ${checks} checks. Found: ${found.map(f=>`(${f})`).join(' ')}</div>`:`<div class="msg bad">Pointers met after ${checks} checks. Nothing found. ${cfg.failNote||''}</div>`;view.innerHTML='';view.append(cells(arr,{}));area.innerHTML='';drawGrid();return}
+    draw();drawGrid();checks++;const s=arr[L]+arr[R],need_=need();const truth=s<need_?'Move L right':(s>need_?'Move R left':'Found it');
+    ask(area,`Sum is ${s}${tri?` against ${need_}`:''}. What now?`,['Move L right','Move R left','Found it'],truth,truth==='Move L right'?`${s} is too small. With R at the largest remaining value, nothing paired with arr[${L}] can reach ${need_}, so arr[${L}] is in no answer.`:truth==='Move R left'?`${s} is too big. With L at the smallest remaining value, arr[${R}] is too large for every partner.`:`${arr[L]} + ${arr[R]} = ${need_}.`,()=>{
+      if(truth==='Move L right'){for(let j=L+1;j<=R;j++)elim.add(L+','+j);L++}else if(truth==='Move R left'){for(let i=L;i<R;i++)elim.add(i+','+R);R--}else{found.push(tri?[arr[I],arr[L],arr[R]]:[arr[L],arr[R]]);if(!tri){L=R;} else{L++;R--}}
+      area.append(h('button',{class:'btn pri',onclick:step},'Next'))})};
+  step();
+};
+
+/* 10. counting sort board */
+B.tally=(el,cfg)=>{
+  const A=cfg.arr,box=h('div',{class:'board'},h('div',{class:'cap'},'Counting instead of sorting'));el.append(box);let k=0;const cnt={0:0,1:0,2:0};
+  const view=h('div'),info=h('p'),btn=h('button',{class:'btn pri'},'Read next'),out=h('div');box.append(view,info,btn,out);
+  const draw=()=>{view.innerHTML='';view.append(cells(A,{[k]:'sel'},true));info.textContent=`Tally: 0 → ${cnt[0]},  1 → ${cnt[1]},  2 → ${cnt[2]}`};
+  btn.onclick=()=>{if(k<A.length){cnt[A[k]]++;k++;draw();if(k===A.length){btn.textContent='Write out';draw()}}else{const r=[];[0,1,2].forEach(v=>{for(let i=0;i<cnt[v];i++)r.push(v)});out.innerHTML='';out.append(h('p',{},'Write each value as many times as counted:'),cells(r),h('p',{class:'small muted'},'One pass to count and one to write: O(n). A general sort could not use the fact that the only values are 0, 1 and 2.'));btn.disabled=true}};
+  draw();k=0;draw();
+};
+
+/* 11. toy: tap two numbers, see what the check lets you cross out */
+B.pairtoy=(el,cfg)=>{
+  const A=cfg.arr,T=cfg.target,n=A.length;let alive=A.map(()=>true),sel=[],checks=0,done=false;
+  const box=h('div',{class:'board'},h('div',{class:'cap'},'Try it: check pairs'),h('p',{html:`Target: <b>${T}</b>. Tap any two numbers to check their sum.`}));
+  const view=h('div'),info=h('p',{class:'small muted'}),coach=h('div',{class:'coach',style:'display:none'}),rs=h('button',{class:'btn ghost small'},'Start over');
+  box.append(view,info,coach,h('div',{class:'row',style:'margin-top:10px'},rs));el.append(box);
+  const say=(t,c)=>{coach.style.display='block';coach.className='coach '+(c||'');coach.innerHTML=t};
+  const draw=()=>{view.innerHTML='';view.append(h('div',{class:'cells'},A.map((v,i)=>h('button',{class:'cell'+(!alive[i]?' dim':'')+(sel.includes(i)?' sel':''),onclick:()=>tap(i)},v))));
+    info.textContent=`Checks so far: ${checks}. Numbers crossed out: ${alive.filter(x=>!x).length}.`};
+  const tap=i=>{if(!alive[i]||done)return;if(sel.includes(i)){sel=sel.filter(x=>x!==i);draw();return}sel.push(i);if(sel.length<2){draw();return}
+    const [i1,j1]=sel.sort((a,b)=>a-b);sel=[];checks++;const s=A[i1]+A[j1],idx=alive.map((x,k)=>x?k:-1).filter(k=>k>=0),lo=idx[0],hi=idx[idx.length-1];
+    if(s===T){done=true;say(`${A[i1]} + ${A[j1]} = ${T}. Found it in ${checks} check${checks>1?'s':''}. Trying every pair could take ${n*(n-1)/2}.`,'good')}
+    else if(s<T){if(j1===hi){alive[i1]=false;say(`${A[i1]} + ${A[j1]} = ${s}, too small. ${A[j1]} is the biggest number left, so ${A[i1]} cannot reach ${T} with anyone. <b>Crossed out ${A[i1]}.</b>`,'')}else say(`${A[i1]} + ${A[j1]} = ${s}, too small. But ${A[j1]} is not the biggest number left, so ${A[i1]} might still work with a bigger partner. Nothing can be crossed out. Try pairing with the biggest.`,'bad')}
+    else{if(i1===lo){alive[j1]=false;say(`${A[i1]} + ${A[j1]} = ${s}, too big. ${A[i1]} is the smallest number left, so ${A[j1]} is too big for everyone. <b>Crossed out ${A[j1]}.</b>`,'')}else say(`${A[i1]} + ${A[j1]} = ${s}, too big. But ${A[i1]} is not the smallest number left, so ${A[j1]} might still work with a smaller partner. Nothing can be crossed out. Try pairing with the smallest.`,'bad')}
+    draw()};
+  rs.onclick=()=>{alive=A.map(()=>true);sel=[];checks=0;done=false;coach.style.display='none';draw()};
+  draw();
+};
+
+/* 12. challenge: be the pointers, three tests */
+B.ptrchallenge=(el,cfg,ctx)=>{
+  const S=cfg.scenarios,box=h('div',{class:'board'},h('div',{class:'cap'},cfg.title||'Challenge'));el.append(box);
+  box.append(...cfg.intro.map(t=>h('p',{html:t})));
+  const tabs=h('div',{class:'tabs'}),main=h('div');
+  const play=k=>{const C=S[k],A=C.arr,T=C.target,n=A.length,limit=n-1;let L=0,R=n-1,checks=0,wrong=0,unjust=0,found=false,over=false,msg='',cls='';
+    tabs.querySelectorAll('button').forEach((b,x)=>b.classList.toggle('on',x===k));main.innerHTML='';
+    const pairs=()=>{const r=[];for(let i=L;i<=R;i++)for(let j=i+1;j<=R;j++)if(A[i]+A[j]===T)r.push([i,j]);return r};
+    const view=h('div'),sum=h('p'),acts=h('div',{class:'row'}),tl=h('ul',{class:'tests'}),coach=h('div',{class:'coach'}),sc=h('p',{class:'small muted'});
+    const st=()=>[found?'pass':(over?'fail':'wait'),over?(checks<=limit?'pass':'fail'):(checks>limit?'fail':'wait'),wrong?'fail':(over?'pass':'wait'),unjust?'fail':(over?'pass':'wait')];
+    const draw=()=>{view.innerHTML='';view.append(h('div',{class:'cells lab'},A.map((v,i)=>h('div',{class:'cell'+((i===L||i===R)&&!over?' hi':'')+((i<L||i>R)?' dim':'')},v,h('small',{},i===L&&!over?'L':i===R&&!over?'R':'')))));
+      sum.innerHTML=over?'':`<code>${A[L]} + ${A[R]} = ${A[L]+A[R]}</code> &nbsp; target ${T}`;
+      const s=st(),lab=[`Find two numbers that add up to ${T}`,`Use at most ${limit} checks (you have used ${checks})`,'Never throw away a number that is part of an answer','Every move follows the sum: too small moves L, too big moves R'];
+      tl.innerHTML='';lab.forEach((t,i)=>tl.append(h('li',{class:s[i]},h('span',{class:'ic'},{pass:'✓',fail:'✗',wait:'○'}[s[i]]),t)));
+      sc.textContent=`${s.filter(x=>x==='pass').length} of ${s.length} tests passing`;coach.className='coach '+cls;coach.innerHTML=msg||'Look at the sum, then choose a move. Every button press counts as one check.';
+      acts.querySelectorAll('button').forEach(b=>{if(b.dataset.m)b.disabled=over})};
+    const finish=()=>{over=true;const s=st();if(s.every(x=>x==='pass')&&ctx&&ctx.done)ctx.done();msg+=' '+(s.every(x=>x==='pass')?'<b>All tests pass.</b>':(C.failNote?'<b>Not all tests can pass here.</b> '+C.failNote:'Look at the failed test and try again.'));cls=s.every(x=>x==='pass')?'good':'bad'};
+    const move=d=>{checks++;const ps=pairs(),cur=d==='L'?L:R,bad=ps.find(p=>p.includes(cur));
+      if(bad){wrong++;const o=bad[0]===cur?bad[1]:bad[0];msg=`You threw away ${A[cur]}, but ${A[cur]} + ${A[o]} = ${T} was still possible.`;cls='bad'}
+      else{const s=A[L]+A[R];
+        if(s===T){unjust++;msg=`${A[L]} + ${A[R]} = ${T} already. You found the pair, so press “These two add up” instead of throwing a number away.`;cls='bad'}
+        else if(d==='L'&&s>T){unjust++;msg=`${A[L]} + ${A[R]} = ${s}, which is too big. That proves ${A[R]} is too big for anyone, not ${A[L]}. Throwing away ${A[L]} was a guess, not a proof.`;cls='bad'}
+        else if(d==='R'&&s<T){unjust++;msg=`${A[L]} + ${A[R]} = ${s}, which is too small. That proves ${A[L]} can never reach ${T}, not that ${A[R]} is useless. Throwing away ${A[R]} was a guess, not a proof.`;cls='bad'}
+        else{msg=d==='L'?`Safe. ${A[L]} + ${A[R]} = ${s} is too small, and ${A[R]} is the biggest left, so ${A[L]} could not reach ${T}.`:`Safe. ${A[L]} + ${A[R]} = ${s} is too big, and ${A[L]} is the smallest left, so ${A[R]} is too big for anyone.`;cls=''}}
+      d==='L'?L++:R--;if(L>=R)finish();draw()};
+    const hit=()=>{checks++;const s=A[L]+A[R];if(s===T){found=true;msg=`${A[L]} + ${A[R]} = ${T}. Found it.`;finish()}else{msg=`${A[L]} + ${A[R]} = ${s}, not ${T}. That check is spent. Pick a move.`;cls='bad'}draw()};
+    const bL=h('button',{class:'btn','data-m':1,onclick:()=>move('L')},'Throw away left number (move L →)'),bR=h('button',{class:'btn','data-m':1,onclick:()=>move('R')},'Throw away right number (← move R)'),bF=h('button',{class:'btn pri','data-m':1,onclick:hit},'These two add up');
+    const hint=h('button',{class:'btn ghost small',onclick:()=>{const s=A[L]+A[R];msg=over?msg:(s<T?`The sum is below ${T}. One of the two numbers is paired with the best partner it could ever get, and it still falls short. Which one?`:s>T?`The sum is above ${T}. One of the two numbers is paired with the best partner it could ever get, and it is still too big. Which one?`:'The sum equals the target.');cls='';draw()}},'Hint'),
+      rs=h('button',{class:'btn ghost small',onclick:()=>play(k)},'Start over');
+    acts.append(bL,bR,bF);main.append(view,sum,acts,h('div',{class:'row',style:'margin-top:8px'},hint,rs),h('p',{class:'small muted',style:'margin-top:12px'},'Tests'),tl,sc,coach);draw()};
+  S.forEach((C,k)=>tabs.append(h('button',{onclick:()=>play(k)},C.name)));
+  gate(box,cfg.predict,[tabs,main],()=>play(0));
+};
+
+/* shared: board is shown but locked until the prediction is answered (or skipped) */
+function gate(box,predict,targets,init){
+  if(!predict){box.append(...targets);init();return}
+  const pr=h('div');box.append(pr,...targets);init();targets.forEach(t=>t.classList.add('locked'));
+  const sk=h('button',{class:'btn ghost small',style:'margin-top:8px'},'Skip and just play');
+  const unlock=()=>{targets.forEach(t=>t.classList.remove('locked'));sk.remove()};
+  sk.onclick=()=>{pr.remove();unlock()};
+  ask(pr,predict.q,predict.o,predict.a,predict.why,()=>unlock());pr.append(h('p',{class:'small muted'},'The board below unlocks when you answer, or skip.'),sk)}
+
+/* 13. slider toy: two growth functions at a chosen N */
+const FN={'1000N':n=>1000*n,'N2':n=>n*n,'50NlogN':n=>50*n*Math.log2(n)};
+B.slider=(el,cfg,ctx)=>{
+  const [fa,fb]=cfg.fns,A=FN[fa.k],Bf=FN[fb.k];let x=1;
+  const box=h('div',{class:'board'},h('div',{class:'cap'},'Try it: slide N'),h('p',{html:cfg.goal}));
+  const sl=h('input',{type:'range',class:'slider',min:0,max:7,step:0.05,value:1}),nl=h('p'),bars=h('div'),coach=h('div',{class:'coach'});
+  const upd=()=>{const N=Math.round(Math.pow(10,x)),a=A(N),b=Bf(N),m=Math.max(a,b);nl.innerHTML=`N = <b>${fmt(N)}</b>`;
+    bars.innerHTML='';[[fa,a],[fb,b]].forEach(([f,v])=>bars.append(h('div',{class:'cmp'},h('div',{class:'lab'},h('span',{},f.name+'  ('+f.f+')'),h('b',{},fmtC(v))),h('div',{class:'tr'},h('i',{style:`width:${v/m*100}%`})))));
+    if(a===b){coach.className='coach good';coach.innerHTML=`<b>A tie.</b> Both do ${fmt(a)} steps at N = ${fmt(N)}. This is the flip point: below it ${fb.name} is cheaper, above it ${fa.name} is.`;ctx&&ctx.done&&0}
+    else{const bigger=a>b?fa:fb,smaller=a>b?fb:fa,r=Math.max(a,b)/Math.min(a,b);coach.className='coach';coach.innerHTML=`${bigger.name} does <b>${r>=10?fmt(r)+'×':r.toFixed(1)+'×'}</b> more work than ${smaller.name}.`}};
+  sl.oninput=()=>{x=+sl.value;upd()};box.append(nl,sl,bars,coach);el.append(box);upd();
+};
+
+/* 14. challenge: pick the cheapest algorithm for each job */
+B.jobs=(el,cfg,ctx)=>{
+  const algos=cfg.algos.map(a=>({...a,fn:FN[a.k]})),jobs=cfg.jobs;
+  const box=h('div',{class:'board'},h('div',{class:'cap'},cfg.title),...cfg.intro.map(t=>h('p',{html:t})));el.append(box);
+  const main=h('div'),tl=h('ul',{class:'tests'}),coach=h('div',{class:'coach'}),sc=h('p',{class:'small muted'}),pick={};
+  const best=n=>algos.reduce((p,q)=>q.fn(n)<p.fn(n)?q:p);
+  const flip=(f,g,lo,hi)=>{for(let i=0;i<60;i++){const m=(lo+hi)/2;(f(m)<g(m))?(lo=m):(hi=m)}return Math.round(hi)};
+  const draw=()=>{tl.innerHTML='';let pass=0;jobs.forEach((n,i)=>{const st=pick[i]==null?'wait':(pick[i]===best(n).id?'pass':'fail');if(st==='pass')pass++;tl.append(h('li',{class:st},h('span',{class:'ic'},{pass:'✓',fail:'✗',wait:'○'}[st]),`Job ${i+1} (N = ${fmt(n)}) uses the fewest steps`))});sc.textContent=`${pass} of ${jobs.length} tests passing`;
+    if(pass===jobs.length){const f1=flip(n=>algos[1].fn(n),n=>algos[2].fn(n),20,5000),f2=Math.pow(2,20);coach.className='coach good';coach.innerHTML=`<b>All pass.</b> No single algorithm is best everywhere. ${algos[1].name} (${algos[1].f}) wins below about N = ${fmt(f1)}, ${algos[2].name} (${algos[2].f}) in the middle, and ${algos[0].name} (${algos[0].f}) from about N = ${fmt(f2)}. The formula that grows fastest, N², is the cheapest for small jobs and by far the worst for large ones. That flip is what order of growth is about.`;ctx&&ctx.done&&ctx.done()}};
+  jobs.forEach((n,i)=>{const row=h('div',{class:'job'}),info=h('p',{class:'small'});row.append(h('div',{html:`<b>Job ${i+1}:</b> N = ${fmt(n)} items`}));const bs=h('div',{class:'row',style:'margin:6px 0'});
+    algos.forEach(a=>{const b=h('button',{class:'btn small',onclick:()=>{pick[i]=a.id;[...bs.children].forEach(x=>x.classList.toggle('sel',x===b));const v=a.fn(n),bt=best(n);
+      info.innerHTML=`${a.name} (${a.f}) takes <b>${fmt(v)}</b> steps, about ${(v/1e8<0.001?'instant':v/1e8<60?(v/1e8).toFixed(2)+' s':(v/1e8/3600).toFixed(1)+' hours')} at 10⁸ steps per second.`;
+      if(a.id===bt.id){coach.className='coach good';coach.innerHTML=`Job ${i+1}: ${a.name} is the cheapest here.`}else{coach.className='coach bad';coach.innerHTML=`Job ${i+1}: ${bt.name} (${bt.f}) needs only ${fmt(bt.fn(n))} steps. ${a.name} needs ${fmt(v)}.`}draw()}},`${a.name}: ${a.f}`);bs.append(b)});
+    row.append(bs,info);main.append(row)});
+  const hint=h('button',{class:'btn ghost small',onclick:()=>{coach.className='coach';coach.innerHTML='Do not guess from the shape of the formula. Put this job\'s N into each formula and compare the three numbers.'}},'Hint');
+  main.append(h('p',{class:'small muted',style:'margin-top:10px'},'Tests'),tl,sc,coach,h('div',{class:'row',style:'margin-top:8px'},hint));
+  gate(box,cfg.predict,[main],draw);
+};
+
+/* 15. challenge: compute addresses */
+B.addrchal=(el,cfg,ctx)=>{
+  const box=h('div',{class:'board'},h('div',{class:'cap'},cfg.title),...cfg.intro.map(t=>h('p',{html:t})));el.append(box);
+  const main=h('div'),strip=h('div'),tl=h('ul',{class:'tests'}),coach=h('div',{class:'coach'}),sc=h('p',{class:'small muted'}),state=cfg.tasks.map(()=>'wait');
+  let hl=null,size=16;
+  const drawStrip=()=>{strip.innerHTML='';strip.append(h('div',{class:'cells lab'},Array.from({length:10},(_,i)=>h('div',{class:'cell'+(i===hl?' hi':'')},'',h('small',{},i)))),h('p',{class:'small muted'},`Start address ${cfg.base}. Each element takes ${size} bytes.`))};
+  const draw=()=>{sc.textContent=`${state.filter(x=>x==='pass').length} of ${state.length} tests passing`;if(state.every(x=>x==='pass')&&ctx&&ctx.done)ctx.done()};
+  cfg.tasks.forEach((T,i)=>{const li=h('li',{class:'wait',style:'flex-wrap:wrap'}),ic=h('span',{class:'ic'},'○'),inp=h('input',{class:'numin',type:'text',inputmode:'numeric',placeholder:'answer'}),go=h('button',{class:'btn small'},'Check');
+    const set=st=>{state[i]=st;li.className=st;ic.textContent={pass:'✓',fail:'✗',wait:'○'}[st]};
+    go.onclick=()=>{const v=parseInt(inp.value.trim(),10);if(isNaN(v))return;size=T.size;
+      if(v===T.a){set('pass');hl=T.hl;coach.className='coach good';coach.innerHTML=T.ok}else{set('fail');const d=T.wrong&&T.wrong[v];coach.className='coach bad';coach.innerHTML=d||'Not quite. Remember: address = start + index × size, and the first index is 0.'}drawStrip();draw()};
+    li.append(ic,h('span',{style:'flex:1;min-width:60%',html:T.q}),h('div',{class:'row',style:'width:100%;margin-left:30px'},inp,go));tl.append(li)});
+  const hint=h('button',{class:'btn ghost small',onclick:()=>{coach.className='coach';coach.innerHTML='The computer does not count boxes. It multiplies: <b>start + index × size</b>. To go back from an address to an index, subtract the start and divide by the size.'}},'Hint');
+  main.append(strip,h('p',{class:'small muted',style:'margin-top:10px'},'Tests'),tl,sc,coach,h('div',{class:'row',style:'margin-top:8px'},hint));
+  gate(box,cfg.predict,[main],()=>{drawStrip();draw()});
+};
+
+/* 16. families table without the prediction (reference table) */
+/* 17. mystery programs: identify the growth family from how steps change when N doubles */
+B.mystery=(el,cfg,ctx)=>{
+  const M=[{n:'Mystery 1',f:n=>5*Math.log2(n)+20,fam:'log N'},{n:'Mystery 2',f:n=>40*n+500,fam:'N'},{n:'Mystery 3',f:n=>3*n*Math.log2(n),fam:'N log N'},{n:'Mystery 4',f:n=>n*n/2+10*n,fam:'N²'}];
+  const FAM=['log N','N','N log N','N²','2^N'],say={'log N':'Doubling N adds only a few steps. That is logarithmic growth.','N':'Doubling N doubles the steps. That is linear growth.','N log N':'Doubling N a bit more than doubles the steps. That is N log N.','N²':'Doubling N makes the steps four times bigger. That is quadratic growth.','2^N':'The steps explode.'};
+  const box=h('div',{class:'board'},h('div',{class:'cap'},cfg.title),...cfg.intro.map(t=>h('p',{html:t})));el.append(box);
+  const st=M.map(()=>({n:1024,rows:[],res:'wait'}));st.forEach((s,i)=>s.rows.push({n:1024,v:M[i].f(1024),r:null}));
+  const tabs=h('div',{class:'tabs'}),main=h('div'),view=h('div'),acts=h('div',{class:'row'}),fams=h('div',{class:'row',style:'margin:8px 0'}),coach=h('div',{class:'coach'}),tl=h('ul',{class:'tests'}),sc=h('p',{class:'small muted'});let k=0;
+  const draw=()=>{const s=st[k];tabs.querySelectorAll('button').forEach((b,x)=>b.classList.toggle('on',x===k));
+    view.innerHTML='';view.append(h('table',{class:'tbl wrap num'},h('tr',{},h('th',{},'N'),h('th',{},'N grew'),h('th',{},'Steps'),h('th',{},'Steps grew')),s.rows.slice(-6).map(r=>h('tr',{},h('td',{},fmtC(r.n)),h('td',{},r.m?'× '+r.m:''),h('td',{},fmtC(r.v)),h('td',{},r.r==null?'':'× '+r.r.toFixed(2))))));
+    tl.innerHTML='';st.forEach((x,i)=>tl.append(h('li',{class:x.res},h('span',{class:'ic'},{pass:'✓',fail:'✗',wait:'○'}[x.res]),`${M[i].n}: name its growth family`)));
+    const p=st.filter(x=>x.res==='pass').length;sc.textContent=`${p} of ${M.length} tests passing`;if(p===M.length&&ctx&&ctx.done)ctx.done()};
+  const grow=m=>{const s=st[k],n=s.rows[s.rows.length-1].n*m,v=M[k].f(n),pv=s.rows[s.rows.length-1].v;s.rows.push({n,v,r:v/pv,m});draw()};
+  acts.append(h('button',{class:'btn',onclick:()=>grow(2)},'Double N'),h('button',{class:'btn',onclick:()=>grow(10)},'Make N ten times bigger'),h('button',{class:'btn ghost small',onclick:()=>{st[k].rows=[{n:1024,v:M[k].f(1024),r:null}];draw()}},'Reset N'));
+  FAM.forEach(f=>fams.append(h('button',{class:'btn small',onclick:()=>{const s=st[k],last=s.rows[s.rows.length-1];
+    if(s.rows.length<2){coach.className='coach';coach.innerHTML='Grow N first: press Double N a few times and watch the last column. Then name the family.';return}
+    if(f===M[k].fam){s.res='pass';coach.className='coach good';coach.innerHTML=`Yes, ${f}. ${say[f]}`}
+    else{s.res='fail';coach.className='coach bad';coach.innerHTML=last.m===10?`Not ${f}. When N grew ×10, the steps grew × ${last.r.toFixed(2)}. For N ×10: barely moves means log N, about × 10 means N, a bit over × 10 means N log N, about × 100 means N².`:`Not ${f}. When N doubled, the steps grew × ${last.r.toFixed(2)}. For N ×2: barely moves means log N, about × 2 means N, a bit over × 2 means N log N, about × 4 means N².`}draw()}},f)));
+  const hint=h('button',{class:'btn ghost small',onclick:()=>{coach.className='coach';coach.innerHTML='Double N several times and ignore the exact step counts. Only the last column matters: how many times bigger do the steps get when N doubles?'}},'Hint');
+  M.forEach((m,i)=>tabs.append(h('button',{onclick:()=>{k=i;coach.className='coach';coach.innerHTML='';draw()}},m.n)));
+  main.append(tabs,view,acts,h('p',{class:'small muted',style:'margin-top:10px'},'Which family is it?'),fams,h('p',{class:'small muted'},'Tests'),tl,sc,coach,h('div',{class:'row',style:'margin-top:8px'},hint));
+  gate(box,cfg.predict,[main],draw);
+};
+
+/* 18. toy: read marks[i] */
+B.idx=(el,cfg)=>{
+  const A=cfg.arr,name=cfg.var,n=A.length;let sel=null;const box=h('div',{class:'board'},h('div',{class:'cap'},'Try it: read '+name+'[i]'),h('p',{html:cfg.goal}));
+  const view=h('div'),bs=h('div',{class:'row'}),coach=h('div',{class:'coach'});
+  const draw=()=>{view.innerHTML='';view.append(h('div',{class:'cells lab'},A.map((v,i)=>h('div',{class:'cell'+(i===sel?' hi':'')},v,h('small',{},i)))))};
+  for(let i=0;i<=n+1;i++)bs.append(h('button',{class:'btn small',onclick:()=>{sel=i<n?i:null;draw();if(i<n){coach.className='coach';coach.innerHTML=`<code>${name}[${i}]</code> is <b>${A[i]}</b>. That is the box with ${i} box${i===1?'':'es'} before it.`}else{coach.className='coach bad';coach.innerHTML=`<code>${name}[${i}]</code> fails: there is no box ${i}. ${name} has ${n} boxes, so the valid indexes are 0 to ${n-1}. Python and Java stop with an error. C++ does not check, and reads whatever happens to be in memory, which is worse.`}}},`${name}[${i}]`));
+  box.append(view,h('p',{class:'small muted'},'Pick an index:'),bs,coach);el.append(box);draw();
+};
+
+/* 19. challenge: a list of mixed tasks (choice or number) */
+B.tasks=(el,cfg,ctx)=>{
+  const box=h('div',{class:'board'},h('div',{class:'cap'},cfg.title),...cfg.intro.map(t=>h('p',{html:t})));el.append(box);
+  const main=h('div'),strip=h('div'),tl=h('ul',{class:'tests'}),coach=h('div',{class:'coach'}),sc=h('p',{class:'small muted'}),state=cfg.tasks.map(()=>'wait');let hl=null;
+  const A=cfg.arr?cfg.arr.slice():null,grown={};const drawStrip=()=>{strip.innerHTML='';if(A)strip.append(h('div',{class:'cells lab'},A.map((v,i)=>h('div',{class:'cell'+(i===hl?' hi':'')},v,h('small',{},i)))))};
+  const draw=()=>{sc.textContent=`${state.filter(x=>x==='pass').length} of ${state.length} tests passing`;if(state.every(x=>x==='pass')&&ctx&&ctx.done)ctx.done()};
+  cfg.tasks.forEach((T,i)=>{const li=h('li',{class:'wait',style:'flex-wrap:wrap'}),ic=h('span',{class:'ic'},'○');
+    const set=st=>{state[i]=st;li.className=st;ic.textContent={pass:'✓',fail:'✗',wait:'○'}[st]};
+    const verdict=(v,ok)=>{if(ok){set('pass');if(T.hl!=null)hl=T.hl;coach.className='coach good';coach.innerHTML=T.ok}else{set('fail');coach.className='coach bad';coach.innerHTML=(T.wrong&&T.wrong[v])||T.generic||'Not quite. Try again.'}drawStrip();draw()};
+    li.append(ic,h('span',{style:'flex:1;min-width:60%',html:T.q}));const row=h('div',{class:'row',style:'width:100%;margin:6px 0 0 30px'});
+    const needGrow=()=>{if(T.grow!=null&&!grown[i]){coach.className='coach bad';coach.innerHTML='Press “Add a student” first, then answer.';return true}return false};
+    if(T.type==='num'){const inp=h('input',{class:'numin',type:'text',inputmode:'numeric',placeholder:'answer'}),go=h('button',{class:'btn small'},'Check');go.onclick=()=>{if(needGrow())return;const v=parseInt(inp.value.trim(),10);if(!isNaN(v))verdict(String(v),v===T.a)};row.append(inp,go)}
+    else T.opts.forEach(o=>row.append(h('button',{class:'btn small',onclick:()=>{if(!needGrow())verdict(o,o===T.a)}},o)));
+    if(T.grow!=null){const g=h('button',{class:'btn small',onclick:()=>{if(!grown[i]){grown[i]=1;A.push(T.grow);drawStrip();coach.className='coach';coach.innerHTML='Added. The array has one more box now.'}}},'Add a student');row.prepend(g)}
+    li.append(row);tl.append(li)});
+  const hint=h('button',{class:'btn ghost small',onclick:()=>{coach.className='coach';coach.innerHTML=cfg.hint}},'Hint');
+  main.append(strip,h('p',{class:'small muted',style:'margin-top:10px'},'Tests'),tl,sc,coach,h('div',{class:'row',style:'margin-top:8px'},hint));
+  gate(box,cfg.predict,[main],()=>{drawStrip();draw()});
+};
+
+/* 20. toy: find a value by looking at boxes; a sorted array lets one look cross out many */
+B.looktoy=(el,cfg,ctx)=>{
+  const T=cfg.target,box=h('div',{class:'board'},h('div',{class:'cap'},'Try it: find '+T),h('p',{html:`Find <b>${T}</b> with as few looks as you can. Tap a box to look inside it.`}));
+  const tabs=h('div',{class:'tabs'}),view=h('div'),info=h('p',{class:'small muted'}),coach=h('div',{class:'coach'});box.append(tabs,view,info,coach);el.append(box);
+  let mode='unsorted',A,seen,gone,looks,done;
+  const reset=()=>{A=cfg[mode];seen=A.map(()=>false);gone=A.map(()=>false);looks=0;done=false;coach.innerHTML='';coach.className='coach';draw();[...tabs.children].forEach(x=>x.classList.toggle('on',x.dataset.m===mode))};
+  const draw=()=>{view.innerHTML='';view.append(h('div',{class:'cells'},A.map((v,i)=>h('button',{class:'cell'+(gone[i]?' dim':'')+(seen[i]&&v===T?' hi':''),onclick:()=>look(i)},seen[i]?v:'?'))));info.textContent=`Looks so far: ${looks}. Boxes crossed out: ${gone.filter(x=>x).length} of ${A.length}.`};
+  const look=i=>{if(gone[i]||done)return;looks++;seen[i]=true;const v=A[i];
+    if(v===T){done=true;gone[i]=false;coach.className='coach good';coach.innerHTML=mode==='sorted'?`Found ${T} in <b>${looks}</b> look${looks>1?'s':''}. Halving each time, ${A.length} numbers need at most ${Math.ceil(Math.log2(A.length+1))} looks.`:`Found ${T} in <b>${looks}</b> look${looks>1?'s':''}. In the worst case you would look inside all ${A.length} boxes.`;ctx&&ctx.done&&ctx.done()}
+    else if(mode==='sorted'){let c=0;if(v<T){for(let k=0;k<=i;k++){if(!gone[k])c++;gone[k]=true}coach.innerHTML=`${v} is less than ${T}, and the array is sorted, so this box and everything to its left are too small. <b>Crossed out ${c}.</b>`}else{for(let k=i;k<A.length;k++){if(!gone[k])c++;gone[k]=true}coach.innerHTML=`${v} is more than ${T}, and the array is sorted, so this box and everything to its right are too big. <b>Crossed out ${c}.</b>`}coach.className='coach'}
+    else{gone[i]=true;coach.className='coach';coach.innerHTML=`${v} is not ${T}. The array is not sorted, so this tells you nothing about the other boxes. Only this one is crossed out.`}
+    draw()};
+  ['unsorted','sorted'].forEach(m=>tabs.append(h('button',{'data-m':m,onclick:()=>{mode=m;reset()}},m==='sorted'?'Sorted array':'Unsorted array')));
+  box.append(h('div',{class:'row',style:'margin-top:8px'},h('button',{class:'btn ghost small',onclick:reset},'Start over')));reset();
+};
+
+/* 21. toy: shifting, one element at a time, with an empty box */
+B.shift=(el,cfg)=>{
+  const SC=[
+    {name:'Insert 35 (sorted)',init:[10,20,30,40,50,60,null],steps:[
+      {t:'The array is sorted, so 35 belongs between 30 and 40. There is one empty box at the end. Everything from 40 onward has to move right to open a gap, <b>starting with the last element</b>.',a:[10,20,30,40,50,60,null],hi:[]},
+      {t:'60 moves into the empty box. The gap is now where 60 was.',a:[10,20,30,40,50,null,60],hi:[6]},
+      {t:'50 moves into the gap.',a:[10,20,30,40,null,50,60],hi:[5]},
+      {t:'40 moves into the gap. The gap is now exactly where 35 belongs.',a:[10,20,30,null,40,50,60],hi:[4]},
+      {t:'35 goes into the gap. <b>3 elements moved.</b> The further left the insert, the more elements move.',a:[10,20,30,35,40,50,60],hi:[3]}]},
+    {name:"Insert 35 (order doesn't matter)",init:[40,10,60,20,50,30,null],steps:[
+      {t:'Order does not matter here, and there is an empty box at the end.',a:[40,10,60,20,50,30,null],hi:[]},
+      {t:'35 goes straight into the empty box. <b>0 elements moved.</b> This is why inserting into an unsorted array is O(1).',a:[40,10,60,20,50,30,35],hi:[6]}]},
+    {name:'Delete 20',init:[10,20,30,40,50,60],steps:[
+      {t:'We want to delete 20 from the array.',a:[10,20,30,40,50,60],hi:[]},
+      {t:'Remove 20. That leaves a gap in the middle, and arrays cannot have a gap in the middle.',a:[10,null,30,40,50,60],hi:[1]},
+      {t:'30 moves left into the gap, starting with the element <b>right after the gap</b>.',a:[10,30,null,40,50,60],hi:[1]},
+      {t:'40 moves left.',a:[10,30,40,null,50,60],hi:[2]},
+      {t:'50 moves left.',a:[10,30,40,50,null,60],hi:[3]},
+      {t:'60 moves left. The gap is now at the end, so the array is one shorter. <b>4 elements moved.</b>',a:[10,30,40,50,60,null],hi:[4]}]}];
+  let k=0,s=0;const box=h('div',{class:'board'},h('div',{class:'cap'},'Try it: watch the elements shift'));
+  const tabs=h('div',{class:'tabs'}),view=h('div'),coach=h('div',{class:'coach'}),info=h('p',{class:'small muted'}),nx=h('button',{class:'btn pri'},'Next step');
+  box.append(tabs,view,info,coach,h('div',{class:'row',style:'margin-top:8px'},nx,h('button',{class:'btn ghost small',onclick:()=>{s=0;draw()}},'Start over')));el.append(box);
+  const draw=()=>{const S=SC[k].steps[s];tabs.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',i===k));
+    view.innerHTML='';view.append(h('div',{class:'cells lab'},S.a.map((v,i)=>h('div',{class:'cell'+(v==null?' gap':'')+(S.hi.includes(i)?' hi':'')},v==null?'':v,h('small',{},i)))));
+    coach.className='coach';coach.innerHTML=S.t;info.textContent=`Step ${s} of ${SC[k].steps.length-1}`;nx.disabled=s>=SC[k].steps.length-1};
+  nx.onclick=()=>{s++;draw()};
+  SC.forEach((c,i)=>tabs.append(h('button',{onclick:()=>{k=i;s=0;draw()}},c.name)));draw();
+};
+
+/* 21b. challenge: do the shifting yourself */
+B.shiftchal=(el,cfg,ctx)=>{
+  const SC=[
+    {name:'Insert 35 (sorted)',type:'ins',init:[10,20,30,40,50,60,null],val:35,best:3,goal:'Insert 35 so the array stays sorted. Tap an element to move it into the empty box next to it, then put 35 in the gap.',tests:['35 is in the right place (the array is still sorted)','You moved only 3 elements, the fewest possible']},
+    {name:"Insert 35 (order doesn't matter)",type:'ins',init:[40,10,60,20,50,30,null],val:35,best:0,goal:'Insert 35. The order does not matter.',tests:['35 is in the array','You moved 0 elements']},
+    {name:'Delete 20',type:'del',init:[10,20,30,40,50,60],val:20,best:4,goal:'Delete 20. Tap 20 to remove it, then tap elements to close the gap.',tests:['20 is gone and there is no gap in the middle','You moved only 4 elements, the fewest possible']}];
+  const box=h('div',{class:'board'},h('div',{class:'cap'},cfg.title),...cfg.intro.map(t=>h('p',{html:t})));el.append(box);
+  const tabs=h('div',{class:'tabs'}),main=h('div'),done={};
+  const play=k=>{const C=SC[k];let a=C.init.slice(),moves=0,fin=false,removed=false;tabs.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',i===k));main.innerHTML='';
+    const view=h('div'),goal=h('p',{html:C.goal}),info=h('p',{class:'small muted'}),tl=h('ul',{class:'tests'}),coach=h('div',{class:'coach'}),put=h('button',{class:'btn pri'},'Put 35 in the gap');
+    const gapAt=()=>a.indexOf(null);
+    const res=()=>{if(!fin)return['wait','wait'];const vals=a.filter(x=>x!=null);let t1;
+      if(C.type==='ins'){t1=vals.includes(C.val)&&(C.best===0||vals.every((x,i)=>i===0||vals[i-1]<=x))}else t1=!vals.includes(C.val)&&a.slice(0,-1).every(x=>x!=null)&&a[a.length-1]==null;
+      return[t1?'pass':'fail',moves===C.best?'pass':'fail']};
+    const draw=()=>{view.innerHTML='';view.append(h('div',{class:'cells lab'},a.map((v,i)=>(()=>{const bt=h('button',{class:'cell'+(v==null?' gap':''),onclick:()=>tap(i)},v==null?'':v,h('small',{},i));if(fin)bt.disabled=true;return bt})())));
+      info.textContent=`Elements moved: ${moves}`;put.style.display=(C.type==='ins'&&!fin)?'inline-block':'none';
+      const r=res();tl.innerHTML='';C.tests.forEach((t,i)=>tl.append(h('li',{class:r[i]},h('span',{class:'ic'},{pass:'✓',fail:'✗',wait:'○'}[r[i]]),t)));
+      if(fin){done[k]=r.every(x=>x==='pass');if(Object.keys(done).length===SC.length&&Object.values(done).every(Boolean)&&ctx&&ctx.done)ctx.done()}};
+    const say=(t,c)=>{coach.className='coach '+(c||'');coach.innerHTML=t};
+    const tap=i=>{if(fin)return;const g=gapAt();
+      if(C.type==='ins'){if(g>=0&&i===g-1){a[g]=a[i];a[i]=null;moves++;draw();say(`${a[g]} moved right into the gap.`)}else say('You can only move the element right next to the empty box, into the box. Start from the end.','bad')}
+      else{if(!removed){if(a[i]===C.val){a[i]=null;removed=true;draw();say('20 is removed. There is now a gap in the middle. Tap the element right after the gap to move it left.')}else say(`That is ${a[i]}. Tap 20 to remove it.`,'bad')}
+        else if(g>=0&&i===g+1){a[g]=a[i];a[i]=null;moves++;if(gapAt()===a.length-1){fin=true;draw();say(fin?(moves===C.best?`Done. The gap reached the end, so the array is one shorter. <b>${moves} elements moved</b>, the fewest possible.`:`Done, but you moved ${moves} elements.`):'','good')}else{draw();say(`${a[g]} moved left into the gap.`)}}
+        else say('Tap the element right after the gap to move it left.','bad')}};
+    put.onclick=()=>{const g=gapAt();a[g]=C.val;fin=true;draw();
+      const vals=a.filter(x=>x!=null),sorted=vals.every((x,i)=>i===0||vals[i-1]<=x);
+      if(C.best===0)say(moves===0?'35 went straight into the empty box. <b>0 elements moved.</b> When order does not matter, insert is O(1).':'You moved elements that did not need to move. With no order to keep, 35 can go straight into the empty box.',moves===0?'good':'bad');
+      else if(!sorted)say('35 is not between 30 and 40, so the array is not sorted. Start over and keep shifting until the gap is where 35 belongs.','bad');
+      else say(moves===C.best?`35 is in place. <b>${moves} elements moved</b>, the fewest possible.`:`35 is in place, but you moved ${moves} elements. Only the elements after 35's position need to move.`,moves===C.best?'good':'bad')};
+    const hint=h('button',{class:'btn ghost small',onclick:()=>say(C.type==='ins'?'The empty box is at the end. The element next to it moves first, then the next one, until the gap is where the new number belongs.':'Remove the element, then move the elements after the gap left, one at a time, starting with the one right after the gap.')},'Hint');
+    main.append(goal,view,info,put,h('p',{class:'small muted',style:'margin-top:10px'},'Tests'),tl,coach,h('div',{class:'row',style:'margin-top:8px'},hint,h('button',{class:'btn ghost small',onclick:()=>play(k)},'Start over')));draw()};
+  SC.forEach((c,i)=>tabs.append(h('button',{onclick:()=>play(i)},c.name)));box.append(tabs,main);play(0);
+};
+
+/* 22. challenge: choose sorted, unsorted or neither for a workload */
+B.workloads=(el,cfg,ctx)=>{
+  const n=cfg.n,budget=1e8,U=j=>j.s*n+j.i+j.d*n,S=j=>j.s*Math.log2(n)+j.i*n+j.d*n;
+  const tm=v=>{const t=v/1e8;return t<0.05?'instant':t<60?(t<10?t.toFixed(1):Math.round(t))+' s':t<3600?Math.round(t/60)+' min':(t/3600).toFixed(1)+' hours'};
+  const right=j=>{const u=U(j),s=S(j);if(u>budget&&s>budget)return 'Neither is fast enough';return u<=s?'Unsorted array':'Sorted array'};
+  const box=h('div',{class:'board'},h('div',{class:'cap'},cfg.title),...cfg.intro.map(t=>h('p',{html:t})));el.append(box);
+  const main=h('div'),tl=h('ul',{class:'tests'}),coach=h('div',{class:'coach'}),sc=h('p',{class:'small muted'}),state=cfg.jobs.map(()=>'wait');
+  const draw=()=>{tl.innerHTML='';cfg.jobs.forEach((j,i)=>tl.append(h('li',{class:state[i]},h('span',{class:'ic'},{pass:'✓',fail:'✗',wait:'○'}[state[i]]),j.name+': choose well')));const p=state.filter(x=>x==='pass').length;sc.textContent=`${p} of ${state.length} tests passing`;if(p===state.length&&ctx&&ctx.done)ctx.done()};
+  cfg.jobs.forEach((j,i)=>{const row=h('div',{class:'job'}),info=h('p',{class:'small'}),bs=h('div',{class:'row',style:'margin:6px 0'});
+    row.append(h('div',{html:`<b>${j.name}.</b> ${j.text}`}));
+    ['Unsorted array','Sorted array','Neither is fast enough'].forEach(o=>{const b=h('button',{class:'btn small',onclick:()=>{[...bs.children].forEach(x=>x.classList.toggle('sel',x===b));
+      const ok=o===right(j);info.innerHTML=ok?`Unsorted: <b>${fmtC(U(j))}</b> steps (${tm(U(j))}). Sorted: <b>${fmtC(S(j))}</b> steps (${tm(S(j))}).`:'';state[i]=ok?'pass':'fail';coach.className='coach '+(ok?'good':'bad');coach.innerHTML=ok?j.ok:(j.wrong&&j.wrong[o])||'Compare the two step counts above with the budget of about 10⁸ steps (a second).';draw()}},o);bs.append(b)});
+    row.append(bs,info);main.append(row)});
+  const hint=h('button',{class:'btn ghost small',onclick:()=>{coach.className='coach';coach.innerHTML=cfg.hint}},'Hint');
+  main.append(h('p',{class:'small muted',style:'margin-top:10px'},'Tests'),tl,sc,coach,h('div',{class:'row',style:'margin-top:8px'},hint));
+  gate(box,cfg.predict,[main],draw);
+};
+
+/* 22. generic step-through toy: cfg.scen=[{name,steps:[{t,a,cls:{i:cls},p:{i:label},tmp,code}]}] */
+B.steps=(el,cfg)=>{
+  let k=0,s=0;const SC=cfg.scen;const box=h('div',{class:'board'},h('div',{class:'cap'},cfg.title||'Try it'));
+  const tabs=h('div',{class:'tabs'}),view=h('div'),code=h('pre',{class:'stepcode'}),coach=h('div',{class:'coach'}),info=h('p',{class:'small muted'}),nx=h('button',{class:'btn pri'},'Next step');
+  if(SC.length>1)box.append(tabs);box.append(view,code,info,coach,h('div',{class:'row',style:'margin-top:8px'},nx,h('button',{class:'btn ghost small',onclick:()=>{s=0;draw()}},'Start over')));el.append(box);
+  const draw=()=>{const S=SC[k].steps[s];tabs.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',i===k));
+    view.innerHTML='';const P=S.p||{},C=S.cls||{},hasP=Object.keys(P).length>0;
+    const row=h('div',{class:'cells lab'+(hasP?' ptrs':'')},S.a.map((v,i)=>h('div',{class:'cell'+(v==null?' gap':'')+(C[i]?' '+C[i]:'')},v==null?'':v,h('small',{},i),P[i]!=null?h('span',{class:'pt'},P[i]):null)));
+    view.append(row);if(S.tmp!==undefined)view.append(h('div',{class:'tmpbox'},h('span',{class:'small muted'},'temp'),h('div',{class:'cell'+(S.tmp==null?' gap':'')},S.tmp==null?'':S.tmp)));
+    code.textContent=LT(S.code)||'';code.style.display=S.code?'block':'none';
+    coach.className='coach';coach.innerHTML=S.t;info.textContent=`Step ${s} of ${SC[k].steps.length-1}`;nx.disabled=s>=SC[k].steps.length-1};
+  nx.onclick=()=>{s++;draw()};onLang(box,draw);
+  SC.forEach((c,i)=>tabs.append(h('button',{onclick:()=>{k=i;s=0;draw()}},c.name)));draw();
+};
+
+/* 23. challenge: reverse by swapping. cfg.scen=[{name,init,l,r,min,goal}] */
+B.revchal=(el,cfg,ctx)=>{
+  const SC=cfg.scen;const box=h('div',{class:'board'},h('div',{class:'cap'},cfg.title),...(cfg.intro||[]).map(t=>h('p',{html:t})));el.append(box);
+  const tabs=h('div',{class:'tabs'}),main=h('div'),done={};
+  const play=k=>{const C=SC[k];let a=C.init.slice(),sw=0,sel=null,fin=false;tabs.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',i===k));main.innerHTML='';
+    const tgt=C.init.slice(0,C.l).concat(C.init.slice(C.l,C.r+1).reverse(),C.init.slice(C.r+1));
+    const view=h('div'),info=h('p',{class:'small muted'}),tl=h('ul',{class:'tests'}),coach=h('div',{class:'coach'});
+    const tests=['The range is reversed and nothing outside it moved',`You used only ${C.min} swap${C.min===1?'':'s'}, the fewest possible`];
+    const say=(t,c)=>{coach.className='coach '+(c||'');coach.innerHTML=t};
+    const draw=()=>{view.innerHTML='';view.append(h('div',{class:'cells lab'},a.map((v,i)=>{const out=i<C.l||i>C.r;const bt=h('button',{class:'cell'+(out?' dim':'')+(sel===i?' sel':'')+(fin&&!out?' ok':''),onclick:()=>tap(i)},v,h('small',{},i));if(fin)bt.disabled=true;return bt})));
+      info.textContent=`Swaps used: ${sw}`;const r=fin?['pass',sw===C.min?'pass':'fail']:['wait','wait'];
+      tl.innerHTML='';tests.forEach((t,i)=>tl.append(h('li',{class:r[i]},h('span',{class:'ic'},{pass:'✓',fail:'✗',wait:'○'}[r[i]]),t)));
+      if(fin){done[k]=r.every(x=>x==='pass');if(Object.keys(done).length===SC.length&&Object.values(done).every(Boolean)&&ctx&&ctx.done)ctx.done()}};
+    const tap=i=>{if(fin)return;if(i<C.l||i>C.r){say(`Index ${i} is outside the range ${C.l} to ${C.r}. Leave it where it is.`,'bad');return}
+      if(sel===null){sel=i;draw();say(`Picked ${a[i]} at index ${i}. Now tap the element to swap it with.`);return}
+      if(sel===i){sel=null;draw();say('Unpicked.');return}
+      const x=sel,y=i;sel=null;[a[x],a[y]]=[a[y],a[x]];sw++;
+      const okx=a[x]===tgt[x],oky=a[y]===tgt[y];
+      if(a.join()===tgt.join()){fin=true;draw();say(sw===C.min?`Reversed with <b>${sw} swap${sw===1?'':'s'}</b>. Each swap fixed two positions, and ${(C.r-C.l+1)%2?'the middle element never had to move':'the two ends met in the middle'}.`:`Reversed, but with ${sw} swaps. Each swap of the two outer unfinished elements fixes two positions at once, so ${C.min} is enough.`,sw===C.min?'good':'bad');return}
+      draw();
+      if(okx&&oky)say(`Good: ${a[x]} and ${a[y]} are both in their final places. Move inward and swap the next pair.`,'good');
+      else say(`That swap did not finish either position: index ${x} should end up holding ${tgt[x]}, and index ${y} should hold ${tgt[y]}. Try swapping the two outermost elements that are not done yet.`,'bad')};
+    const hint=h('button',{class:'btn ghost small',onclick:()=>say(`Swap the element at index ${C.l} with the one at index ${C.r}. Then move both ends one step inward and repeat until they meet.`)},'Hint');
+    main.append(h('p',{html:C.goal}),view,info,h('p',{class:'small muted',style:'margin-top:10px'},'Tests'),tl,coach,h('div',{class:'row',style:'margin-top:8px'},hint,h('button',{class:'btn ghost small',onclick:()=>play(k)},'Start over')));draw()};
+  SC.forEach((c,i)=>tabs.append(h('button',{onclick:()=>play(i)},c.name)));box.append(tabs,main);play(0);
+};
+
+/* 24. challenge: rotate with range reversals. cfg.scen=[{name,init,target,blockA:[values],goal,hint,min}] */
+B.rotchal=(el,cfg,ctx)=>{
+  const SC=cfg.scen;const box=h('div',{class:'board'},h('div',{class:'cap'},cfg.title),...(cfg.intro||[]).map(t=>h('p',{html:t})));el.append(box);
+  const tabs=h('div',{class:'tabs'}),main=h('div'),done={};
+  const play=k=>{const C=SC[k];let a=C.init.slice(),mv=0,first=null,fin=false,col=false;tabs.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',i===k));main.innerHTML='';
+    const view=h('div'),info=h('p',{class:'small muted'}),tl=h('ul',{class:'tests'}),coach=h('div',{class:'coach'});
+    const tests=['The array is rotated correctly','You used at most 3 reversals'];
+    const say=(t,c)=>{coach.className='coach '+(c||'');coach.innerHTML=t};
+    const draw=()=>{view.innerHTML='';view.append(h('div',{class:'cells lab'},a.map((v,i)=>{const bt=h('button',{class:'cell'+(col?(C.blockA.includes(v)?' ba':' bb'):'')+(first===i?' rng':''),onclick:()=>tap(i)},v,h('small',{},i));if(fin)bt.disabled=true;return bt})));
+      info.innerHTML=`Target: <b>${C.target.join(' ')}</b> · Reversals used: <b>${mv}</b>`;const r=fin?['pass',mv<=3?'pass':'fail']:['wait','wait'];
+      tl.innerHTML='';tests.forEach((t,i)=>tl.append(h('li',{class:r[i]},h('span',{class:'ic'},{pass:'✓',fail:'✗',wait:'○'}[r[i]]),t)));
+      if(fin){done[k]=r.every(x=>x==='pass');if(Object.keys(done).length===SC.length&&Object.values(done).every(Boolean)&&ctx&&ctx.done)ctx.done()}};
+    const tap=i=>{if(fin)return;if(first===null){first=i;draw();say(`Range starts at index ${i}. Tap the last element of the range (tap the same one again to cancel).`);return}
+      if(first===i){first=null;draw();say('Cancelled.');return}
+      const l=Math.min(first,i),r=Math.max(first,i);first=null;a=a.slice(0,l).concat(a.slice(l,r+1).reverse(),a.slice(r+1));mv++;
+      const ok=a.filter((v,j)=>v===C.target[j]).length;
+      if(a.join()===C.target.join()){fin=true;draw();say(mv===3?'Rotated with the standard recipe: <b>3 reversals</b>, each O(n), no extra array. It works for any k.':mv<3?`Rotated with only <b>${mv}</b> reversals, using overlapping ranges. Clever, but the 3-reversal recipe is the one to remember: it works for every k.`:`Rotated, but with ${mv} reversals. The recipe needs only 3: reverse each block, and the whole array.`,mv<=3?'good':'bad');return}
+      draw();say(`You reversed indexes ${l} to ${r}. ${ok} of ${a.length} elements are now in their final place.${mv>=3?' That is already 3 reversals. Start over and try the recipe from the hint.':''}`,mv>=3?'bad':'')};
+    const hint=h('button',{class:'btn ghost small',onclick:()=>{col=true;draw();say(C.hint+' The colours now show the two blocks: teal is block A, yellow is block B.')}},'Hint');
+    main.append(h('p',{html:C.goal}),view,info,h('p',{class:'small muted',style:'margin-top:10px'},'Tests'),tl,coach,h('div',{class:'row',style:'margin-top:8px'},hint,h('button',{class:'btn ghost small',onclick:()=>play(k)},'Start over')));draw()};
+  SC.forEach((c,i)=>tabs.append(h('button',{onclick:()=>play(i)},c.name)));box.append(tabs,main);play(0);
+};
+
+/* shared: tests list renderer */
+const testList=(tl,tests,r)=>{tl.innerHTML='';tests.forEach((t,i)=>tl.append(h('li',{class:r[i]},h('span',{class:'ic'},{pass:'✓',fail:'✗',wait:'○'}[r[i]]),t)))};
+
+/* 25. 1.2 toy: term shares + drop the constant. cfg.share={terms,rows:[{n,vals}]}, cfg.cst={rows:[{n,a,b}]} */
+B.terms=(el,cfg)=>{
+  const box=h('div',{class:'board'},h('div',{class:'cap'},cfg.title||'Try it'));el.append(box);
+  const tabs=h('div',{class:'tabs'}),body=h('div');box.append(tabs,body);
+  const share=()=>{body.innerHTML='';const S=cfg.share;let k=0;const nb=h('div',{class:'tabs'}),out=h('div');
+    const draw=()=>{const R=S.rows[k],tot=R.vals.reduce((x,y)=>x+y,0);[...nb.children].forEach((b,i)=>b.classList.toggle('on',i===k));out.innerHTML='';
+      out.append(h('p',{html:`Steps for <b>${S.expr}</b> at N = <b>${fmtC(R.n)}</b>: <b>${fmtC(tot)}</b>`}),
+        h('div',{class:'sbar'},R.vals.map((v,i)=>h('span',{class:'seg s'+i,style:`width:${(100*v/tot).toFixed(3)}%`}))),
+        h('table',{class:'tbl'},h('tr',{},h('th',{},'Term'),h('th',{},'Steps'),h('th',{},'Share')),S.terms.map((t,i)=>h('tr',{},h('td',{},h('span',{class:'key s'+i}),t),h('td',{},fmtC(R.vals[i])),h('td',{},pct(R.vals[i]/tot))))),
+        h('div',{class:'coach',html:R.note}))};
+    S.rows.forEach((R,i)=>nb.append(h('button',{onclick:()=>{k=i;draw()}},'N = '+fmtC(R.n))));body.append(nb,out);draw()};
+  const pct=x=>x>=0.9999&&x<1?'99.99%':x===1?'100%':x<0.0001&&x>0?'under 0.01%':(x*100>=10?Math.round(x*100):Math.round(x*1000)/10)+'%';
+  const cst=()=>{body.innerHTML='';const C=cfg.cst;let k=0;const out=h('div'),bt=h('button',{class:'btn pri'},'Double N'),rs=h('button',{class:'btn ghost small'},'Start over');
+    const draw=()=>{const R=C.rows[k],P=k?C.rows[k-1]:null;out.innerHTML='';
+      out.append(h('table',{class:'tbl'},h('tr',{},h('th',{},'N'),h('th',{},'3N²'),h('th',{},'N²')),C.rows.slice(0,k+1).map((r,i)=>h('tr',{},h('td',{},fmtC(r.n)),h('td',{},fmtC(r.a)+(i?' (×'+r.a/C.rows[i-1].a+')':'')),h('td',{},fmtC(r.b)+(i?' (×'+r.b/C.rows[i-1].b+')':''))))),
+        h('div',{class:'coach',html:k===0?'Press Double N and watch both columns.':`Both grew <b>×4</b>. The 3 makes 3N² three times taller at every N, but it never changes how fast it grows. That is why Big O drops it.`}));bt.disabled=k>=C.rows.length-1};
+    bt.onclick=()=>{k++;draw()};rs.onclick=()=>{k=0;draw()};body.append(out,h('div',{class:'row',style:'margin-top:8px'},bt,rs));draw()};
+  [['Which term matters',share],['Drop the constant',cst]].forEach(([n,f],i)=>{const b=h('button',{onclick:()=>{[...tabs.children].forEach(x=>x.classList.toggle('on',x===b));f()}},n);tabs.append(b)});tabs.firstChild.click();
+};
+
+/* 26. 1.2 challenge: strike out terms and constants. cfg.exprs=[{name,terms:[{c,v,top}],ans}] */
+B.simplify=(el,cfg,ctx)=>{
+  const box=h('div',{class:'board'},h('div',{class:'cap'},cfg.title),...(cfg.intro||[]).map(t=>h('p',{html:t})));el.append(box);
+  const tabs=h('div',{class:'tabs'}),main=h('div'),done={};box.append(tabs,main);
+  const play=k=>{const E=cfg.exprs[k];const st=E.terms.map(()=>({t:false,c:false}));let fin=false;[...tabs.children].forEach((b,i)=>b.classList.toggle('on',i===k));main.innerHTML='';
+    const view=h('div',{class:'expr'}),left=h('p'),tl=h('ul',{class:'tests'}),coach=h('div',{class:'coach'}),chk=h('button',{class:'btn pri'},'Check');
+    const tests=['Only the fastest-growing term is left','Its constant is dropped'];
+    const say=(t,c)=>{coach.className='coach '+(c||'');coach.innerHTML=t};
+    const lefts=()=>E.terms.map((t,i)=>st[i].t?null:((st[i].c||!t.c?'':t.c)+t.v)).filter(x=>x!=null);
+    const draw=()=>{view.innerHTML='';E.terms.forEach((t,i)=>{if(i)view.append(h('span',{class:'plus'},'+'));
+        const chip=h('span',{class:'term'+(st[i].t?' gone':'')});
+        if(t.c){const cb=h('button',{class:'tc'+(st[i].c?' gone':'')},t.c);cb.onclick=()=>{if(fin||st[i].t)return;st[i].c=!st[i].c;draw();say(st[i].c?`Dropped the constant ${t.c} from ${t.v}.`:`Brought back ${t.c}.`)};chip.append(cb)}
+        const vb=h('button',{class:'tv'},t.v);vb.onclick=()=>{if(fin)return;st[i].t=!st[i].t;draw();say(st[i].t?`Struck out ${t.c||''}${t.v}.`:`Brought back ${t.c||''}${t.v}.`)};chip.append(vb);view.append(chip)});
+      const L=lefts();left.innerHTML=`What is left: <b>${L.length?'O('+L.join(' + ')+')':'nothing'}</b>`;chk.disabled=fin;
+      const top=E.terms.findIndex(t=>t.top);const r=fin?[E.terms.every((t,i)=>st[i].t===!t.top)?'pass':'fail',(!E.terms[top].c||st[top].c)&&!st[top].t?'pass':'fail']:['wait','wait'];testList(tl,tests,r);
+      if(fin){done[k]=r.every(x=>x==='pass');if(Object.keys(done).length===cfg.exprs.length&&Object.values(done).every(Boolean)&&ctx&&ctx.done)ctx.done()}};
+    chk.onclick=()=>{const top=E.terms.findIndex(t=>t.top);
+      if(st[top].t){say(`You struck out ${E.terms[top].v}, but it is the fastest-growing term here. Bring it back.`,'bad');return}
+      const kept=E.terms.filter((t,i)=>!t.top&&!st[i].t);if(kept.length){say(kept.length>1?`${kept.map(t=>(t.c||'')+t.v).join(' and ')} grow slower than ${E.terms[top].v}. At large N they are slivers, so strike them out.`:`${(kept[0].c||'')+kept[0].v} grows slower than ${E.terms[top].v}. At large N it is a sliver, so strike it out.`,'bad');return}
+      if(E.terms[top].c&&!st[top].c){say(`Nearly there. Tap the ${E.terms[top].c} in front of ${E.terms[top].v}: a constant multiplier does not change how fast it grows.`,'bad');return}
+      fin=true;draw();say(`Right: <b>O(${E.ans})</b>. ${E.why}`,'good')};
+    const hint=h('button',{class:'btn ghost small',onclick:()=>say('Order of growth, slowest first: 1, log N, N, N log N, N², N³, 2^N. Keep the term furthest right, then tap its number to drop it.')},'Hint');
+    main.append(h('p',{class:'small muted'},'Tap a term to strike it out. Tap the number in front of a term to drop just the constant.'),view,left,chk,h('p',{class:'small muted',style:'margin-top:10px'},'Tests'),tl,coach,h('div',{class:'row',style:'margin-top:8px'},hint,h('button',{class:'btn ghost small',onclick:()=>play(k)},'Start over')));draw()};
+  cfg.exprs.forEach((e,i)=>tabs.append(h('button',{onclick:()=>play(i)},e.name)));play(0);
+};
+
+/* 27. 1.3 toy: line counter. cfg.progs=[{name,lines,counts:{n:[..]},inner,note}], cfg.ns, cfg.pairs */
+B.linecount=(el,cfg)=>{
+  const box=h('div',{class:'board'},h('div',{class:'cap'},cfg.title||'Try it'));el.append(box);
+  const tabs=h('div',{class:'tabs'}),nb=h('div',{class:'tabs'}),view=h('div',{class:'lc'}),sum=h('div',{class:'coach'});box.append(tabs,h('p',{class:'small muted'},'Pick n. The number next to each line is how many times it ran.'),nb,view,sum);
+  let k=0,n=cfg.ns[0];
+  const draw=()=>{const P=cfg.progs[k];[...tabs.children].forEach((b,i)=>b.classList.toggle('on',i===k));[...nb.children].forEach(b=>b.classList.toggle('on',+b.dataset.n===n));
+    view.innerHTML='';const C=P.counts[n];LT(P.lines).forEach(([l,li])=>view.append(h('div',{class:'lcrow'+(li!=null&&li===P.inner?' inner':'')},h('code',{},l),h('span',{class:'cnt'},li==null||C[li]==null?'':fmtC(C[li])))));
+    const pr=cfg.pairs.find(p=>p[1]===n);let t=`The innermost line ran <b>${fmtC(C[P.inner])}</b> times.`;
+    if(pr){const a=P.counts[pr[0]][P.inner],b=C[P.inner];t+=a&&b-a<=3&&b/a<1.5?` Doubling n from ${fmtC(pr[0])} to ${fmtC(n)} added just <b>${b-a}</b>: that is log n.`:` Doubling n from ${fmtC(pr[0])} to ${fmtC(n)} multiplied it by <b>${a?(b/a).toFixed(2).replace(/\.?0+$/,''):'–'}</b>.`}
+    else t+=` Now try n = ${fmtC(cfg.pairs.find(p=>p[0]===n)[1])} to see what doubling does.`;
+    sum.innerHTML=t+(P.note?' '+P.note:'')};
+  onLang(box,()=>draw());cfg.progs.forEach((p,i)=>tabs.append(h('button',{onclick:()=>{k=i;draw()}},p.name)));cfg.ns.forEach(v=>nb.append(h('button',{'data-n':v,onclick:()=>{n=v;draw()}},'n = '+fmtC(v))));draw();
+};
+
+/* 28. 1.3 challenge: build a program for a target class. cfg.outer,cfg.inner,cfg.combo{"o,i":{code,c1,c2,fam}},cfg.targets */
+B.build=(el,cfg,ctx)=>{
+  const box=h('div',{class:'board'},h('div',{class:'cap'},cfg.title),...(cfg.intro||[]).map(t=>h('p',{html:t})));el.append(box);
+  const tabs=h('div',{class:'tabs'}),main=h('div'),done={};box.append(tabs,main);let redraw=null;onLang(box,()=>redraw&&redraw());
+  const play=k=>{const T=cfg.targets[k];let o=0,ii=0,fin=false;[...tabs.children].forEach((b,i)=>b.classList.toggle('on',i===k));main.innerHTML='';
+    const ob=h('div',{class:'tabs'}),ib=h('div',{class:'tabs'}),pre=h('pre'),info=h('p',{class:'small'}),tl=h('ul',{class:'tests'}),coach=h('div',{class:'coach'}),chk=h('button',{class:'btn pri'},'Check');
+    const say=(t,c)=>{coach.className='coach '+(c||'');coach.innerHTML=t};
+    const res=()=>{const C=cfg.combo[o+','+ii];return T.tests.map(t=>t.k==='fam'?C.fam===T.fam:t.k==='nested'?ii!==0:ii===0)};
+    const draw=()=>{const C=cfg.combo[o+','+ii];[...ob.children].forEach((b,i)=>b.classList.toggle('on',i===o));[...ib.children].forEach((b,i)=>b.classList.toggle('on',i===ii));
+      pre.textContent=LT(C.code);info.innerHTML=`The line <code>step()</code> runs <b>${fmtC(C.c1)}</b> times at n = 1,024 and <b>${fmtC(C.c2)}</b> times at n = 2,048.`;
+      const r=fin?res().map(x=>x?'pass':'fail'):T.tests.map(()=>'wait');testList(tl,T.tests.map(t=>t.t),r);chk.disabled=fin;
+      if(fin){done[k]=r.every(x=>x==='pass');if(Object.keys(done).length===cfg.targets.length&&Object.values(done).every(Boolean)&&ctx&&ctx.done)ctx.done()}};
+    redraw=draw;const pick=(set,i)=>{if(fin)return;if(set==='o')o=i;else ii=i;draw();say('')};
+    cfg.outer.forEach((x,i)=>ob.append(h('button',{onclick:()=>pick('o',i)},x)));cfg.inner.forEach((x,i)=>ib.append(h('button',{onclick:()=>pick('i',i)},x)));
+    chk.onclick=()=>{const C=cfg.combo[o+','+ii],r=res();
+      if(r.every(Boolean)){fin=true;draw();say(`Yes: this is <b>O(${C.fam})</b>. ${T.why}`,'good');return}
+      if(C.fam!==T.fam)say(`This program is <b>O(${C.fam})</b>, not O(${T.fam}). Look at how the count changes when n doubles. ${C.tip||''}`,'bad');
+      else say(T.tests.find((t,i)=>!r[i]).miss,'bad')};
+    const hint=h('button',{class:'btn ghost small',onclick:()=>say(T.hint)},'Hint');
+    main.append(h('p',{html:T.goal}),h('p',{class:'small muted'},'Outer loop'),ob,h('p',{class:'small muted'},'Inner loop'),ib,pre,info,chk,h('p',{class:'small muted',style:'margin-top:10px'},'Tests'),tl,coach,h('div',{class:'row',style:'margin-top:8px'},hint,h('button',{class:'btn ghost small',onclick:()=>play(k)},'Start over')));draw()};
+  cfg.targets.forEach((t,i)=>tabs.append(h('button',{onclick:()=>play(i)},t.name)));play(0);
+};
+
+/* 29. 1.4 challenge: find the line that decides the cost. cfg.progs=[{name,goal,lines,key,notes,opts,ans,why}] */
+B.spot=(el,cfg,ctx)=>{
+  const box=h('div',{class:'board'},h('div',{class:'cap'},cfg.title),...(cfg.intro||[]).map(t=>h('p',{html:t})));el.append(box);
+  const tabs=h('div',{class:'tabs'}),main=h('div'),done={};box.append(tabs,main);let redraw=null;onLang(box,()=>redraw&&redraw());
+  const play=k=>{const P=cfg.progs[k];let ln=null,cx=null,fin=false;[...tabs.children].forEach((b,i)=>b.classList.toggle('on',i===k));main.innerHTML='';
+    const view=h('div',{class:'lc'}),ob=h('div',{class:'tabs'}),tl=h('ul',{class:'tests'}),coach=h('div',{class:'coach'}),chk=h('button',{class:'btn pri'},'Check');
+    const tests=[P.test||'You found the line that decides the cost','You gave the real time complexity'];
+    const say=(t,c)=>{coach.className='coach '+(c||'');coach.innerHTML=t};
+    const draw=()=>{view.innerHTML='';LT(P.lines).forEach(([l,li])=>{const r=h('button',{class:'lcrow pick'+(li!=null&&ln===li?' on':'')},h('code',{},l));r.onclick=()=>{if(fin)return;if(li==null){say('That line only closes a block. It costs nothing.');return}ln=li;draw();say(P.notes[li]||'Now pick the real time complexity below.')};view.append(r)});
+      [...ob.children].forEach(b=>b.classList.toggle('on',b.textContent===cx));const r=fin?[ln===P.key?'pass':'fail',cx===P.ans?'pass':'fail']:['wait','wait'];testList(tl,tests,r);chk.disabled=fin;
+      if(fin){done[k]=r.every(x=>x==='pass');if(Object.keys(done).length===cfg.progs.length&&Object.values(done).every(Boolean)&&ctx&&ctx.done)ctx.done()}};
+    redraw=draw;P.opts.forEach(x=>ob.append(h('button',{onclick:()=>{if(fin)return;cx=x;draw()}},x)));
+    chk.onclick=()=>{if(ln==null||cx==null){say('Tap a line in the code and pick a time complexity first.','bad');return}
+      if(ln!==P.key){say(`Not that line. ${P.notes[ln]||''} Look for the line whose cost depends on n.`,'bad');return}
+      if(cx!==P.ans){say(`Right line, but the total is not ${cx}. ${P.cxwhy}`,'bad');return}
+      fin=true;draw();say(P.why,'good')};
+    const hint=h('button',{class:'btn ghost small',onclick:()=>say(P.hint)},'Hint');
+    main.append(h('p',{html:P.goal}),h('p',{class:'small muted'},P.ask||'Tap the line that decides the cost.'),view,h('p',{class:'small muted'},'Real time complexity'),ob,chk,h('p',{class:'small muted',style:'margin-top:10px'},'Tests'),tl,coach,h('div',{class:'row',style:'margin-top:8px'},hint,h('button',{class:'btn ghost small',onclick:()=>play(k)},'Start over')));draw()};
+  cfg.progs.forEach((p,i)=>tabs.append(h('button',{onclick:()=>play(i)},p.name)));play(0);
+};
+
+/* 30. 1.3 toy: which variable grows? cfg.items=[{name,code,var,big,presets:[{label,parts,total}],note}] */
+B.growvar=(el,cfg)=>{
+  const box=h('div',{class:'board'},h('div',{class:'cap'},cfg.title||'Try it'));el.append(box);
+  const tabs=h('div',{class:'tabs'}),pre=h('pre'),pb=h('div',{class:'tabs'}),out=h('div'),coach=h('div',{class:'coach'});
+  box.append(tabs,pre,h('p',{class:'small muted'},'Try different inputs:'),pb,out,coach);
+  let k=0,q=0;
+  const draw=()=>{const I=cfg.items[k],P=I.presets[q];[...tabs.children].forEach((b,i)=>b.classList.toggle('on',i===k));
+    pre.textContent=LT(I.code);pb.innerHTML='';I.presets.forEach((x,i)=>pb.append(h('button',{class:i===q?'on':'',onclick:()=>{q=i;draw()}},x.label)));
+    out.innerHTML='';out.append(h('table',{class:'tbl'},h('tr',{},h('th',{},'Part'),h('th',{},'Steps')),P.parts.map(([l,v])=>h('tr',{},h('td',{},l),h('td',{},fmtC(v)))),P.parts.length>1&&P.total!=null?h('tr',{},h('td',{},h('b',{},'Total')),h('td',{},h('b',{},fmtC(P.total)))):null));
+    coach.innerHTML=q===I.presets.length-1?`${I.note}`:`Now try the other input${I.presets.length>2?'s':''} and compare the steps.`};
+  cfg.items.forEach((x,i)=>tabs.append(h('button',{onclick:()=>{k=i;q=0;draw()}},x.name)));onLang(box,draw);draw();
+};

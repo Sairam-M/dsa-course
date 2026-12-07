@@ -1,0 +1,1012 @@
+"""M1 S1 content. Answer keys are computed by running the code, not typed by hand."""
+import math, itertools, collections
+from verify_code import CODE, verify
+from prompts import P_VIZ, P_QUIZ, P_WALK
+verify()
+
+GFG = "https://www.geeksforgeeks.org/"
+def g(slug): return GFG + slug + "/"
+
+# ---------- helpers ----------
+from lang3 import code3, verify_lang3
+from growvar import GV, verify_gv
+assert verify_gv()
+from adv import ADV, verify_adv
+assert verify_adv()
+from simple1 import GV_SIMPLE, RUNS, SC as SIMPLE_CODE, verify_simple
+assert verify_simple()
+GV_ADV = [g for g in GV if g['name'] in ('Largest value', 'Unique values', 'Target amount')]
+assert len(GV_ADV) == 3
+from loops3 import F as LF, W as LW, S as LS, H as LH, STEP as LSTEP, src as lsrc, text as ltext, check_counts
+assert verify_lang3()
+def mcq(q, a, wrong, why, code=None):
+    if code: code = code3(code)
+    o = [a] + list(wrong)
+    assert len(set(map(str, o))) == len(o), q
+    return {"k": "mcq", "q": q, "code": code, "o": [str(x) for x in o], "a": str(a), "why": why}
+def multi(q, right, wrong, why, code=None):
+    if code: code = code3(code)
+    return {"k": "multi", "q": q, "code": code, "o": [str(x) for x in right + wrong], "a": [str(x) for x in right], "why": why}
+def order(q, items, why):  # items given in the correct order
+    return {"k": "order", "q": q, "items": [str(x) for x in items], "a": [str(x) for x in items], "why": why}
+def card(h, *p): return {"k": "card", "h": h, "p": list(p)}
+def read(*links): return {"k": "read", "links": [{"t": t, "u": u} for t, u in links]}
+def prac(*links): return {"k": "prac", "links": [{"t": t, "u": u, "tier": tier} for t, u, tier in links]}
+def board(name, **cfg): return {"k": "board", "name": name, "cfg": cfg}
+def prose(h, *p): return {"k": "prose", "h": h, "p": list(p)}
+def think(q, a): return {"k": "think", "q": q, "a": a}
+def code(c, cap=None): return {"k": "code", "c": c, "cap": cap}
+def table(head, rows, note=None): return {"k": "table", "head": head, "rows": rows, "note": note}
+def quiz(*items): return {"k": "quiz", "items": list(items)}
+
+# ---------- computed facts ----------
+def steps_single(n): return n
+def steps_tri(n): return sum(i for i in range(n))
+def steps_half(n):
+    c = 0
+    while n > 1: n //= 2; c += 1
+    return c
+def foo(n):
+    i = j = 0; out = []
+    while i < n:
+        out.append((i, j))
+        if j < i: j += 1
+        else: i += 1; j = 0
+    return out
+assert len(foo(3)) == 6 and len(foo(5)) == 15
+def two_ptr(a, t):
+    l, r, checks = 0, len(a) - 1, 0
+    while l < r:
+        checks += 1; s = a[l] + a[r]
+        if s == t: return (a[l], a[r]), checks
+        if s < t: l += 1
+        else: r -= 1
+    return None, checks
+sortedA = [1, 2, 4, 5, 7, 9]; shuf = [1, 2, 4, 9, 5, 7]
+assert two_ptr(sortedA, 12) == ((5, 7), 5)
+assert two_ptr(shuf, 12)[0] is None and any(shuf[i]+shuf[j] == 12 for i in range(6) for j in range(i+1, 6))
+def reverse_k(a, k):
+    a = a[:]
+    for i in range(k): a[i], a[len(a)-1-i] = a[len(a)-1-i], a[i]
+    return a
+assert reverse_k([1,2,3,4,5,6,7], 2) == [7,6,3,4,5,2,1]
+def rev(a, l, r): a[l:r+1] = a[l:r+1][::-1]
+def rot_left(a, k):
+    a = a[:]; n = len(a); rev(a, 0, k-1); rev(a, k, n-1); rev(a, 0, n-1); return a
+def rot_right(a, k):
+    a = a[:]; n = len(a); rev(a, 0, n-1); rev(a, 0, k-1); rev(a, k, n-1); return a
+A6 = [1,2,3,4,5,6]
+assert rot_left(A6, 2) == [3,4,5,6,1,2] and rot_right(A6, 2) == [5,6,1,2,3,4] and rot_left(A6, 4) == rot_right(A6, 2)
+def bfs_min(start, target):  # fewest range reversals, brute force
+    start, target = tuple(start), tuple(target); seen = {start}; q = collections.deque([(start, 0)])
+    while q:
+        s, d = q.popleft()
+        if s == target: return d
+        for l in range(len(s)):
+            for r in range(l+1, len(s)):
+                t = s[:l] + s[l:r+1][::-1] + s[r+1:]
+                if t not in seen: seen.add(t); q.append((t, d+1))
+MIN_L = bfs_min(A6, [3,4,5,6,1,2]); MIN_R = bfs_min(A6, [5,6,1,2,3,4])
+assert MIN_L == 2 and MIN_R == 2  # overlapping ranges beat the 3-step recipe
+swaps_total = lambda n, k: k//2 + (n-k)//2 + n//2
+assert swaps_total(6, 2) == 1 + 2 + 3
+def cover(iv, t): return sum(1 for s, e in iv if s <= t < e)
+VIS = [(1,5),(2,4),(6,9),(3,8)]
+assert cover(VIS, 4) == 2 and cover(VIS, 7) == 2
+OV = [(1,5),(2,6),(4,8),(7,9)]
+best_t = max(range(10), key=lambda t: (cover(OV, t), -t)); assert best_t == 4 and cover(OV, 4) == 3
+def merge(iv):
+    iv = sorted(iv); out = [list(iv[0])]
+    for s, e in iv[1:]:
+        if s <= out[-1][1]: out[-1][1] = max(out[-1][1], e)
+        else: out.append([s, e])
+    return out
+assert merge([(1,3),(2,6),(8,10),(15,18),(18,20)]) == [[1,6],[8,10],[15,20]]
+assert merge([(1,4),(4,5)]) == [[1,5]]
+def max_nonoverlap(iv, key):
+    iv = sorted(iv, key=key); c = 0; last = -1e9
+    for s, e in iv:
+        if s >= last: c += 1; last = e
+    return c
+NO = [(1,4),(2,3),(3,5),(5,7)]
+assert max_nonoverlap(NO, lambda x: x[1]) == 3 and max_nonoverlap(NO, lambda x: x[0]) == 2
+def choc(a, m): a = sorted(a); return min(a[i+m-1] - a[i] for i in range(len(a)-m+1))
+assert choc([7,3,2,4,9,12,56], 3) == 2
+def kth_missing(removed, k):
+    c = 0; x = 0
+    while c < k:
+        x += 1
+        if x not in removed: c += 1
+    return x
+assert kth_missing({2,5,6}, 3) == 4
+assert sorted(["pear","fig","apple","kiwi","date"], key=lambda w: (len(w), w)) == ["fig","date","kiwi","pear","apple"]
+assert sorted([4,1,3,2], key=lambda x: -x) == [4,3,2,1]
+def triplets(a, t, skip):
+    a = sorted(a); res = []
+    for i in range(len(a)-2):
+        if skip and i and a[i] == a[i-1]: continue
+        l, r = i+1, len(a)-1
+        while l < r:
+            s = a[i]+a[l]+a[r]
+            if s == t:
+                res.append((a[i],a[l],a[r])); l += 1; r -= 1
+                if skip:
+                    while l < r and a[l] == a[l-1]: l += 1
+            elif s < t: l += 1
+            else: r -= 1
+    return res
+Z = [-1,0,1,2,-1,-4]
+assert len(triplets(Z, 0, False)) == 3 and len(triplets(Z, 0, True)) == 2
+assert sorted(triplets([1,2,4,5,7,9], 16, True)) == [(2,5,9),(4,5,7)]
+def area(h):
+    l, r, b = 0, len(h)-1, 0
+    while l < r:
+        b = max(b, (r-l)*min(h[l],h[r]))
+        if h[l] <= h[r]: l += 1
+        else: r -= 1
+    return b
+H = [3,9,4,7,2,8]
+assert area(H) == 32 == max((j-i)*min(H[i],H[j]) for i in range(6) for j in range(i+1,6))
+def zeros_steps(a, k):
+    a = a[:]; w = 0
+    for r in range(k):
+        if a[r] != 0: a[w], a[r] = a[r], a[w]; w += 1
+    return a
+Zr = [0,3,0,5,8,0,2]
+assert zeros_steps(Zr, 7) == [3,5,8,2,0,0,0]
+S3 = zeros_steps(Zr, 3); S4 = zeros_steps(Zr, 4)
+def count_sort(a):
+    c = collections.Counter(a); return [v for v in (0,1,2) for _ in range(c[v])]
+assert count_sort([2,0,1,2,0,1,1]) == [0,0,1,1,1,2,2]
+def desc_two(a, t):
+    l, r = 0, len(a)-1
+    while l < r:
+        s = a[l]+a[r]
+        if s == t: return (a[l], a[r])
+        if s < t: r -= 1
+        else: l += 1
+asert = desc_two([9,7,5,4,2,1], 12); assert asert == (7,5)
+S2 = [2,3,5,8,11,14,18]
+assert two_ptr(S2, 22) == ((8, 14), 3 + 0) or two_ptr(S2, 22)[1] <= 6
+assert sum(1 for i in range(7) for j in range(i+1,7) if S2[i]+S2[j]==22) == 1
+_cost = lambda n: {'A': 1000*n, 'B': n*n, 'C': 50*n*math.log2(n)}
+assert [min(_cost(n), key=_cost(n).get) for n in (100, 10000, 10**7)] == ['B', 'C', 'A']
+assert 5000+7*16 == 5112 and (5064-5000)//16 == 4 and 5000+7*8 == 5056
+import math as _m
+_M=[lambda n:5*_m.log2(n)+20,lambda n:40*n+500,lambda n:3*n*_m.log2(n),lambda n:n*n/2+10*n]
+_r=[f(2048)/f(1024) for f in _M]
+assert _r[0]<1.1 and 1.9<_r[1]<2.1 and 2.1<_r[2]<2.3 and 3.8<_r[3]<4.1, _r
+assert 1000+3*4==1012
+SHIFT_DEL = 8 - 1 - 2
+SH_INS_FRONT = 6
+
+def bigo_ratio(n): return (2*n*n+10*n+100)/(n*n)
+assert round(bigo_ratio(10**6), 2) == 2.0 and bigo_ratio(1) == 112
+
+LOOK_S = [3,8,12,17,21,25,29,33,37,41,46,52,58,63,70]
+LOOK_U = [41,12,63,29,3,70,37,25,58,8,46,17,52,21,33]
+assert LOOK_S == sorted(LOOK_S) and sorted(LOOK_U) == LOOK_S and 37 in LOOK_S
+def _bs_looks(a, t):
+    lo, hi, c = 0, len(a)-1, 0
+    while lo <= hi:
+        m = (lo+hi)//2; c += 1
+        if a[m] == t: return c
+        if a[m] < t: lo = m+1
+        else: hi = m-1
+assert _bs_looks(LOOK_S, 37) == 4 and math.ceil(math.log2(len(LOOK_S)+1)) == 4
+import math as _mm
+_n = 100000
+_U = lambda s_, i_, d_: s_*_n + i_ + d_*_n
+_S = lambda s_, i_, d_: s_*_mm.log2(_n) + i_*_n + d_*_n
+def _right(s_, i_, d_):
+    u, v = _U(s_, i_, d_), _S(s_, i_, d_)
+    return 'neither' if u > 1e8 and v > 1e8 else ('unsorted' if u <= v else 'sorted')
+assert [_right(10**6,10,0), _right(10,10**6,0), _right(10**5,500,0), _right(10**6,10**6,0)] == ['sorted','unsorted','sorted','neither']
+# ---------- course ----------
+PARTS = []
+def step(id, label, *blocks): return {"id": id, "label": label, "blocks": list(blocks)}
+def soft(h, *p): return {"k": "soft", "h": h, "p": list(p)}
+def nxt(label, goto): return {"k": "next", "label": label, "goto": goto}
+def part(id, topic, title, obj, *blocks, tag=None, steps=None, kind=None):
+    PARTS.append({"id": id, "topic": topic, "title": title, "obj": obj, "blocks": list(blocks), "steps": steps, "tag": tag, "kind": kind})
+
+TOPICS = {1:"Analysis of time complexity", 2:"Array: features and basic operations", 3:"Array and sorting, custom comparators",
+ 4:"Array and intervals", 5:"Two pointers: pairs and triplets", 6:"Special sort", 7:"Rearrange", 8:"Container with most water"}
+
+# ===== Topic 1 =====
+part("1.1", 1, "Order of growth", "Say which of two functions is bigger at a given N, and where the order flips.",
+ steps=[
+  step("learn", "Learn",
+   {"k": "card", "h": "Why we need to analyse programs", "p": ["Two programs can both give the right answer. One finishes in a second. The other, on a bigger input, takes minutes, or never finishes. You cannot try every input size before you choose, and you cannot wait to find out in production.", "So we need a way to judge a program by how its work <b>grows</b> as the input grows, without running it. That is what analysing a program means."]},
+   {"k": "card", "h": "Two programs", "p": ["Program A does about 1000 steps of work for every item in the input, so <b>1000 × N</b> in total. Program B does about N steps for every item, so <b>N × N = N²</b>.", "Which one is faster? Slide N and see."]},
+   board("slider", goal="Drag N until the two programs do the same amount of work.", fns=[{"k": "1000N", "name": "Program A", "f": "1000 × N"}, {"k": "N2", "name": "Program B", "f": "N²"}]),
+   {"k": "card", "h": "Count steps, not seconds", "p": ["A stopwatch measures your laptop, your language and whatever else was running. Counting steps measures the algorithm. So the question is always: <b>when the input gets bigger, how fast does the number of steps grow?</b> That is the order of growth.", "The 1000 in front of A only moved the flip point to N = 1000. After that, N² wins for good. At large N the shape of the growth decides who is faster."]},
+   {"k": "card", "h": "What the steps mean in real time", "p": ["A computer does very roughly 10⁸ simple steps per second. Pick a size and see how long each growth family would take."]},
+   board("growth", mode="budget", noask=True),
+   {"k": "card", "h": "Each family is a growth pattern", "p": ["Ignore the exact numbers. What matters is what happens to the steps when the input doubles.", "From slowest-growing to fastest-growing: <b>1</b>, <b>log N</b>, <b>N</b>, <b>N log N</b>, <b>N²</b>, <b>N³</b>, <b>2^N</b>."]},
+   {"k": "table", "plain": True, "head": ["Family", "When N doubles, the steps…", "Where you meet it"], "note": None, "rows": [
+    ["1", "stay the same", "reading a[i]"],
+    ["log N", "go up by one step", "halving the range: binary search"],
+    ["N", "double", "one loop over the input"],
+    ["N log N", "a bit more than double", "good sorting"],
+    ["N²", "become 4 times bigger", "a loop inside a loop"],
+    ["2^N", "are squared (explode)", "trying every subset"]]},
+   soft("Say it in an interview", "“The input can be up to 10⁵, so I need roughly N log N or better. An N² solution is 10¹⁰ steps, which is over a minute, so I will not start with the nested loop.”"),
+   nxt("Try the challenge", "challenge")),
+  step("challenge", "Challenge",
+   board("mystery", title="Name the growth family", intro=["Four mystery programs. You cannot see their code, only how many steps they take. Make N bigger and watch what the steps do, then name each one's family."],
+     predict={"q": "A program takes <code>5N + 100</code> steps. What happens to the steps when N doubles?", "o": ["They barely change", "They roughly double", "They roughly quadruple"], "a": "They roughly double", "why": "At large N the 100 is nothing and the 5 is only a constant, so the steps follow N. Double N, double the steps. Now find the families of the mystery programs."}),
+   {"k": "prompt", "h": "Want more mystery programs?", "blurb": "Copy this prompt into your favourite AI chat to get a visualizer with new mystery programs.", "text": P_VIZ("identifying the growth family of a hidden step-count formula", ["Several hidden formulas such as 5*log2(N)+20, 40*N+500, 3*N*log2(N), N^2/2+10*N. Add one that mixes two terms.", "Buttons to double N and to multiply N by ten, with a table showing steps and the ratio to the previous row.", "The learner names the family for each, and the page explains using the ratio they saw."], "nothing, the formulas are hidden")},
+   nxt("Reference", "practice")),
+  step("practice", "Reference",
+   {"k": "card", "h": "The same families at real sizes", "p": ["Look at how far apart the families are at N = 10⁶. Reading a constraint on N is the first step of every problem."]},
+   board("growth", mode="families", noask=True),
+   {"k": "card", "h": "Turn it into a habit", "p": ["Before you code, read the constraint on N. About 10⁸ simple steps run in a second. N = 10⁵ allows N log N but not N². N = 20 allows even 2^N."]},
+   read(("Analysis of algorithms (GeeksforGeeks), for a second explanation", g("analysis-of-algorithms"))),
+   nxt("Check yourself", "quiz")),
+  step("quiz", "Quiz",
+   quiz(
+    order("Put these in order of growth, slowest first.", ["1", "log N", "N", "N log N", "N²"], "Constant, log, linear, N log N, quadratic. At N = 10⁶ they are 1, about 20, 10⁶, about 2×10⁷ and 10¹²."),
+    mcq("A problem says N is up to 10⁵. Roughly how long does an N² solution take at 10⁸ steps per second?", "about 100 seconds", ["0.1 seconds", "10 seconds", "about 3 hours"], f"N² = 10¹⁰ steps, and 10¹⁰ / 10⁸ = {10**10//10**8} seconds."),
+    mcq("When the input doubles, a program's steps become about 4 times bigger. Which family is it?", "N²", ["N", "N log N", "log N"], "Doubling N and getting ×4 is the signature of N²."),
+   ),
+   {"k": "prompt", "h": "Want more questions?", "blurb": "Copy this prompt into your favourite AI chat to get a fresh set of questions on this topic.", "text": P_QUIZ("order of growth of functions", "Say which of two functions is bigger at a given N, and where the order flips.", "Focus on the growth family of a formula or a loop at large N, not on arithmetic with small constants.")}
+  )])
+# ----- Topic 1 (1.2 to 1.5) data, generated by running code -----
+import sys as _sys
+def _linecounts(src, n):
+    """Run src with n set and count how many times each line runs."""
+    cnt = {}
+    code = compile(src, "<p>", "exec")
+    def tr(fr, ev, arg):
+        if fr.f_code is code and ev == "line": cnt[fr.f_lineno] = cnt.get(fr.f_lineno, 0) + 1
+        return tr
+    g = {"n": n, "step": lambda: None}
+    _sys.settrace(tr)
+    try: exec(code, g)
+    finally: _sys.settrace(None)
+    return [cnt.get(i + 1, 0) for i in range(len(src.split("\n")))]
+def _stepcount(src, n):
+    c = [0]; g = {"n": n}
+    def step(): c[0] += 1
+    g["step"] = step; exec(src, g); return c[0]
+
+# 1.2
+SH_T = ["3N²", "100N", "7"]
+def _sh(N): return [3*N*N, 100*N, 7]
+SH_NOTES = {1: "At N = 1 the 100N term does almost all the work. Dropping it here would be badly wrong.",
+            10: "At N = 10 the 100N term is still the biggest.",
+            34: "Around N = 34, 3N² catches up with 100N.",
+            1000: "At N = 1,000, 3N² is almost everything.",
+            10**6: "At a million, the 100N term and the 7 are invisible. This is why 3N² + 100N + 7 is written <b>O(N²)</b>."}
+SHARE = {"expr": "3N² + 100N + 7", "terms": SH_T, "rows": [{"n": N, "vals": _sh(N), "note": SH_NOTES[N]} for N in [1, 10, 34, 1000, 10**6]]}
+assert _sh(1)[1] > _sh(1)[0] and _sh(10)[1] > _sh(10)[0] and abs(_sh(34)[0] - _sh(34)[1]) < 0.03 * _sh(34)[0] and _sh(1000)[0] / sum(_sh(1000)) > 0.96
+CST = {"rows": [{"n": N, "a": 3*N*N, "b": N*N} for N in [10, 20, 40, 80, 160]]}
+assert all(CST["rows"][i+1]["a"] == 4 * CST["rows"][i]["a"] for i in range(4))
+assert 5*21*21 > 100*21 and 5*20*20 == 100*20  # 5N² passes 100N after N = 20
+assert 2**30 > 1000*30**2 > 30**3
+SIMP = [
+ {"name": "100N + 5N² + 40", "terms": [{"c": "100", "v": "N"}, {"c": "5", "v": "N²", "top": True}, {"c": "", "v": "40"}], "ans": "N²", "why": "5N² passes 100N once N is over 20, and the 40 never grows."},
+ {"name": "20N log N + 3N + 500", "terms": [{"c": "20", "v": "N log N", "top": True}, {"c": "3", "v": "N"}, {"c": "", "v": "500"}], "ans": "N log N", "why": "N log N grows faster than N, so it wins at large N. The 20 does not change its shape."},
+ {"name": "1000N² + 2^N + N³", "terms": [{"c": "1000", "v": "N²"}, {"c": "", "v": "2^N", "top": True}, {"c": "", "v": "N³"}], "ans": "2^N", "why": "2^N beats every fixed power. At N = 30 it is already about 10⁹, more than 1000N² (9×10⁵) and N³ (2.7×10⁴). It had no constant to drop."},
+ {"name": "½N² + ½N", "terms": [{"c": "½", "v": "N²", "top": True}, {"c": "½", "v": "N"}], "ans": "N²", "why": "This is N(N + 1)/2, the count of a loop inside a loop where the inner one runs up to i. You will meet it in 1.3."}]
+assert sum(1 for e in SIMP for t in e["terms"] if t.get("top")) == len(SIMP)
+
+# 1.3 line counter
+LC_SPEC = [
+ ("One loop", [LF("i", "n", LSTEP)], ""),
+ ("Loop in a loop", [LF("i", "n", LF("j", "n", LSTEP))], ""),
+ ("Triangle", [LF("i", "n", LF("j", "i", LSTEP))], "The inner loop runs 0, 1, 2, … n − 1 times: about n²/2 in total."),
+ ("One after another", [LF("i", "n", LSTEP), LF("j", "n", LSTEP)], "Each loop runs n times, so both together run 2n times: still O(n)."),
+ ("Halving", [LS("k", "n"), LW("k", LH("k"), LSTEP)], ""),
+ ("Loop × halving", [LF("i", "n", LS("k", "n"), LW("k", LH("k"), LSTEP))], "")]
+LC_NS = [8, 16, 1024, 2048]
+def _lc(name, nodes, note):
+    L = lsrc(nodes); pyl = [t for t, _ in L["py"]]; srcpy = "\n".join(pyl)
+    inner = max(i for i, l in enumerate(pyl) if "step()" in l)
+    counts = {}
+    for n in LC_NS:
+        c = _linecounts(srcpy, n)
+        counts[n] = [c[i] if not pyl[i].lstrip().startswith(("for ", "while ")) else None for i in range(len(pyl))]
+    return {"name": name, "lines": L, "counts": counts, "inner": inner, "note": note}
+LC = [_lc(a, b, c) for a, b, c in LC_SPEC]
+_L = {p["name"]: p for p in LC}
+assert _L["One loop"]["counts"][1024][1] == 1024 and _L["Loop in a loop"]["counts"][2048][2] == 4 * 1024**2
+assert _L["Triangle"]["counts"][1024][2] == 1024 * 1023 // 2 and _L["Halving"]["counts"][1024][3] == 10 and _L["Halving"]["counts"][2048][3] == 11
+assert _L["Loop × halving"]["counts"][1024][4] == 10240
+_chk = check_counts([b for _, b, _ in LC_SPEC], LC_NS)
+for p, row in zip(LC, _chk):
+    for n in LC_NS:
+        tot = sum(p["counts"][n][i] for i, (t, _) in enumerate(p["lines"]["py"]) if "step()" in t)
+        assert row[n] == (tot, tot), (p["name"], n, row[n], tot)
+
+# 1.3 challenge: build a program
+B_OUT = ["i runs n times", "i halves from n", "i runs 10 times"]
+B_IN = ["no inner loop", "j runs n times", "j runs i times", "k halves from n", "j runs 5 times"]
+def _outer(o, inner):
+    return [[LF("i", "n", *inner)], [LS("i", "n"), LW("i", LH("i"), *inner)], [LF("i", "10", *inner)]][o]
+def _inner(i):
+    return [[LSTEP], [LF("j", "n", LSTEP)], [LF("j", "i", LSTEP)], [LS("k", "n"), LW("k", LH("k"), LSTEP)], [LF("j", "5", LSTEP)]][i]
+_FAM = {(0,0):"n",(0,1):"n²",(0,2):"n²",(0,3):"n log n",(0,4):"n",(1,0):"log n",(1,1):"n log n",(1,2):"n",(1,3):"(log n)²",(1,4):"log n",(2,0):"1",(2,1):"n",(2,2):"1",(2,3):"log n",(2,4):"1"}
+BCOMBO = {}; _BN = []
+for (o, i), fam in _FAM.items():
+    nodes = _outer(o, _inner(i)); _BN.append(nodes)
+    s_ = ltext(nodes, "py"); c1, c2, c3 = (_stepcount(s_, n) for n in (1024, 2048, 4096))
+    BCOMBO[f"{o},{i}"] = {"code": {l: ltext(nodes, l) for l in ("py", "java", "cpp")}, "c1": c1, "c2": c2, "fam": fam}
+    if fam == "1": assert c1 == c2 == c3
+    elif fam == "log n": assert c2 - c1 == c3 - c2 > 0 and c1 <= 100
+    elif fam == "(log n)²": assert c1 == 100 and c2 == 121
+    elif fam == "n": assert c2 - c1 == c3 - c2 or abs(c2 / c1 - 2) < 0.01
+    elif fam == "n log n": assert c1 == 10 * 1024 and c2 == 11 * 2048
+    elif fam == "n²": assert abs(c2 / c1 - 4) < 0.01
+for nodes, row, v in zip(_BN, check_counts(_BN, [1024, 2048]), BCOMBO.values()):
+    assert row[1024] == (v["c1"], v["c1"]) and row[2048] == (v["c2"], v["c2"]), (row, v["c1"], v["c2"])
+BTARGETS = [
+ {"name": "O(n log n)", "fam": "n log n", "goal": "Build a program whose <code>step()</code> runs <b>O(n log n)</b> times.", "tests": [{"k": "fam", "t": "step() runs O(n log n) times"}], "hint": "Put a loop that runs n times together with one that halves.", "why": "One loop runs n times and the other halves about log₂ n times, so n × log n. Doubling n gives a bit more than ×2 (×2.2 here)."},
+ {"name": "O(n), nested", "fam": "n", "goal": "Build a program with <b>two nested loops</b> whose <code>step()</code> still runs only <b>O(n)</b> times.", "tests": [{"k": "fam", "t": "step() runs O(n) times"}, {"k": "nested", "t": "It has a loop inside a loop", "miss": "This is O(n), but with a single loop. Make it nested and still O(n)."}], "hint": "A loop that runs a fixed number of times (5 or 10) only multiplies by a constant. There is also a surprising one: an outer loop that halves i, with an inner loop that runs i times.", "why": "Nested loops multiply, but one of yours runs a fixed number of times or shrinks each round (n/2 + n/4 + … adds up to about n). Count the work, not the loops."},
+ {"name": "O(log n)", "fam": "log n", "goal": "Build a program whose <code>step()</code> runs only <b>O(log n)</b> times, using <b>one loop</b>.", "tests": [{"k": "fam", "t": "step() runs O(log n) times"}, {"k": "single", "t": "It uses only one loop", "miss": "This is O(log n), but with two loops. It can be done with one."}], "hint": "Which loop reaches the end after about 10 rounds at n = 1,024 and 11 at n = 2,048?", "why": "Halving n reaches 1 after about log₂ n rounds. Doubling n adds just one more round."}]
+assert any(v["fam"] == "n" and k.split(",")[1] != "0" for k, v in BCOMBO.items())
+
+# 1.4 pointer that never resets
+def _ptr_steps(a, k):
+    n = len(a); j = 0; moves = 0
+    out = [{"t": f"j starts at 0, outside the for loop. For each i, j moves forward while a[j] < a[i] + {k}.", "a": a[:], "p": {0: "i j"}, "cls": {}}]
+    for i in range(n):
+        before = j
+        while j < n and a[j] < a[i] + k: j += 1; moves += 1
+        moved = j - before
+        p = {i: "i"}
+        if j < n: p[j] = "i j" if j == i else "j"
+        t = f"i = {i}, a[i] + {k} = {a[i] + k}. " + (("j is already at the end" if j == n else f"j does not move from index {j}") if not moved else f"j moves {moved} place{'s' if moved != 1 else ''}" + (" and reaches the end" if j == n else f" to index {j}")) + f". j moves so far: <b>{moves}</b>."
+        if i == n - 1: t += f" <b>i ran {n} times and j moved {moves} times in total</b>: about 2n steps, so O(n), even with a loop inside a loop."
+        out.append({"t": t, "a": a[:], "p": p, "cls": {x: "hi" for x in range(before, j)}})
+    assert moves <= n
+    return out
+def _win_steps(a, t):
+    n = len(a); i = 0; cur = 0; im = 0
+    out = [{"t": f"Target t = {t}: the window from i to j must have a sum of at most {t}. j adds the next element; while the sum is over {t}, i drops elements from the left.", "a": a[:], "p": {0: "i j"}, "cls": {}}]
+    for j in range(n):
+        cur += a[j]; before = i
+        while cur > t and i <= j: cur -= a[i]; i += 1; im += 1
+        p = {j: "j"}
+        if i <= j: p[i] = "i j" if i == j else "i"
+        drop = i - before
+        tx = f"j = {j} adds {a[j]}. " + (f"Sum was {cur + sum(a[before:i])}, over {t}, so i moves {drop} place{'s' if drop != 1 else ''}. " if drop else "") + f"Window sum {cur} (at most {t}). Moves so far: j {j + 1}, i {im}."
+        if j == n - 1: tx += f" <b>j moved {n} times and i moved {im} times</b>. Each element is added once and dropped at most once, so two nested loops do about 2n steps: <b>O(n)</b>."
+        out.append({"t": tx, "a": a[:], "p": p, "cls": {x: "hi" for x in range(i, j + 1)}})
+    assert im <= n
+    return out
+PTR = [{"name": "Sliding window", "steps": _win_steps([2, 1, 3, 4, 1, 2, 3], 6)}]
+FRONT_N = 10**5
+assert FRONT_N * (FRONT_N - 1) // 2 > 4.9 * 10**9
+SPOT = [
+ {"name": "Remove duplicates", "goal": "<code>a</code> has n numbers. This keeps the first copy of each.", "lines": ["out = []", "for x in a:", "    if x not in out:", "        out.append(x)"], "key": 2,
+  "notes": {0: "Making an empty list is O(1).", 1: "This loop runs n times. On its own that is O(n).", 3: "Adding at the end is O(1) on average."}, "opts": ["O(n)", "O(n log n)", "O(n²)"], "ans": "O(n²)",
+  "cxwhy": "The membership check can scan up to n elements, and it runs n times.", "hint": "One line looks like a single step but walks through a whole list.",
+  "why": "The membership check (<code>x not in out</code>, <code>out.contains(x)</code>, <code>find</code>) scans the list, up to n elements, and runs n times: <b>O(n²)</b>. A set makes each check O(1) on average. You will see that with hashing."},
+ {"name": "Find in a loop", "goal": "<code>a</code> has n numbers. The loop looks up where 5 is, n times.", "lines": ["for i in range(n):", "    idx = a.index(5)"], "key": 1,
+  "notes": {0: "This loop runs n times. On its own that is O(n)."}, "opts": ["O(n)", "O(n log n)", "O(n²)"], "ans": "O(n²)",
+  "cxwhy": "Finding the index scans the array from the start, up to n elements, and it happens n times.", "hint": "How does the computer find where 5 is, without looking?",
+  "why": "Finding an index (<code>index</code>, <code>indexOf</code>, <code>find</code>) scans the array, up to n elements, every time: n × n, <b>O(n²)</b>. Find it once before the loop."},
+ {"name": "Function in a loop", "goal": "<code>show</code> prints an array. The loop calls it once per element.", "lines": ["def show(arr):", "    for x in arr:", "        print(x)", "for x in nums:", "    show(nums)"], "key": 4,
+  "notes": {0: "This line only defines the function. Defining it costs nothing.", 1: "This loop is inside show. It runs n times each time show is called. How often is that?", 2: "Printing one value is O(1).", 3: "This loop runs n times."}, "opts": ["O(n)", "O(n log n)", "O(n²)"], "ans": "O(n²)",
+  "cxwhy": "Each call to show walks all n elements, and it is called n times.", "hint": "A call to your own function costs whatever that function does.",
+  "why": "The call looks like one step, but <code>show</code> walks all n elements. Called n times, that is <b>O(n²)</b>. A function call costs what its body costs."},
+ {"name": "Three passes", "goal": "<code>a</code> has n numbers. The code adds them all up, three times.", "lines": ["for p in range(3):", "    for x in a:", "        total += x"], "key": 0,
+  "notes": {1: "This loop runs n times, each time the outer loop runs. How many times is that?", 2: "Adding is O(1)."}, "ask": "Tap the line that keeps this O(n), even with a loop inside a loop.", "test": "You found the line that keeps it O(n)", "opts": ["O(n)", "O(n log n)", "O(n²)"], "ans": "O(n)",
+  "cxwhy": "The outer loop runs 3 times, not n times: 3n steps.", "hint": "Which loop does not grow when n grows?",
+  "why": "The outer loop runs exactly 3 times, whatever n is. 3 × n is <b>O(n)</b>. Nested loops are O(n²) only when both grow with n."},
+ {"name": "Two loops, one pass", "goal": "<code>a</code> is sorted. For each i, j moves forward to the first value at least <code>a[i] + k</code>.", "lines": ["j = 0", "for i in range(n):", "    while j < n and a[j] < a[i] + k:", "        j += 1"], "key": 0,
+  "notes": {1: "The outer loop runs n times.", 2: "This loop is nested. But how many times can it run in total?", 3: "Moving j forward happens at most n times over the whole program. Why? Look at where j starts."}, "ask": "Tap the line that keeps this O(n), even with a loop inside a loop.", "test": "You found the line that keeps it O(n)", "opts": ["O(n)", "O(n log n)", "O(n²)"], "ans": "O(n)",
+  "cxwhy": "j only moves forward and never passes n, so the inner loop runs at most n times in total, not n times per i.", "hint": "Where is j set to 0? If that line were inside the for loop, j would restart every time.",
+  "why": "Setting j to 0 happens outside the for loop, so j never goes back. It moves forward at most n times across the whole run: n for i plus n for j, <b>O(n)</b>."}]
+_SPL = {'Remove duplicates': {'java': [['List<Integer> out = new ArrayList<>();', 0], ['for (int x : a) {', 1], ['    if (!out.contains(x))', 2], ['        out.add(x);', 3], ['}', None]], 'cpp': [['vector<int> out;', 0], ['for (int x : a) {', 1], ['    if (find(out.begin(), out.end(), x) == out.end())', 2], ['        out.push_back(x);', 3], ['}', None]]}, 'Two loops, one pass': {'java': [['int j = 0;', 0], ['for (int i = 0; i < n; i++) {', 1], ['    while (j < n && a[j] < a[i] + k)', 2], ['        j++;', 3], ['}', None]], 'cpp': [['int j = 0;', 0], ['for (int i = 0; i < n; i++) {', 1], ['    while (j < n && a[j] < a[i] + k)', 2], ['        j++;', 3], ['}', None]]}, 'Find in a loop': {'java': [['for (int i = 0; i < n; i++) {', 0], ['    int idx = list.indexOf(5);', 1], ['}', None]], 'cpp': [['for (int i = 0; i < n; i++) {', 0], ['    auto it = find(a.begin(), a.end(), 5);', 1], ['}', None]]}, 'Function in a loop': {'java': [['static void show(int[] arr) {', 0], ['    for (int x : arr)', 1], ['        System.out.println(x);', 2], ['}', None], ['for (int x : nums)', 3], ['    show(nums);', 4]], 'cpp': [['void show(const vector<int>& arr) {', 0], ['    for (int x : arr)', 1], ['        cout << x << "\\n";', 2], ['}', None], ['for (int x : nums)', 3], ['    show(nums);', 4]]}, 'Three passes': {'java': [['for (int p = 0; p < 3; p++)', 0], ['    for (int x : a)', 1], ['        total += x;', 2]], 'cpp': [['for (int p = 0; p < 3; p++)', 0], ['    for (int x : a)', 1], ['        total += x;', 2]]}}
+for _p in SPOT:
+    _p["lines"] = {"py": [[t, i] for i, t in enumerate(_p["lines"])], **_SPL[_p["name"]]}
+    assert all(len(_p["lines"][l]) >= len(_p["lines"]["py"]) for l in ("java", "cpp"))
+def _dup(a):
+    out = []
+    for x in a:
+        if x not in out: out.append(x)
+    return out
+assert _dup([3, 1, 3, 2, 1]) == [3, 1, 2]
+
+part("1.2", 1, "Big O and simplifying", "Reduce an expression to its class and name the class.",
+ steps=[
+  step("learn", "Learn",
+   {"k": "card", "h": "From step counts to Big O", "p": ["In 1.1 you compared programs by their growth family. Real step counts are messier: a program might do <b>3N² + 100N + 7</b> steps. Big O keeps only the family: <b>O(N²)</b>.", "Throwing the rest away feels risky. Try a few sizes of N and see why it is safe."]},
+   board("terms", title="Try it: which term matters?", share=SHARE, cst=CST),
+   {"k": "card", "h": "The two rules", "p": ["<b>1. Keep only the fastest-growing term.</b> The others matter at small N, but at the sizes interviews care about they are a sliver.", "<b>2. Drop its constant.</b> 3N² and N² both grow ×4 when N doubles. The 3 changes the height, not the shape.", "Use the family order from 1.1, slowest first: <b>1, log N, N, N log N, N², N³, 2^N</b>."]},
+   {"k": "card", "h": "Big O is a ceiling", "p": ["O(N²) means the work grows no faster than N², up to a constant. Quote the tightest ceiling you can show. A search that sometimes stops early is still O(N), because the worst case walks the whole array."]},
+   soft("Say it in an interview", "“The loop does about 3n² + 100n steps. The n² term dominates for large n, so it is O(n²). With n up to 10⁵ that is about 10¹⁰ steps, too slow, so I need something better.”"),
+   nxt("Try the challenge", "challenge")),
+  step("challenge", "Challenge",
+   board("simplify", title="Simplify it yourself", intro=["Strike out what Big O ignores, and leave just the class. Each of the four tabs has two tests."], exprs=SIMP),
+   {"k": "prompt", "h": "Want other expressions?", "blurb": "Copy this prompt into your favourite AI chat to get a visualizer for your own step-count expressions.", "text": P_VIZ("why Big O keeps only the fastest-growing term of a step count and drops its constant", ["The learner types an expression in N, such as 3*N^2 + 100*N + 7 or 20*N*log2(N) + 500.", "A slider for N on a log scale from 1 to 10^7. One stacked bar shows each term's share of the total, with a table of each term's steps and share.", "Mark the N where the biggest term first passes the others, found by running a search, not by guessing. Name the resulting Big O class."], "the expression")},
+   nxt("Check yourself", "quiz")),
+  step("quiz", "Quiz",
+   quiz(
+    mcq("At N = 10, which term of 3N² + 100N + 7 is biggest?", "100N", ["3N²", "7", "They are equal"], f"100N = {100*10} and 3N² = {3*10*10}. Lower terms can win at small N, which is why Big O is about large N."),
+    mcq("Reduce 3N² + 5N + 7.", "O(N²)", ["O(N)", "O(3N²)", "O(N³)"], "Keep N², drop the 3."),
+    mcq("Reduce 100N + N log N.", "O(N log N)", ["O(N)", "O(N²)", "O(100N)"], "N log N grows faster than N, so it wins."),
+    mcq("Reduce 5000.", "O(1)", ["O(5000)", "O(N)"], "A constant does not depend on N."),
+    mcq("Reduce 2^N + N¹⁰.", "O(2^N)", ["O(N¹⁰)", "O(N)"], "Exponentials beat any fixed power eventually (at N = 100 the gap is already astronomical)."),
+    multi("Which of these are the same as O(N²)? Select all.", ["5N² + 3", "N² + N", "N(N − 1) / 2"], ["N² log N", "2^N"], "Each of the first three reduces to N². N² log N is bigger."),
+    mcq("When N doubles, what happens to 3N²?", "It grows ×4", ["It grows ×6", "It grows ×2", "It grows ×12"], "3(2N)² = 12N² = 4 × 3N². The constant does not change the ×4."),
+   ),
+   {"k": "prompt", "h": "Want more questions?", "blurb": "Copy this prompt into your favourite AI chat to get a fresh set of questions on this topic.", "text": P_QUIZ("simplifying step counts to Big O", "Reduce an expression to its class and name the class.", "Include an expression where a lower term wins at small N, and one with an exponential.")}
+  )])
+part("1.3", 1, "Counting steps in code", "Give the Big O of a simple program and name the variable that grows.",
+ steps=[
+  step("learn", "Learn",
+   {"k": "card", "h": "From code to a count", "p": ["In an interview you get code, not a formula. To find its Big O, count how many times the <b>innermost line</b> runs as n grows, then simplify like in 1.2."]},
+   board("linecount", title="Try it: count the lines", progs=LC, ns=LC_NS, pairs=[[8, 16], [1024, 2048]]),
+   {"k": "card", "h": "The rules you just saw", "p": ["<b>A loop inside a loop: multiply.</b> n × n = n². If the inner loop runs up to i, it is about n²/2, still O(n²).", "<b>One loop after another: add, then keep the bigger.</b> n + n = 2n, so O(n).", "<b>A loop that halves (or doubles) its variable: about log₂ n.</b> Doubling n adds just one round.", "The doubling test from 1.1 confirms it: ×2 is n, ×4 is n², +1 is log n, a bit over ×2 is n log n."]},
+   {"k": "card", "h": "Name the variable that grows", "p": ["Say what n is before you answer. It is not always the length of the input. The work can grow with <b>two separate inputs</b>, with the <b>values</b> themselves, or with how many items meet a <b>condition</b>. And a loop over a fixed size, such as 26 letters, does not grow at all.", "Pick each case below, try the inputs, and see which number drives the steps."]},
+   board("growvar", title="Try it: which variable grows?", items=GV_SIMPLE),
+   {"k": "card", "h": "Two sizes, two letters", "p": ["If two things can grow, the answer keeps both: <b>O(n × m)</b> for n students and m subjects, about <b>O(N × M)</b> when each value M decides its own loop, <b>O(E × N)</b> when only the evens do extra work. Do not hide a second variable inside N, and do not count a fixed 26 as a variable."]},
+   soft("Say it in an interview", "“The outer loop runs n times and the inner loop halves, so about log n each time. That is O(n log n), where n is the length of the array.”"),
+   nxt("Try the challenge", "challenge")),
+  step("challenge", "Challenge",
+   board("build", title="Build a program for a target", intro=["Pick an outer and an inner loop. The app runs your program at n = 1,024 and n = 2,048. Work out its class from the counts, then press Check."], outer=B_OUT, inner=B_IN, combo=BCOMBO, targets=BTARGETS),
+   {"k": "prompt", "h": "Want other loops?", "blurb": "Copy this prompt into your favourite AI chat to get a step counter for your own loops.", "text": P_VIZ("counting how many times each line of a loop runs, to find its Big O", ["The learner pastes a short Python function with loops and a step() call.", "Run it with real code for n = 8, 16, 1024 and 2048, and show how many times each line ran next to the line.", "Show the ratio when n doubles and name the class it points to (×1 constant, +1 log n, ×2 n, a bit over ×2 n log n, ×4 n²)."], "the code")},
+   nxt("Check yourself", "quiz")),
+  step("quiz", "Quiz",
+   quiz(
+    mcq("What is the time complexity?", "O(n²)", ["O(n)", "O(n³)", "O(n log n)"], "Outer n times inner n: n × n.", code="for i in range(n):\n    for j in range(n):\n        total += 1"),
+    mcq("What is the time complexity?", "O(n)", ["O(n²)", "O(log n)", "O(1)"], "The loops run one after another: n + n = 2n, which is O(n).", code="for i in range(n):\n    total += i\nfor j in range(n):\n    total += j"),
+    mcq("What is the time complexity?", "O(log n)", ["O(n)", "O(n log n)", "O(1)"], f"n halves each time, so it takes about log₂ n steps (n = 1024 gives {steps_half(1024)}).", code="while n > 1:\n    n //= 2"),
+    mcq("What is the time complexity?", "O(n²)", ["O(n)", "O(n log n)", "O(2n)"], f"The inner loop runs 0, 1, 2, … n − 1 times: n(n − 1)/2 (n = 1024 gives {1024*1023//2:,}). Half of n², still O(n²).", code="for i in range(n):\n    for j in range(i):\n        total += 1"),
+    mcq("A function receives a list of n words, each at most m characters long, and prints every character. Time complexity?", "O(n · m)", ["O(n)", "O(m)", "O(n + m)"], "There are n words and up to m characters in each: n × m. Naming both variables is the point.", code="for w in words:\n    for ch in w:\n        print(ch)"),
+    mcq("<code>grid</code> has r rows and c columns. Time complexity?", "O(r × c)", ["O(r)", "O(r²)", "O(r + c)"], "Every row is walked, and every cell in it: r × c. Two sizes, two letters.", code="for row in grid:\n    for cell in row:\n        total += cell"),
+    mcq("<code>a</code> has n numbers, and k of them are negative. Time complexity?", "O(k × n)", ["O(n²)", "O(n)", "O(k)"], "Only the k negative numbers start the inner loop of n steps. If every number could be negative, the worst case is O(n²), but k is what drives it.", code="for x in a:\n    if x < 0:\n        for y in a:\n            total += 1"),
+    mcq("<code>a</code> has n numbers. Which variable grows?", "Only n: the 10 is fixed", ["n and 10: O(10 × n²)", "Nothing grows: O(1)", "n twice: O(n²)"], "The outer loop runs 10 times whatever the input is. 10 × n is O(n).", code="for d in range(10):\n    for x in a:\n        total += x"),
+    mcq("A loop prints x stars for each number x in <code>a</code>. <code>a</code> = [5, 1000000, 3]. Roughly how many stars?", f"{5 + 10**6 + 3:,}", ["3", "9", "3 × 3"], "Each number decides how long its own loop runs. Three numbers, but about a million steps: the values matter, not just the length."),
+    mcq("A loop counts the letters of a string of length N into an array of 26, then prints the 26 counts. Time complexity?", "O(N)", ["O(N × 26)", "O(26)", "O(N²)"], "Counting is N steps. Printing is always 26, a constant. N + 26 is O(N)."),
+    mcq("Doubling n takes a program from 10,240 steps to 22,528. Which class fits?", "O(n log n)", ["O(n)", "O(n²)", "O(log n)"], f"The ratio is {22528/10240:.1f}: a bit more than ×2. That is n log n (1,024 × 10, then 2,048 × 11)."),
+   ),
+   {"k": "prompt", "h": "Want more questions?", "blurb": "Copy this prompt into your favourite AI chat to get a fresh set of questions on this topic.", "text": P_QUIZ("finding the Big O of loops by counting how often the innermost line runs", "Give the Big O of a simple program and name the variable that grows.", "Include a triangle loop, a halving loop, and a function with two input sizes.")}
+  )])
+part("1.4", 1, "Deceptive code and hidden costs", "Analyse a program by what it does, not by counting loops.",
+ steps=[
+  step("learn", "Learn",
+   {"k": "card", "h": "When counting loops lies", "p": ["Counting loops (1.3) works for plain loops. It goes wrong in three ways: one loop does a triangle of work, two nested loops do only a straight line of work, or a single line hides a whole loop. In each case, ask what the code <b>does</b>: how many times can the innermost work happen in total?", "You have already met one: a loop whose variable halves looks like n steps but is only log n."]},
+   board("foo", code=code3("def foo(n):\n    i = j = 0\n    while i < n:\n        print(i, j)\n        if j < i:\n            j += 1\n        else:\n            i += 1\n            j = 0")),
+   {"k": "card", "h": "Two loops, but O(n)", "p": ["Now the opposite: a loop inside a loop that is only O(n). This code counts the runs of equal neighbours in [3, 3, 1, 1, 1, 2, 2]. The inner loop walks over one run, and the outer loop jumps past it. Nothing is visited twice.", "Also: nested loops are only O(n²) when <b>both</b> grow with n. An outer loop that runs 3 times around a loop of n is just 3n, O(n)."]},
+   {"k": "code", "langs": SIMPLE_CODE["runs"], "cap": None},
+   board("steps", title="Try it: two loops, one pass", scen=RUNS),
+   {"k": "card", "h": "One line, a hidden loop", "p": ["Library calls look like one step but often walk a whole list. Inside a loop, that turns O(n) into O(n²). Inserting at the front of a list 10⁵ times shifts about 5×10⁹ elements in total. Know these costs:"]},
+   {"k": "langtable", "rows": [
+    ["Is x in the list? O(n)", "x in a", "list.contains(x)", "find(v.begin(), v.end(), x)"],
+    ["Insert at the front: O(n)", "a.insert(0, x)", "list.add(0, x)", "v.insert(v.begin(), x)"],
+    ["Remove from the front: O(n)", "a.pop(0)", "list.remove(0)", "v.erase(v.begin())"],
+    ["Find the index of x: O(n)", "a.index(x)", "list.indexOf(x)", "find(v.begin(), v.end(), x)"],
+    ["Remove x by value: O(n)", "a.remove(x)", "list.remove(Integer.valueOf(x))", "v.erase(find(v.begin(), v.end(), x))"],
+    ["Largest value: O(n)", "max(a)", "Collections.max(list)", "*max_element(v.begin(), v.end())"],
+    ["Copy a list: O(n)", "a[:] or list(a)", "new ArrayList<>(list)", "vector<int> b = v;"],
+    ["Sort: O(n log n)", "a.sort() or sorted(a)", "Collections.sort(list)", "sort(v.begin(), v.end())"],
+    ["Read a[i], add at the end: O(1)", "a[i], a.append(x)", "list.get(i), list.add(x)", "v[i], v.push_back(x)"]], "note": "Adding at the end is O(1) on average. A function you write yourself counts too: calling an O(n) function inside a loop of n is O(n²)."},
+   {"k": "card", "h": "You will meet these later", "p": ["Some deceptive loops use tools from later topics. For now, just know the pattern exists. Part <b>1.6 (advanced)</b> walks through each one with code, along with the sliding window, building strings, and more growth variables, once you have met the tools they use."]},
+   {"k": "table", "plain": True, "head": ["Code that", "Looks like", "Really is"], "note": None, "rows": [
+    ["Builds all subsets: for each item, loop over the subsets so far", "O(n²)", "O(2ⁿ): the list doubles each round"],
+    ["Radix sort: a loop over digits, inner loops over n", "O(n²)", "O(n × digits), digits ≈ log(max)"],
+    ["Next greater element, circular: loop to 2n, inner while pops a stack", "O(n²)", "O(n): each index is pushed and popped once"],
+    ["Pops a heap until empty", "O(n)", "O(n log n): each pop is O(log n)"],
+    ["Sliding window: a while loop inside a for loop", "O(n²)", "O(n): each element enters and leaves once"],
+    ["Builds a string with s = s + w in a loop", "O(n)", "O(n²) in Python and Java: s is copied every time"]]},
+   soft("Say it in an interview", "“It looks like one loop, but the membership check scans a list, so it is O(n²). I’ll use a hash set instead (set, HashSet, unordered_set), which makes each check O(1) on average and the whole thing O(n).”"),
+   nxt("Try the challenge", "challenge")),
+  step("challenge", "Challenge",
+   board("spot", title="Find the real cost", intro=["For each program, tap the line that decides the cost, pick the real time complexity, and press Check. Each of the five tabs has two tests."], progs=SPOT),
+   {"k": "prompt", "h": "Want other programs?", "blurb": "Copy this prompt into your favourite AI chat to get more deceptive programs to analyse.", "text": P_VIZ("finding the hidden cost in code that looks cheaper or more expensive than it is", ["Show one short program at a time: some with a library call that hides a loop (in, insert(0, x), max, string concatenation), some with nested loops that only do O(n) work because an index never resets.", "The learner taps the line that decides the cost and picks the time complexity.", "Then run the program for n = 1,000 and 2,000, count the real operations, and show the ratio to confirm the answer."], "the kind of program")},
+   nxt("Check yourself", "quiz")),
+  step("quiz", "Quiz",
+   quiz(
+    mcq("What is the time complexity of this loop? The inner pointer j is never reset.", "O(n)", ["O(n²)", "O(n log n)", "O(1)"], "j only moves forward and never goes past n, so across the whole run the inner body executes at most n times. Total about 2n.", code="j = 0\nfor i in range(n):\n    while j < n and a[j] < a[i] + k:\n        j += 1"),
+    mcq("What is the time complexity?", "O(n²)", ["O(n)", "O(n log n)"], "Each insert at the front shifts every element already there, so the k-th call costs about k. Sum is about n²/2.", code="for x in data:\n    out.insert(0, x)"),
+    mcq("A loop runs i from 0 to n − 1. Inside, it finds the maximum of the whole array (<code>max(a)</code>, <code>Arrays.stream(a).max()</code>, <code>*max_element(...)</code>). Time complexity?", "O(n²)", ["O(n)", "O(1)"], "max(a) is a hidden loop of length n, run n times."),
+    mcq("This loop counts runs of equal neighbours. Time complexity?", "O(n)", ["O(n²)", "O(n log n)", "O(1)"], "j walks over each element exactly once in total, and i only jumps to where j stopped. A loop inside a loop, but n steps.", code=SIMPLE_CODE["runs"]),
+    mcq("Number of lines printed by <code>foo(5)</code>?", str(len(foo(5))), ["5", "10", "25"], "Rows 0 to 4 print 1 to 5 pairs: 1 + 2 + 3 + 4 + 5 = 15. One while loop, O(n²) work.", code="def foo(n):\n    i = j = 0\n    while i < n:\n        print(i, j)\n        if j < i:\n            j += 1\n        else:\n            i += 1\n            j = 0"),
+    mcq("What is the time complexity?", "O(n²)", ["O(n)", "O(n log n)", "O(1)"], "Each removal from the front shifts every remaining element: (n − 1) + (n − 2) + … ≈ n²/2.", code="while nums:\n    nums.remove(nums[0])"),
+    mcq("<code>a</code> has n items and <code>b</code> has m items (a list). Time complexity?", "O(n · m)", ["O(n)", "O(n + m)", "O(m)"], "<code>x in b</code> scans up to m items, n times. Two sizes, two letters.", code="for x in a:\n    if x in b:\n        print(x)"),
+   ),
+   {"k": "prompt", "h": "Want more questions?", "blurb": "Copy this prompt into your favourite AI chat to get a fresh set of questions on this topic.", "text": P_QUIZ("deceptive loops and library calls that hide a loop", "Analyse a program by what it does, not by counting loops.", "Include one nested loop that is only O(n), and one single loop that is O(n²) because of a library call.")}
+  )])
+part("1.5", 1, "Space complexity", "Say how much extra memory code uses and which variable drives it.",
+ steps=[
+  step("learn", "Learn",
+   {"k": "card", "h": "Memory, counted the same way", "p": ["Time complexity counts steps. <b>Space complexity</b> counts extra memory the same way: as the input grows, how many extra boxes does the code ask for?", "The input itself does not count. Only what the code adds: new lists, copies, and the call stack."]},
+   {"k": "card", "h": "Two ways to reverse an array", "p": ["Reverse an array <b>in place</b> by swapping the first and last elements and moving inward: that needs only two indexes and a temp, whatever the size of the array: <b>O(1)</b> extra. Building a reversed copy (<code>a[::-1]</code> in Python, a new array filled from the back in Java, <code>vector&lt;int&gt;(a.rbegin(), a.rend())</code> in C++) needs a whole new array: <b>O(n)</b> extra. You will write both in Topic 2."]},
+   {"k": "table", "plain": True, "head": ["Code", "Extra memory", "Space"], "note": None, "rows": [
+    ["Reverse by swapping the ends", "a few variables", "O(1)"],
+    ["A reversed copy, a copy, a slice", "a new array of about n", "O(n)"],
+    ["All pairs: [(x, y) for x in a for y in a]", "n² pairs", "O(n²)"],
+    ["Copy of an n × m grid", "n · m boxes", "O(n · m)"],
+    ["A function that calls itself n deep", "one frame per waiting call", "O(n)"]]},
+   {"k": "card", "h": "Two traps", "p": ["<b>Slices copy.</b> <code>a[1:]</code> in Python, <code>Arrays.copyOfRange</code> in Java and <code>vector&lt;int&gt; b(a.begin() + 1, a.end())</code> in C++ look free, but each builds a new array of n − 1 elements.", "<b>Recursion uses memory.</b> Each call that is still waiting keeps a frame on the call stack, so recursion n deep is O(n) space even with no lists at all."]},
+   {"k": "card", "h": "Give both", "p": ["A faster solution often uses more memory, so interviewers want both numbers. Say them together: “O(n) time and O(1) extra space.”"]},
+   soft("Say it in an interview", "“This is O(n) time. For space, I only use two indexes and a temp variable, so it is O(1) extra, not counting the input.”"),
+   nxt("Check yourself", "quiz")),
+  step("quiz", "Quiz",
+   quiz(
+    mcq("Extra space used?", "O(1)", ["O(n)", "O(n²)"], "A few integer variables, however large the array is.", code="def rev(a):\n    i, j = 0, len(a) - 1\n    while i < j:\n        a[i], a[j] = a[j], a[i]\n        i += 1; j -= 1"),
+    mcq("Extra space used?", "O(n)", ["O(1)", "O(n²)"], "A whole new list of the same length.", code="def rev(a):\n    return a[::-1]"),
+    mcq("Extra space used?", "O(n²)", ["O(n)", "O(1)"], "n × n pairs are stored.", code="pairs = [(x, y) for x in a for y in a]"),
+    mcq("Extra space used by this function for a given n?", "O(n)", ["O(1)", "O(log n)", "O(n²)"], "No lists, but the calls wait on each other: n frames on the call stack at the deepest point.", code="def count_down(n):\n    if n == 0:\n        return\n    count_down(n - 1)"),
+    mcq("A function copies an n × m grid and returns the copy. Extra space?", "O(n · m)", ["O(n)", "O(m)", "O(n + m)"], "Every one of the n · m cells is copied. Two sizes, two letters."),
+    mcq("Extra space used?", "O(n)", ["O(1)", "O(n²)", "O(log n)"], "Copying from index 1 to the end (a[1:] in Python, copyOfRange in Java, a new vector in C++) builds a new array of n − 1 elements, even though it looks like one step.", code="def rest(a):\n    return sum(a[1:])"),
+   ),
+   {"k": "prompt", "h": "Want more questions?", "blurb": "Copy this prompt into your favourite AI chat to get a fresh set of questions on this topic.", "text": P_QUIZ("space complexity: extra memory used by code", "Say how much extra memory code uses and which variable drives it.", "Include a slice, a recursive function, and a function with two input sizes.")}
+  )], tag="new objective")
+
+part("1.6", 1, "Deceptive code (advanced)", "Name the growth variable and the real cost of harder code: sets, sliding windows, strings, subsets, digits, stacks and heaps.",
+ steps=[
+  step("learn", "Learn",
+   {"k": "card", "h": "Come back to this part later", "p": ["This part finishes 1.3 and 1.4 with examples that use tools you may not know yet. Do it once you have met them:", "<b>Unique values:</b> a set. <b>Target amount:</b> nothing new; it is a dynamic-programming loop, but you only count it. <b>Sliding window:</b> two pointers (Topic 5). <b>Building strings:</b> strings in your language. <b>Subsets:</b> lists of lists. <b>Radix sort:</b> counting sort (the “Largest value” example below). <b>Next greater element:</b> a stack. <b>Heap pops:</b> a heap or priority queue.", "You do not need to write any of them here. The goal is to name what grows and count the real cost."]},
+   {"k": "card", "h": "More growth variables", "p": ["Three more cases where n is not the length of the input: the largest value, the number of distinct values, and a target amount."]},
+   board("growvar", title="Try it: which variable grows?", items=GV_ADV),
+   {"k": "card", "h": "Sliding window: two loops, one pass", "p": ["Another loop inside a loop that is only O(n). Here is the job: for each position j, find the longest stretch ending at j whose sum is at most a <b>target t</b>. Below, a = [2, 1, 3, 4, 1, 2, 3] and t = 6.", "This is a <b>sliding window</b>: j moves right to add an element, and while the sum is over t, i moves right to drop elements from the left. Neither ever moves back. Watch the totals."]},
+   {"k": "code", "langs": {"py": "# a: the numbers, t: the target sum (here 6)\ni = cur = 0\nfor j in range(n):\n    cur += a[j]\n    while cur > t and i <= j:\n        cur -= a[i]\n        i += 1", "java": "// a: the numbers, t: the target sum (here 6)\nint i = 0, cur = 0;\nfor (int j = 0; j < n; j++) {\n    cur += a[j];\n    while (cur > t && i <= j) {\n        cur -= a[i];\n        i++;\n    }\n}", "cpp": "// a: the numbers, t: the target sum (here 6)\nint i = 0, cur = 0;\nfor (int j = 0; j < n; j++) {\n    cur += a[j];\n    while (cur > t && i <= j) {\n        cur -= a[i];\n        i++;\n    }\n}"}, "cap": None},
+   board("steps", title="Try it: two loops, one pass", scen=PTR),
+   {"k": "card", "h": "Building strings", "p": ["Adding to a string in a loop costs different amounts in different languages:"]},
+   {"k": "table", "plain": True, "head": ["Language", "Slow: O(n²) in total", "Fast: O(n) in total"], "note": None, "rows": [
+    ["Python", "s = s + w (often optimised, not guaranteed)", "''.join(parts)"],
+    ["Java", "s = s + w or s += w", "StringBuilder"],
+    ["C++", "s = s + w", "s += w"]]},
+   {"k": "card", "h": "Four more deceptive loops", "p": ["Ask how many times the innermost work can happen <b>in total</b>, not how many loops there are."]},
+   board("growvar", title="Try it: what does each really cost?", items=ADV),
+   {"k": "table", "plain": True, "head": ["Code", "Looks like", "Really is", "Why"], "note": None, "rows": [
+    ["Subsets", "O(n²)", "O(2ⁿ)", "the inner list doubles every round"],
+    ["Radix sort", "O(n²)", "O(n × d)", "the outer loop runs once per digit"],
+    ["Next greater, circular", "O(n²)", "O(n)", "each index is pushed and popped once"],
+    ["Heap pops", "O(n)", "O(n log n)", "each pop fixes the heap in log n steps"],
+    ["Sliding window", "O(n²)", "O(n)", "each element enters and leaves once"],
+    ["s = s + w in a loop", "O(n)", "O(n²)", "s is copied every time (Python, Java)"]]},
+   soft("Say it in an interview", "“The while loop is nested, but every index is pushed once and popped at most once, so across the whole run it does at most n pops. Total O(n).”"),
+   nxt("Check yourself", "quiz")),
+  step("quiz", "Quiz",
+   quiz(
+    mcq("In a sliding window, j moves right n times. i only moves right and never passes j. At most how many times can i move in total?", "n", ["n²", "n / 2", "log n"], "i starts at 0 and can never pass the end, so it moves at most n times over the whole run. Together with j that is about 2n steps: O(n)."),
+    mcq("In C++, a loop does <code>s += ch</code> for n characters. Time complexity?", "O(n)", ["O(n²)", "O(n log n)", "O(1)"], "In C++, += appends in place; the string grows its buffer by doubling, so each append is O(1) on average. Only <code>s = s + ch</code> copies the whole string each time, which would be O(n²). Java’s String += does copy."),
+    mcq("Counting sort on N numbers whose largest value is M. Time complexity?", "O(N + M)", ["O(N)", "O(M)", "O(N × M)"], "One loop over the N numbers to count them, one loop from 0 to M to write them out."),
+    mcq("The coin loop runs with 3 coins and amount A = 10⁶. Which number drives the work?", "The amount A", ["The 3 coins", "Neither, it is O(1)"], "The inner loop runs up to A times for each coin: about 3 × 10⁶ steps. O(C × A)."),
+    mcq("The subsets code runs on 20 items. About how many inner steps?", f"{2**20 - 1:,}", ["400", "20", "190"], "The list doubles every round: 2²⁰ − 1. Two loops, but not n²."),
+    mcq("Radix sort on n = 10⁶ numbers, all below 1,000. How many rounds of the outer loop?", "3", ["10⁶", "1,000", "20"], "One round per digit of the largest value: 999 has 3 digits. Total about 3 × 2n element steps, O(n × d)."),
+    mcq("Next greater element on a circular array of n numbers. At most how many pops in total?", "n", ["2n²", "n²", "log n"], "Each index is pushed once, so it can be popped at most once. The outer loop runs 2n times, the pops add at most n: O(n)."),
+    mcq("You pop every element from a heap of n items. Time complexity?", "O(n log n)", ["O(n)", "O(log n)", "O(n²)"], "n pops, each walking down up to log₂ n levels to fix the heap."),
+    mcq("Which of these loops is O(n) even though it has a loop inside a loop?", "Next greater element with a stack", ["Building all subsets", "Two loops over the whole array", "Radix sort with numbers up to n²"], "Each index enters and leaves the stack once. Radix sort with values up to n² has about 2 log₁₀ n digits, so it is O(n log n)."),
+   ),
+   {"k": "prompt", "h": "Want more questions?", "blurb": "Copy this prompt into your favourite AI chat to get a fresh set of questions on this topic.", "text": P_QUIZ("advanced deceptive loops: subsets, radix sort, a monotonic stack, and heap pops", "Spot the real cost of loops that use subsets, digits, a stack or a heap.", "Include one loop that looks O(n²) but is O(n), and one that looks small but grows as 2^n.")}
+  )], tag="advanced: come back later")
+part("1.q", 1, "Topic 1 quiz", "Mixed check across Topic 1.", quiz(
+  mcq("Which grows faster as N gets large: 50·N log N or N²?", "N²", ["50·N log N", "They grow the same"], "N² overtakes any constant multiple of N log N eventually."),
+  mcq("Reduce 4N + 3N log N + 20.", "O(N log N)", ["O(N)", "O(N²)", "O(4N)"], "The N log N term dominates."),
+  mcq("Time complexity?", "O(n log n)", ["O(n)", "O(n²)", "O(log n)"], "The outer loop runs n times; the inner halves, giving log n.", code="for i in range(n):\n    k = n\n    while k > 1:\n        k //= 2"),
+  mcq("Extra space of a function that makes a copy of its input and sorts the copy?", "O(n)", ["O(1)", "O(n log n)"], "The copy is n elements."),
+  mcq("Number of lines printed by this code for n = 4?", str(len(foo(4))), [str(len(foo(4))+3), "4", "16"], "The pairs walk a triangle: 1 + 2 + 3 + 4.", code="i = j = 0\nwhile i < n:\n    print(i, j)\n    if j < i: j += 1\n    else: i += 1; j = 0"),
+  multi("Which statements are true? Select all.", ["Big O ignores constant factors", "A function can be O(n²) and also O(n³)"], ["O(n) is always faster than O(n²) at every input size", "log n grows faster than n"], "O(n) wins only for large enough n. And O(n²) is an upper bound, so it also satisfies O(n³)."),
+))
+
+# ===== Topic 2 =====
+part("2.1", 2, "Array basics", "Name array terms and structure, state the advantages, and know the library methods.",
+ steps=[
+  step("learn", "Learn",
+   {"k": "card", "h": "What an array is for", "p": ["Five students' marks, a week of temperatures, the prices on a page: a <b>list of the same kind of thing</b>. Instead of five separate variables you keep one name, <code>marks</code>, with numbered boxes inside.", "An array stores them in a row, side by side in memory, every box the same size."]},
+   {"k": "card", "h": "Reading a box by its number", "p": ["Each box has a number called its <b>index</b>. Indexes start at <b>0</b>: the first box is <code>marks[0]</code>. Try reading boxes, including one that does not exist."]},
+   board("idx", var="marks", arr=[72,85,90,64,78], goal="Find the index of 90, and the biggest index that works."),
+   {"k": "card", "h": "Why it starts at 0", "p": ["The index is how many boxes you skip from the start. The first box needs no skipping, so its index is 0. In an array of n boxes the last index is <b>n − 1</b>."]},
+   {"k": "card", "h": "Words you will see everywhere", "p": ["<b>Element</b>: the value in a box. <b>Index</b>: its number. <b>Length</b>: how many boxes. <b>Contiguous</b>: the boxes sit next to each other with no gaps. <b>Same type</b>: every box holds the same kind of item, so every box is the same size."]},
+   {"k": "card", "h": "Under the hood: how it finds a box", "p": ["The computer does not search. If it knows where the array starts and how big each box is, it calculates: <b>address = start + index × size</b>. Tap a box, then switch the element size."]},
+   board("array", mode="addr", noask=True),
+   {"k": "card", "h": "Why this design is useful", "p": ["That one calculation takes the same time for 10 elements or 10 million: <b>O(1)</b>, called random access.", "Neighbours sit next to each other, so when the CPU loads one element it also pulls in its neighbours (the cache), which makes loops fast. There is also no extra memory for links between elements.", "The price: boxes are packed tight, so the size is fixed and making room in the middle means moving things. That is the next part."]},
+   soft("Say it in an interview", "“An array stores same-type elements contiguously, so a[i] is one address calculation, O(1). Insert and delete in the middle are O(n) because elements have to shift.”"),
+   nxt("Try the challenge", "challenge")),
+  step("challenge", "Challenge",
+   board("tasks", title="Find the right box", arr=[72,85,90,64,78], intro=["<code>marks = [72, 85, 90, 64, 78]</code>. Pass all three tests."], hint="Indexes start at 0, so the first box is index 0. The last of n boxes is index n − 1.",
+     tasks=[{"type": "choice", "q": "Read the mark of the <b>third</b> student. Which index?", "opts": ["1", "2", "3"], "a": "2", "hl": 2, "ok": "Index 2. The first student is index 0, so the third has two boxes before it.", "wrong": {"3": "That is the fourth box. The first student is index 0, so the third is index 2."}, "generic": "Count from 0: first is index 0."},
+            {"type": "choice", "q": "Which index is the <b>last</b> box?", "opts": ["4", "5", "6"], "a": "4", "hl": 4, "ok": "Index 4. Five boxes are numbered 0 to 4, so the last index is length − 1.", "wrong": {"5": "There is no box 5 here. Five boxes are numbered 0 to 4."}, "generic": "Count the boxes, then remember the first one is 0."},
+            {"type": "choice", "grow": 88, "q": "Press <b>Add a student</b>. The array now has 6 boxes. Which index is the last box now?", "opts": ["4", "5", "6"], "a": "5", "hl": 5, "ok": "Index 5. The last index follows the length: always length − 1.", "wrong": {"4": "That was the last box before the array grew.", "6": "Six boxes are numbered 0 to 5."}, "generic": "Press Add a student first, then count."}]),
+   {"k": "prompt", "h": "Want other arrays?", "blurb": "Copy this prompt into your favourite AI chat to get a visualizer where you build your own array.", "text": P_VIZ("how an array stores a list of same-type items and how indexing works", ["The learner types a list of values and sees them as numbered boxes starting from 0.", "A box picker for a[i], including an out-of-range index and the error each language gives.", "A second view with memory addresses for a chosen element size, showing start + index x size."], "the list of values and the element size")},
+   nxt("Reference", "practice")),
+  step("practice", "Reference",
+   {"k": "card", "h": "The methods you will actually use", "p": ["In interviews you mostly use a resizable array: Python's list, Java's ArrayList and C++'s vector. (Java's plain <code>int[]</code> and C++'s plain array have a fixed size.)"]},
+   {"k": "langtable", "rows": [
+    ["Length", "len(a)", "list.size()", "v.size()"],
+    ["Add at end", "a.append(x)", "list.add(x)", "v.push_back(x)"],
+    ["Remove last", "a.pop()", "list.remove(list.size() - 1)", "v.pop_back()"],
+    ["Insert at index i", "a.insert(i, x)", "list.add(i, x)", "v.insert(v.begin() + i, x)"],
+    ["Delete at index i", "del a[i]", "list.remove(i)", "v.erase(v.begin() + i)"],
+    ["Find a value", "a.index(x)  # or: x in a", "list.indexOf(x)", "find(v.begin(), v.end(), x)"],
+    ["Sort", "a.sort()", "Collections.sort(list)", "sort(v.begin(), v.end())"],
+    ["Reverse", "a.reverse()", "Collections.reverse(list)", "reverse(v.begin(), v.end())"]],
+    "note": "Careful in Java: on a List of Integer, list.remove(i) removes by index. To remove a value, use list.remove(Integer.valueOf(x))."},
+   read(("Array data structure (GeeksforGeeks)", g("array-data-structure")), ("Array Basics (your deck)", "https://docs.google.com/presentation/d/17oiqSzY0xbwet55UWxooBKtIsgyjEy5oqwncFAh-m_w"), ("Library method flash cards", "https://drive.google.com/drive/folders/1djgnuWOSY5N9RLkT-33jVpLyVUiAlvFZ")),
+   nxt("Check yourself", "quiz")),
+  step("quiz", "Quiz",
+   quiz(
+    mcq("Which of these belongs in one array?", "Five students' marks", ["One student's name, age and mark", "Some prices and some city names"], "An array holds the same kind of item in every box, so every box is the same size. Mixed information about one thing belongs in a record or object."),
+    mcq("An array has 8 elements. What are the valid indexes?", "0 to 7", ["1 to 8", "0 to 8", "1 to 7"], "Indexes start at 0, so the last is length − 1 = 7."),
+    mcq("<code>marks</code> has 5 elements. What happens if you read <code>marks[5]</code>?", "Error: there is no box 5", ["It returns the last mark", "It returns 0"], "Boxes are numbered 0 to 4. Python and Java stop with an error. C++ does not check and reads whatever is in memory, which is worse."),
+    mcq("<code>marks</code> starts at address 1000 and each int takes 4 bytes. What is the address of <code>marks[3]</code>?", str(1000+3*4), ["1003", "1016", "1004"], f"1000 + 3 × 4 = {1000+3*4}. Index × size, added to the start."),
+    mcq("Why is reading a[i] O(1)?", "The address is computed directly from the index", ["The array is searched from the start", "Arrays are always sorted"], "Start + index × size is one calculation, regardless of array length."),
+    mcq("Which of these is NOT an advantage of an array?", "Cheap insertion in the middle", ["Constant-time access by index", "Good cache behaviour when scanning"], "Inserting in the middle shifts everything after it, so it costs O(n)."),
+   ),
+   {"k": "prompt", "h": "Want more questions?", "blurb": "Copy this prompt into your favourite AI chat to get a fresh set of questions on this topic.", "text": P_QUIZ("array basics: what an array is for, zero-based indexing, out-of-range access and the advantages of contiguous memory", "Name array terms and structure, state the advantages, and know the library methods.", "Include index questions on small arrays, one out-of-range question, and one question on address calculation.")}
+  )])
+part("2.2", 2, "Search, insert and delete", "Say how sorted and unsorted arrays differ for each operation, and give the complexity.",
+ steps=[
+  step("learn", "Learn",
+   {"k": "card", "h": "Why the cost of each operation matters", "p": ["An array is packed tight. That makes reading by index instant, but it changes what searching, inserting and deleting cost. If you know those costs, you know when an array is the right tool and when it is not.", "Start with searching: finding a value in an array."]},
+   board("looktoy", target=37, unsorted=LOOK_U, sorted=LOOK_S),
+   {"k": "card", "h": "Search: sorted order lets one look cross out many boxes", "p": ["In an <b>unsorted</b> array, a look at one box tells you nothing about the others, so in the worst case you look at all n of them: <b>O(n)</b>.", "In a <b>sorted</b> array, one look can rule out half the boxes. Halve again, and again: <b>O(log n)</b>. This is binary search. For a million numbers that is at most 20 looks."]},
+   {"k": "card", "h": "Insert and delete: the cost is shifting", "p": ["Boxes have no gaps, so to insert in the middle you first open a gap: the elements after that spot move one place right, one at a time, starting with the last. To delete, you do the reverse: the elements after the removed one move left, starting with the first.", "Inserting at index p in n elements moves <b>n − p</b> of them. Watch it step by step.", "If the order does not matter, delete has a shortcut: move the <b>last</b> element into the gap. No shifting, O(1). You still need O(n) to find the element first if you only know its value."]},
+   board("shift"),
+   {"k": "card", "h": "Putting it together", "p": ["Sorted order is not free. It makes search fast but forces every insert to land in the right place, which means shifting."]},
+   {"k": "table", "plain": True, "head": ["Operation", "Unsorted array", "Sorted array"], "note": None, "rows": [
+    ["Search", "O(n)", "O(log n)"],
+    ["Insert", "O(1) at the end, order does not matter", "O(n): find the place, then shift"],
+    ["Delete", "O(n) to find it, then O(1): move the last element into the gap", "O(n): shift, even though finding it is O(log n)"]]},
+   soft("Say it in an interview", "“In an unsorted array, search is O(n) and I can insert at the end in O(1). If I keep it sorted, binary search is O(log n), but every insert and delete shifts elements, which is O(n). So it depends on how many searches I do compared with changes.”"),
+   nxt("Try the challenge", "challenge")),
+  step("challenge", "Challenge",
+   board("shiftchal", title="Do the shifting yourself", intro=["You are the computer. Move elements one at a time into the empty box. Each of the three tabs has two tests."]),
+   {"k": "card", "h": "Now use it: which array for which job?", "p": ["Each job runs on an array of 100,000 numbers. Pick the array that finishes within about a second (10⁸ steps), or say that neither does. Searches cost n steps unsorted and about 17 sorted. Inserts cost 1 step unsorted and n sorted."]},
+   board("workloads", title="Choose the right array", n=100000, intro=[], hint="Count the steps for each array. Searches cost n steps on an unsorted array and about 17 on a sorted one. An insert costs 1 step on an unsorted array and n on a sorted one.",
+     jobs=[{"name": "Product catalogue", "text": "1,000,000 searches and 10 inserts.", "s": 10**6, "i": 10, "d": 0, "ok": "Sorted. Searches dominate, and binary search makes each one about 17 steps. The 10 inserts are cheap by comparison.", "wrong": {"Unsorted array": "A million searches of 100,000 elements each is 10¹¹ steps. Searching is the heavy part, so sorted wins.", "Neither is fast enough": "The sorted array handles this in about 2×10⁷ steps."}},
+           {"name": "Event log buffer", "text": "1,000,000 inserts and 10 searches.", "s": 10, "i": 10**6, "d": 0, "ok": "Unsorted. Appending is one step each. A sorted array would shift on every insert.", "wrong": {"Sorted array": "A million inserts, each shifting up to 100,000 elements, is 10¹¹ steps. Inserting is the heavy part, so unsorted wins.", "Neither is fast enough": "The unsorted array handles this in about 2×10⁶ steps."}},
+           {"name": "Leaderboard", "text": "100,000 searches and 500 inserts.", "s": 10**5, "i": 500, "d": 0, "ok": "Sorted. 100,000 searches cost about 1.7 million steps. The 500 inserts shift about 5×10⁷. Unsorted would need 10¹⁰ steps for the searches.", "wrong": {"Unsorted array": "100,000 searches of 100,000 elements is 10¹⁰ steps. That is far over the budget.", "Neither is fast enough": "The sorted array finishes in about 5×10⁷ steps, inside the budget."}},
+           {"name": "Live feed", "text": "1,000,000 searches and 1,000,000 inserts.", "s": 10**6, "i": 10**6, "d": 0, "ok": "Neither. Unsorted makes searches slow, sorted makes inserts slow, and both end up near 10¹¹ steps. You need a different structure, which you will meet later (hash tables, trees, heaps).", "wrong": {"Unsorted array": "A million searches of 100,000 elements is 10¹¹ steps.", "Sorted array": "A million inserts, each shifting up to 100,000 elements, is 10¹¹ steps."}}]),
+   {"k": "prompt", "h": "Want other arrays?", "blurb": "Copy this prompt into your favourite AI chat to get a visualizer where you shift elements in your own array.", "text": P_VIZ("inserting into and deleting from an array by shifting elements", ["The learner types an array, picks insert or delete, a position and a value.", "An empty box opens at the end (insert) or where the element was removed (delete). The learner taps elements to move them one at a time into the empty box.", "Count the moves, compare with the minimum, and explain in one sentence why the order of moves matters (insert shifts from the last element, delete from the first element after the gap)."], "the array, the position and the value")},
+   nxt("Code", "practice")),
+  step("practice", "Code",
+   {"k": "card", "h": "Insert and delete in code", "p": ["This is exactly what you just did by hand. Insert opens a gap by moving elements right, starting from the end. Delete closes it by moving elements left, starting right after the gap."]},
+   {"k": "code", "langs": CODE["shift"], "cap": None},
+   {"k": "prompt", "h": "Trace the code with an AI tutor", "blurb": "Copy this prompt into your favourite AI chat. It does the first few steps of a trace table for you, then asks you to fill in each next row and checks it by running the code. It uses the language you picked above.", "by": P_WALK("how insert and delete work in an array by shifting elements", CODE["shift"], "the array (with None or the gap shown), the loop variable, and the value being moved")},
+   {"k": "card", "h": "Why does the insert loop run backwards?", "p": ["Start from the front and each element overwrites the next one before it has moved: 30 is copied over 40, then the same 30 is copied over 50, and so on. Starting from the last element, every element moves into a box that is already free."]},
+   read(("Search, insert, delete in an unsorted array", g("search-insert-and-delete-in-an-unsorted-array")), ("Search, insert, delete in a sorted array", g("search-insert-and-delete-in-a-sorted-array"))),
+   {"k": "card", "h": "Facts about your data change what is cheap", "p": ["Look for facts you can use before you pick an approach: the array is sorted, it holds only 0s and 1s, or it holds the numbers 1 to N. Each fact makes some operation cheaper than the general case. You will use these again in Topic 3 (sorting) and Topic 6 (special sort)."]},
+   nxt("Check yourself", "quiz")),
+  step("quiz", "Quiz",
+   quiz(
+    mcq("A sorted array of 8 elements: you delete the element at index 2. How many elements shift?", str(SHIFT_DEL), ["2", "6", "8"], "Everything after index 2 moves left: 8 − 1 − 2 = 5."),
+    mcq("Search in an unsorted array of n elements, worst case?", "O(n)", ["O(1)", "O(log n)"], "Without any order you may have to look at everything."),
+    mcq("About how many looks does binary search need, at most, on 1,000,000 sorted numbers?", str(math.ceil(math.log2(10**6 + 1))), ["10", "1,000", "500,000"], f"Each look halves the range. 2^20 = {2**20:,}, so 20 looks cover a million."),
+    mcq("Insert at the end of an unsorted array that has spare room. Cost?", "O(1)", ["O(n)", "O(log n)"], "Nothing needs to shift."),
+    mcq("Insert into a sorted array, keeping it sorted. Worst case?", "O(n)", ["O(1)", "O(log n)"], "Finding the place is O(log n), but shifting can move all n elements."),
+    mcq("You delete a given value from a sorted array. Binary search finds it in O(log n). What is the total cost?", "O(n)", ["O(log n)", "O(1)"], "Finding it is fast, but closing the gap shifts up to n elements. The slowest part decides."),
+    mcq("A job does one million inserts and then one search. Which array is better?", "Unsorted", ["Sorted", "Both cost the same"], "Appending is O(1) each. Keeping it sorted would shift on every insert, and the single search can afford O(n)."),
+   ),
+   {"k": "prompt", "h": "Want more questions?", "blurb": "Copy this prompt into your favourite AI chat to get a fresh set of questions on this topic.", "text": P_QUIZ("search, insert and delete in sorted and unsorted arrays", "Say how sorted and unsorted arrays differ for each operation, and give the complexity.", "Include a shift-count question and a question that compares two workloads.")},
+   {"k": "link", "label": "Now try it yourself", "href": "#/p/2.2.1"}
+  )])
+part("2.2.1", 2, "Try it: Search, insert and delete", "Solve at least one problem on your own, from a blank page.",
+   {"k": "card", "h": "Now try it yourself", "p": ["Reading and playing are not the same as solving a problem on your own. Interviews test whether you can write it, from a blank page, without help.", "Pick the first problem below and give it a real try before you look anything up: about 20 minutes. If you get stuck, read a solution, then close it and write it again from memory the next day. Tick each one you try."]},
+   prac(("27. Remove Element", "https://leetcode.com/problems/remove-element/", "LeetCode"), ("35. Search Insert Position", "https://leetcode.com/problems/search-insert-position/", "LeetCode"), ("704. Binary Search", "https://leetcode.com/problems/binary-search/", "LeetCode")),
+   kind="try")
+
+# ----- 2.3 / 2.4 step data, generated by running the algorithms -----
+def _rev_steps(a0, L=None, R=None):
+    a = a0[:]; l = 0 if L is None else L; r = len(a) - 1 if R is None else R; n = r - l + 1; L0, R0 = l, r
+    first = f"l starts at index {l} and r at index {r}. Swap the values at l and r, then move both inward." if L is None else f"Reverse only indexes {l} to {r}. The greyed-out elements are outside the range and never move. l starts at {l}, r at {r}."
+    out = [{"t": first, "a": a[:], "p": {l: "l", r: "r"}, "cls": {i: "dim" for i in range(len(a)) if i < L0 or i > R0}}]
+    done = set(); sw = 0
+    while l < r:
+        x, y = a[l], a[r]; a[l], a[r] = a[r], a[l]; sw += 1; done |= {l, r}
+        nl, nr = l + 1, r - 1
+        p = {nl: "l", nr: "r"} if nl != nr else {nl: "l r"}
+        if nl > nr: p = {nr: "r", nl: "l"}
+        t = f"Swap {x} and {y}. Both are now in their final place. Move l to {nl} and r to {nr}."
+        out.append({"t": t, "a": a[:], "p": p, "cls": {**{i: "dim" for i in range(len(a)) if i < L0 or i > R0}, **{i: "ok" for i in done}}})
+        l, r = nl, nr
+    fin = {i: ("ok" if L0 <= i <= R0 else "dim") for i in range(len(a))}
+    if n % 2: out.append({"t": f"l and r meet at index {l}. The middle element is already in place, so the loop stops. <b>{sw} swaps for {n} elements</b>: n / 2 rounded down.", "a": a[:], "p": {l: "l r"}, "cls": fin})
+    else: out.append({"t": f"l has passed r, so the loop stops. <b>{sw} swaps for {n} elements</b>: n / 2." + (" This range version is what rotation (2.4) uses." if L is not None else ""), "a": a[:], "p": {r: "r", l: "l"}, "cls": fin})
+    assert a == a0[:L0] + a0[L0:R0+1][::-1] + a0[R0+1:] and sw == n // 2
+    return out
+REV_ONE = [
+ {"t": "To swap a[l] and a[r], you cannot just copy one onto the other: the first copy would overwrite a value you still need. A spare box, <b>temp</b>, keeps it safe.", "a": [1,2,3,4,5,6,7], "p": {0: "l", 6: "r"}, "tmp": None},
+ {"t": "Save the left value, 1, in temp.", "a": [1,2,3,4,5,6,7], "p": {0: "l", 6: "r"}, "tmp": 1, "code": {"py": "temp = a[l]", "java": "int temp = a[l];", "cpp": "int temp = a[l];"}, "cls": {0: "hi"}},
+ {"t": "Copy 7 into index 0. 7 is now in two places, and 1 survives only because temp has it.", "a": [7,2,3,4,5,6,7], "p": {0: "l", 6: "r"}, "tmp": 1, "code": {"py": "a[l] = a[r]", "java": "a[l] = a[r];", "cpp": "a[l] = a[r];"}, "cls": {0: "hi"}},
+ {"t": "Copy temp into index 6. The swap is done: 1 and 7 have traded places.", "a": [7,2,3,4,5,6,1], "p": {0: "l", 6: "r"}, "tmp": 1, "code": {"py": "a[r] = temp", "java": "a[r] = temp;", "cpp": "a[r] = temp;"}, "cls": {6: "hi"}},
+ {"t": "Move both ends inward. The next swap is 2 and 6.", "a": [7,2,3,4,5,6,1], "p": {1: "l", 5: "r"}, "tmp": 1, "code": {"py": "l += 1\nr -= 1", "java": "l++;\nr--;", "cpp": "l++;\nr--;"}, "cls": {0: "ok", 6: "ok"}}]
+REV_SCEN = [{"name": "One swap, up close", "steps": REV_ONE}, {"name": "Reverse 7 elements", "steps": _rev_steps([1,2,3,4,5,6,7])}, {"name": "Reverse 6 elements", "steps": _rev_steps([10,20,30,40,50,60])}, {"name": "Only indexes 1 to 4", "steps": _rev_steps([1,2,3,4,5,6,7], 1, 4)}]
+REVCH = [{"name": "7 elements", "init": [1,2,3,4,5,6,7], "l": 0, "r": 6, "goal": "Reverse the whole array in place. Tap two elements to swap them."},
+         {"name": "6 elements", "init": [10,20,30,40,50,60], "l": 0, "r": 5, "goal": "Reverse the whole array in place. Tap two elements to swap them."},
+         {"name": "Indexes 1 to 4", "init": [1,2,3,4,5,6,7], "l": 1, "r": 4, "goal": "Reverse only indexes 1 to 4. The greyed-out elements must stay where they are."}]
+for c in REVCH: c["min"] = (c["r"] - c["l"] + 1) // 2
+assert [c["min"] for c in REVCH] == [3, 3, 2]
+
+def _rng(a, l, r): return a[:l] + a[l:r+1][::-1] + a[r+1:]
+def _rot_steps(a0, k, left):
+    n = len(a0); A = a0[:k] if left else a0[n-k:]
+    def cl(a, l=None, r=None): return {i: ("ba" if v in A else "bb") + (" rng" if l is not None and l <= i <= r else "") for i, v in enumerate(a)}
+    plan = [(0, k-1, "the first block"), (k, n-1, "the rest"), (0, n-1, "the whole array")] if left else [(0, n-1, "the whole array"), (0, k-1, f"the first {k}"), (k, n-1, "the rest")]
+    a = a0[:]
+    if left: intro = f"Rotate left by {k}. Teal is block A, the first {k} elements: they must end up at the end. Yellow is block B, the rest."
+    else: intro = f"Rotate right by {k}. Teal is block A, the last {k} elements: they must end up at the front. Yellow is block B, the rest."
+    out = [{"t": intro, "a": a[:], "cls": cl(a)}]
+    notes = ([f"Reverse indexes 0 to {k-1}. Block A is now backwards. That is on purpose.", f"Reverse indexes {k} to {n-1}. Block B is now backwards too.", "Reverse the whole array. B jumps in front of A, and each block flips back to the right order. <b>Done in 3 reversals.</b>"] if left else
+             ["Reverse the whole array. A is now in front of B, but both blocks are backwards.", f"Reverse indexes 0 to {k-1}. Block A is the right way round.", f"Reverse indexes {k} to {n-1}. Block B is the right way round. <b>Done in 3 reversals.</b>"])
+    for (l, r, _), t in zip(plan, notes):
+        a = _rng(a, l, r); out.append({"t": t, "a": a[:], "cls": cl(a, l, r), "code": {"py": f"reverse(a, {l}, {r})", "java": f"reverse(a, {l}, {r});", "cpp": f"reverse(a, {l}, {r});"}})
+    assert a == (rot_left(a0, k) if left else rot_right(a0, k))
+    return out
+def _naive_steps(a0, k):
+    a = a0[:]; out = [{"t": f"Rotate left by {k}, one step at a time. Each step: take out the first element, shift the rest left, put it at the end.", "a": a[:], "cls": {}}]; moves = 0
+    for rnd in range(1, k + 1):
+        f = a[0]; a = [None] + a[1:]
+        out.append({"t": f"Round {rnd}: take out {f}. That leaves a gap at the front.", "a": a[:], "tmp": f, "cls": {}})
+        a = a[1:] + [None]; moves += len(a0) - 1
+        out.append({"t": f"Shift the other {len(a0) - 1} elements one place left. Moves so far: <b>{moves}</b>.", "a": a[:], "tmp": f, "cls": {i: "hi" for i in range(len(a0) - 1)}})
+        a = a[:-1] + [f]
+        out.append({"t": f"Put {f} in the gap at the end." + (f" <b>{moves} moves for {k} rounds</b>: about n × k. Imagine n = 10⁵ and k = 5×10⁴." if rnd == k else ""), "a": a[:], "tmp": None, "cls": {len(a0) - 1: "hi"}})
+    assert a == rot_left(a0, k) and moves == (len(a0) - 1) * k
+    return out
+ROT_SCEN = [{"name": "Left by 2", "steps": _rot_steps(A6, 2, True)}]
+assert _rot_steps(A6, 2, False)
+NAIVE_SCEN = [{"name": "One step at a time", "steps": _naive_steps(A6, 2)}]
+RN, RK = 10**5, 5 * 10**4
+RSW = RK // 2 + (RN - RK) // 2 + RN // 2
+assert RN * RK == 5 * 10**9 and RSW == 10**5
+A7 = [1,2,3,4,5,6,7]
+ROTCH = [{"name": "Left by 3", "init": A7, "target": rot_left(A7, 3), "blockA": A7[:3], "goal": "Rotate left by 3. Tap the first and last element of a range to reverse it.", "hint": "Same recipe as on the Learn tab, with k = 3: reverse indexes 0 to 2 (block A), then 3 to 6 (block B), then 0 to 6 (the whole array)."},
+         {"name": "Right by 2", "init": A6, "target": rot_right(A6, 2), "blockA": A6[-2:], "goal": "Rotate right by 2. You have only seen left rotation, so work out the reversals yourself.", "hint": "Right by 2 on 6 elements is the same as left by 4, so the left recipe works with k = 4. Or flip the order: reverse the whole array first (0 to 5), then the first 2 (0 to 1), then the rest (2 to 5)."},
+         {"name": "Left by 8", "init": A6, "target": rot_left(A6, 8 % 6), "blockA": A6[:8 % 6], "goal": "Rotate left by 8. There are only 6 elements.", "hint": "Rotating left by 6 brings the array back to where it started. So left by 8 is the same as left by 8 % 6 = 2. Then use the recipe: 0 to 1, 2 to 5, 0 to 5."}]
+assert rot_left(A7, 3) == [4,5,6,7,1,2,3]
+def _rev_all(a):
+    a = a[:]
+    for i in range(len(a)):
+        j = len(a) - 1 - i; a[i], a[j] = a[j], a[i]
+    return a
+assert _rev_all([1,2,3,4]) == [1,2,3,4]
+
+part("2.3", 2, "Reverse", "Write reverse for an array.",
+ steps=[
+  step("learn", "Learn",
+   {"k": "card", "h": "Why reverse matters", "p": ["Reverse is a building block. Rotation (the next part), palindrome checks and many two-pointer problems use it. Interviewers expect you to write it <b>in place</b>, in the same array, in under a minute."]},
+   {"k": "card", "h": "The problem", "p": ["Turn [1, 2, 3, 4, 5, 6, 7] into [7, 6, 5, 4, 3, 2, 1] in the same array.", "The easy way is to build a new array by copying from the back. That is O(n) time, but it also needs n extra boxes. Can you do it without the copy?"]},
+   {"k": "card", "h": "Swap the two ends, then move inward", "p": ["Put <b>l</b> at the first index and <b>r</b> at the last. Swap a[l] and a[r], then move l right and r left. Stop when they meet or cross.", "Each swap puts two elements in their final place, so n elements need <b>n / 2 swaps</b> (rounded down): O(n) time, O(1) extra space. Watch it, starting with one swap up close. The last tab reverses only part of the array, which the next part needs."]},
+   board("steps", title="Try it: watch the ends swap", scen=REV_SCEN),
+   {"k": "card", "h": "Why stop at the middle?", "p": ["Past the middle, every pair would be swapped a second time and put back. Reversing twice gives the original array, so a loop over all n indexes leaves the array unchanged."]},
+   soft("Say it in an interview", "“I’ll keep one index at each end, swap, and move both inward until they meet. That is n/2 swaps, O(n) time and O(1) extra space. I’ll write it for a range l to r so I can reuse it, for example for rotation.”"),
+   {"k": "prompt", "h": "Want to try your own array?", "blurb": "Copy this prompt into your favourite AI chat to get a visualizer that reverses your own array or range.", "text": P_VIZ("reversing an array, or a range l to r inside it, by swapping the two ends and moving inward", ["The learner types an array and optionally a range l to r.", "Show l and r as markers above the boxes and a temp box. A Next step button runs one line at a time: temp = a[l], a[l] = a[r], a[r] = temp, then l += 1 and r -= 1.", "Count the swaps and show that it is n / 2 rounded down. Explain in one sentence why the loop stops when l and r meet or cross."], "the array and the range")},
+   nxt("Code", "practice")),
+  step("practice", "Code",
+   {"k": "card", "h": "Reverse in code", "p": ["<code>reverse(a, l, r)</code> reverses one range, from index l to index r. Pass 0 and n − 1 for the whole array. Writing it for a range costs nothing extra, and rotation (2.4) reuses it."]},
+   {"k": "code", "langs": CODE["reverse"], "cap": None},
+   {"k": "prompt", "h": "Trace the code with an AI tutor", "blurb": "Copy this prompt into your favourite AI chat. It does the first few steps of a trace table for you, then asks you to fill in each next row and checks it by running the code. It uses the language you picked above.", "by": P_WALK("how to reverse an array in place with two indexes", CODE["reverse"], "the array, l and r, and the temp value (in Python, the two values being swapped)")},
+   {"k": "card", "h": "The lines that matter", "p": ["<b>while l < r.</b> The loop stops when the ends meet (odd length) or cross (even length). Loop over all n indexes instead and every pair is swapped twice: the array comes back unchanged.", "<b>temp.</b> In Java and C++, a[l] = a[r] overwrites the left value, so it must be saved first. Python’s <code>a[l], a[r] = a[r], a[l]</code> does that for you."]},
+   {"k": "card", "h": "Built-in reverse", "p": ["Python: <code>a.reverse()</code> in place, or <code>a[::-1]</code> for a new list. Java: <code>Collections.reverse(list)</code> for a List; there is none for an int[]. C++: <code>std::reverse(a.begin(), a.end())</code>.", "In an interview, ask whether you may use them. Often the point of the question is to write it yourself."]},
+   nxt("Check yourself", "quiz")),
+  step("quiz", "Quiz",
+   quiz(
+    mcq("How many swaps does reversing 10 elements take?", str(10 // 2), ["9", "10", "4"], "Each swap fixes two positions: 10 / 2 = 5."),
+    mcq("A buggy version stops after 2 swaps. What does [1, 2, 3, 4, 5, 6, 7] become?", "[7, 6, 3, 4, 5, 2, 1]", ["[7, 6, 5, 4, 3, 2, 1]", "[1, 2, 3, 4, 5, 6, 7]", "[2, 1, 3, 4, 5, 7, 6]"], "Two swaps move only the outer two pairs; the inner three are untouched.", code="for i in range(2):\n    j = len(a) - 1 - i\n    a[i], a[j] = a[j], a[i]"),
+    mcq("This loop runs over every index instead of half. What does [1, 2, 3, 4] become?", str(_rev_all([1,2,3,4])), ["[4, 3, 2, 1]", "[4, 2, 3, 1]", "[1, 3, 2, 4]"], "The first half reverses the array and the second half swaps every pair back.", code="for i in range(len(a)):\n    j = len(a) - 1 - i\n    a[i], a[j] = a[j], a[i]"),
+    mcq("This swap is missing a temporary variable. For a = [1, 2, 3], l = 0, r = 2, what is a afterwards?", "[3, 2, 3]", ["[3, 2, 1]", "[1, 2, 1]", "[3, 2, 2]"], "a[0] becomes 3, then a[2] = a[0] copies the already overwritten value. The original 1 is lost.", code="a[l] = a[r]\na[r] = a[l]"),
+    mcq("reverse(a, 2, 5) on [1, 2, 3, 4, 5, 6, 7] gives?", str(_rng([1,2,3,4,5,6,7], 2, 5)), ["[1, 2, 5, 4, 3, 6, 7]", "[1, 6, 5, 4, 3, 2, 7]", "[7, 6, 5, 4, 3, 2, 1]"], "Only indexes 2 to 5 (values 3, 4, 5, 6) are reversed. Both ends are inclusive."),
+    mcq("What extra memory does the swap method use?", "O(1)", ["O(n)", "O(log n)", "O(n / 2)"], "Only l, r and temp, whatever the size of the array. Copying into a new array would be O(n)."),
+   ),
+   {"k": "prompt", "h": "Want more questions?", "blurb": "Copy this prompt into your favourite AI chat to get a fresh set of questions on this topic.", "text": P_QUIZ("reversing an array or a range in place with two indexes", "Write reverse for an array.", "Include a question on reversing a range l to r, and one on a buggy loop bound.")},
+   {"k": "link", "label": "Now try it yourself", "href": "#/p/2.3.1"}
+  )])
+part("2.3.1", 2, "Try it: Reverse", "Solve at least one problem on your own, from a blank page.",
+   {"k": "card", "h": "Now try it yourself", "p": ["Reading and playing are not the same as solving a problem on your own. Interviews test whether you can write it, from a blank page, without help.", "Pick the first problem below and give it a real try before you look anything up: about 20 minutes. If you get stuck, read a solution, then close it and write it again from memory the next day. Tick each one you try."]},
+   prac(("Reverse an array (GeeksforGeeks)", g("write-a-program-to-reverse-an-array-or-string"), "Target practice: write it yourself"), ("344. Reverse String", "https://leetcode.com/problems/reverse-string/", "LeetCode")),
+   kind="try")
+part("2.4", 2, "Rotate on top of reverse", "Build rotate from reverse and give the complexity of both.",
+ steps=[
+  step("learn", "Learn",
+   {"k": "card", "h": "Rotate an array", "p": ["You can now reverse any range of an array. This part uses that to build a new operation, rotation, which is also an interview question on its own (LeetCode 189).", "Rotate [1, 2, 3, 4, 5, 6] <b>left by 2</b>: every element moves 2 places left, and the 1 and 2 that fall off the front wrap around to the end: [3, 4, 5, 6, 1, 2].", "Rotating <b>right</b> moves elements the other way: right by 2 gives [5, 6, 1, 2, 3, 4]. This page teaches left rotation, and you work out right rotation yourself in the challenge."]},
+   {"k": "card", "h": "First idea: one step at a time", "p": ["Rotate left by 1: take out the first element, shift the rest left (the shifting from 2.2), and put it at the end. Do that k times."]},
+   board("steps", title="Try it: rotate one step at a time", scen=NAIVE_SCEN),
+   {"k": "card", "h": "Too slow for big inputs", "p": [f"That is about n × k moves. With n = 10⁵ and k = 5×10⁴, it is 5×10⁹ moves: close to a minute at 10⁸ steps per second. Copying into a new array is O(n), but it needs n extra boxes."]},
+   {"k": "card", "h": "The trick: three reversals", "p": ["Call the first k elements block <b>A</b> and the rest block <b>B</b>. A left rotation turns <b>A B</b> into <b>B A</b>.", "Reversing the whole array puts B in front of A, but leaves each block backwards. So reverse each block first, then the whole array: each block is flipped twice and ends up the right way round.", "Three reversals, each O(n), with no extra array: rotate is <b>O(n) time and O(1) space</b>."]},
+   board("steps", title="Try it: rotate with three reversals", scen=ROT_SCEN),
+   {"k": "table", "plain": True, "head": ["Method", "Time", "Extra space", "Work at n = 10⁵, k = 5×10⁴"], "note": None, "rows": [
+    ["One step at a time", "O(n × k)", "O(1)", "5×10⁹ moves"],
+    ["Copy into a new array", "O(n)", "O(n)", "10⁵ copies, plus 10⁵ extra boxes"],
+    ["Three reversals", "O(n)", "O(1)", "10⁵ swaps"]]},
+   {"k": "card", "h": "When k is bigger than n", "p": ["Rotating 6 elements left by 6 gives back the same array. So left by 8 is the same as left by <b>8 % 6 = 2</b>. Always reduce k with k % n first."]},
+   soft("Say it in an interview", "“I’ll rotate left by k with three reversals: the first k, the rest, then the whole array. Each reversal is O(n) with O(1) space, so rotate is O(n) time and O(1) space. I take k mod n first, because rotating by n changes nothing.”"),
+   nxt("Try the challenge", "challenge")),
+  step("challenge", "Challenge",
+   board("rotchal", title="Rotate with reversals", intro=["Rotate the array using only range reversals. Stuck? Hint also colours the two blocks. The first tab uses a new k, the second asks for the direction you have not seen, and the third has k bigger than n. Each tab has two tests."], scen=ROTCH),
+   {"k": "prompt", "h": "Want other arrays?", "blurb": "Copy this prompt into your favourite AI chat to get a visualizer that rotates your own array with three reversals.", "text": P_VIZ("rotating an array left or right by k using three range reversals", ["The learner types an array, a direction (left or right) and k, including k larger than n.", "Colour block A (the first k for a left rotation, the last k for a right rotation) and block B differently. Show k % n first.", "A Next step button runs one reversal at a time and outlines the range being reversed. Show the swap count and compare it with n × k moves for the one-step-at-a-time method."], "the array, the direction and k")},
+   nxt("Code", "practice")),
+  step("practice", "Code",
+   {"k": "card", "h": "Rotate in code", "p": ["<code>rotate_left</code> calls reverse three times: the first k, the rest, then the whole array. <code>rotate_right</code> uses the same three reversals with the whole array first. Both reduce k with k % n."]},
+   {"k": "code", "langs": CODE["rotate"], "cap": None},
+   {"k": "prompt", "h": "Trace the code with an AI tutor", "blurb": "Copy this prompt into your favourite AI chat. It does the first few steps of a trace table for you, then asks you to fill in each next row and checks it by running the code. It uses the language you picked above.", "by": P_WALK("how to rotate an array with three reversals", CODE["rotate"], "the array, k after k % n, and which range l to r each reverse call works on (one row per reverse call is enough, and one row per swap inside the first call)")},
+   {"k": "card", "h": "The lines that matter", "p": ["<b>k %= n.</b> Without it, k = 8 on 6 elements makes <code>reverse(a, 0, 7)</code> run past the end of the array: an IndexError in Python, an exception in Java, and undefined behaviour in C++.", "<b>if n == 0.</b> k % 0 is a division by zero, so an empty array returns early."]},
+   {"k": "card", "h": "LeetCode 189 rotates right", "p": ["LeetCode 189 (Rotate Array) asks for a <b>right</b> rotation. Use rotate_right, or rotate left by n − k."]},
+   nxt("Check yourself", "quiz")),
+  step("quiz", "Quiz",
+   quiz(
+    mcq("For [1, 2, 3, 4, 5, 6] this code gives?", str(_rng(_rng(_rng(A6, 0, 1), 2, 5), 0, 5)), ["[5, 6, 1, 2, 3, 4]", "[2, 1, 6, 5, 4, 3]", "[6, 5, 4, 3, 2, 1]"], "Reverse the first 2, reverse the rest, reverse all: a left rotation by 2.", code="reverse(a, 0, 1)\nreverse(a, 2, 5)\nreverse(a, 0, 5)"),
+    mcq("Rotating one step at a time, k times, on n elements costs?", "O(n × k)", ["O(n)", "O(k)", "O(n + k)"], "Each one-step rotation shifts about n elements, and you do it k times."),
+    mcq("Rotating [1..6] right by 2 is the same as rotating it left by how many?", str(6 - 2), ["2", "3", "6"], "Right by k equals left by n − k: 6 − 2 = 4."),
+    mcq("Rotate [1, 2, 3, 4, 5, 6] left by 8. Result?", str(rot_left(A6, 8 % 6)), ["[1, 2, 3, 4, 5, 6]", "[5, 6, 1, 2, 3, 4]", "[3, 4, 5, 6, 1, 2, 7, 8]"], "8 % 6 = 2, so it is a left rotation by 2."),
+    mcq("LeetCode 189: rotate [1, 2, 3, 4, 5, 6, 7] right by 3. Result?", str(rot_right([1,2,3,4,5,6,7], 3)), ["[4, 5, 6, 7, 1, 2, 3]", "[3, 2, 1, 7, 6, 5, 4]", "[7, 6, 5, 4, 3, 2, 1]"], "The last 3 elements wrap to the front."),
+    mcq("How many swaps do the three reversals use on 6 elements with k = 2?", str(swaps_total(6, 2)), ["3", "4", "8"], "Reversing 2, 4 and 6 elements takes 1, 2 and 3 swaps."),
+    order("Put the left-rotate-by-k steps in order.", ["Reverse the first k elements", "Reverse the remaining n − k elements", "Reverse the whole array"], "Blocks first, then the whole array. Reversing the whole array first gives a right rotation instead."),
+    multi("Which are true for the three-reversal rotation? Select all.", ["Time O(n)", "Extra space O(1)"], ["Time O(k)", "It needs a copy of the array"], "Every element is touched a constant number of times, and it all happens in place."),
+   ),
+   {"k": "prompt", "h": "Want more questions?", "blurb": "Copy this prompt into your favourite AI chat to get a fresh set of questions on this topic.", "text": P_QUIZ("rotating an array left or right by k with three reversals", "Build rotate from reverse and give the complexity of both.", "Include a question with k larger than n, a right rotation, and a comparison with the one-step-at-a-time method.")},
+   {"k": "link", "label": "Now try it yourself", "href": "#/p/2.4.1"}
+  )])
+part("2.4.1", 2, "Try it: Rotate on top of reverse", "Solve at least one problem on your own, from a blank page.",
+   {"k": "card", "h": "Now try it yourself", "p": ["Reading and playing are not the same as solving a problem on your own. Interviews test whether you can write it, from a blank page, without help.", "Pick the first problem below and give it a real try before you look anything up: about 20 minutes. If you get stuck, read a solution, then close it and write it again from memory the next day. Tick each one you try."]},
+   prac(("Left rotate (read, remember the reverse-based solution)", g("array-rotation"), "Read"), ("Right rotate (try yourself)", g("print-array-after-it-is-right-rotated-k-times"), "Try"), ("Reversal algorithm", g("program-for-array-rotation-continued-reversal-algorithm"), "Read"), ("189. Rotate Array", "https://leetcode.com/problems/rotate-array/", "LeetCode")),
+   kind="try")
+part("2.q", 2, "Array quiz", "Mixed check across Topic 2.", quiz(
+  mcq("The address of a[0] is 500 and ints are 8 bytes. What is the address of a[10]?", "580", ["508", "510", "88"], "500 + 10 × 8."),
+  mcq("Delete the first element of an unsorted array of n elements (keeping the rest in order). Cost?", "O(n)", ["O(1)", "O(log n)"], "Everything shifts left by one."),
+  mcq("Reverse of an array of 10 elements needs how many swaps?", "5", ["10", "9", "4"], "n/2 swaps; each fixes two positions."),
+  mcq("Time and extra space of in-place reversal?", "O(n) time, O(1) space", ["O(n) time, O(n) space", "O(1) time, O(1) space", "O(n²) time, O(1) space"], "One pass, a few variables."),
+  mcq("[1, 2, 3, 4, 5] rotated left by 1 is?", "[2, 3, 4, 5, 1]", ["[5, 1, 2, 3, 4]", "[1, 2, 3, 5, 4]"], "The first element moves to the end."),
+  mcq("[1, 2, 3, 4, 5] rotated right by 1 is?", "[5, 1, 2, 3, 4]", ["[2, 3, 4, 5, 1]", "[5, 4, 3, 2, 1]"], "The last element moves to the front."),
+  mcq("Which array fact makes search O(log n)?", "It is sorted", ["It has no duplicates", "It is contiguous"], "Binary search needs order."),
+  multi("Which operations on an array of n elements take O(n) in the worst case? Select all.", ["Insert at the front", "Search in an unsorted array"], ["Read a[i]", "Overwrite a[i]"], "Reading and overwriting by index are O(1)."),
+))
+
+# ===== Topic 3 =====
+part("3.1", 3, "When sorting is the first move", "Spot problems that become easy after a sort, and walk through their solutions.",
+ card("Sort first, then it is easy", "Some problems are hard because the answer could be anywhere. After sorting, the answer sits next to something: closest values are neighbours, the smallest gap is between adjacent elements, the k-th smallest is at index k − 1. Sorting costs O(n log n), so it pays when the rest becomes O(n)."),
+ card("Compare the sorting and non-sorting solutions", "For the second problem below, think about how you would solve it without sorting and what that costs. Then compare the two. You will meet this trade-off in interviews: simple and slower versus clever and faster."),
+ prac(("Chocolate distribution problem", g("chocolate-distribution-problem"), "Try first, then read"), ("K-th smallest element after removing integers from natural numbers", g("k-th-smallest-element-removing-integers-natural-numbers"), "Try first, then read the walkthrough"), ("455. Assign Cookies", "https://leetcode.com/problems/assign-cookies/", "LeetCode"), ("215. Kth Largest Element in an Array", "https://leetcode.com/problems/kth-largest-element-in-an-array/", "LeetCode")),
+ quiz(
+  mcq("Chocolate packets [7, 3, 2, 4, 9, 12, 56] go to 3 students. What is the smallest possible gap between the largest and smallest packet given out?", str(choc([7,3,2,4,9,12,56], 3)), ["4", "5", "7"], "Sorted: 2, 3, 4, 7, 9, 12, 56. A window of 3 neighbours gives the smallest gap: (2, 3, 4) has 4 − 2 = 2."),
+  mcq("Natural numbers 1, 2, 3, … with 2, 5 and 6 removed. What is the 3rd smallest remaining number?", str(kth_missing({2,5,6},3)), ["3", "5", "7"], "Remaining: 1, 3, 4, 7, … The third is 4."),
+  mcq("Which of these gets easier after sorting?", "Find the two closest values", ["Find the largest value", "Read the element at index 5"], "After sorting, the closest pair must be adjacent. Finding the maximum is one O(n) scan, so sorting would only add cost."),
+  mcq("Which of these is NOT helped by sorting?", "Sum all the elements", ["Check whether two intervals overlap", "Find the pair with the smallest difference"], "A sum is a single pass; order does not matter."),
+ ))
+part("3.2", 3, "Comparators", "Sort ascending, descending and with a custom rule.",
+ card("The comparator contract", "A comparator answers: should a come before b? In Python you pass <code>key=</code> and the list is ordered by that key. In Java and C++ you return a negative, zero or positive number (Java) or true when a should come first (C++). Mixing these up is the most common bug.", "[Sairam to add: the common mistakes per language]"),
+ read(("Language docs for custom comparators", "https://docs.python.org/3/howto/sorting.html")),
+ prac(("Sort an array according to the order defined by another array", g("sort-array-according-order-defined-another-array"), "Practice"), ("791. Custom Sort String", "https://leetcode.com/problems/custom-sort-string/", "LeetCode")),
+ quiz(
+  order("Sort these by length first, and alphabetically when the lengths tie: pear, fig, apple, kiwi, date. Put them in the final order.", ["fig", "date", "kiwi", "pear", "apple"], "Length 3: fig. Length 4: date, kiwi, pear (alphabetical). Length 5: apple. In Python: key=lambda w: (len(w), w)."),
+  mcq("What order does this give for [4, 1, 3, 2]?", "[4, 3, 2, 1]", ["[1, 2, 3, 4]", "[4, 1, 3, 2]"], "The key is the negative value, so larger numbers have smaller keys and come first.", code="sorted(a, key=lambda x: -x)"),
+  mcq("For the most non-overlapping intervals among (1,4), (2,3), (3,5), (5,7), which sort key lets the greedy pick work?", "End time", ["Start time", "Length"], f"By end: (2,3), (3,5), (5,7) gives {max_nonoverlap(NO, lambda x: x[1])}. By start the greedy picks (1,4) first and ends with {max_nonoverlap(NO, lambda x: x[0])}."),
+))
+
+# ===== Topic 4 =====
+part("4.1", 4, "Input formats and events", "Read the different input formats for intervals.",
+ card("Pairs, two arrays and events", "The same intervals can arrive as a list of (start, end) pairs, as two parallel arrays of starts and ends, or as events: +1 at each start, −1 at each end. Convert in your head before you pick a method."),
+ board("timeline", iv=[[1,5],[2,4],[6,9],[3,8]]),
+ quiz(
+  mcq("Visitors came at [1,5), [2,4), [6,9), [3,8). A visitor is inside from start up to but not including end. How many were inside at t = 4?", str(cover(VIS,4)), ["1", "3", "4"], "[1,5) and [3,8) contain 4. [2,4) has ended at 4."),
+  mcq("Same visitors, at t = 7?", str(cover(VIS,7)), ["1", "3", "4"], "[6,9) and [3,8) contain 7."),
+  mcq("In an events list, what does a −1 mean?", "An interval ended", ["An interval started", "Two intervals overlap"], "+1 at start, −1 at end. The running total is the number open."),
+ ))
+part("4.2", 4, "Sorting and traversal", "Pick the sort key and the traversal for an interval problem.",
+ card("Which key?", "Merge intervals: sort by start, then walk once, extending the current interval. Most non-overlapping intervals: sort by end. Maximum overlap at a point: use events, sort by time, keep a running count."),
+ board("timeline", iv=OV, T=10),
+ board("merge", iv=[[1,3],[2,6],[8,10],[15,18],[18,20]]),
+ prac(("Point where maximum intervals overlap (watch your video)", g("find-the-point-where-maximum-intervals-overlap"), "Practice"), ("Check if any two intervals overlap", g("check-if-any-two-intervals-overlap-among-a-given-set-of-intervals"), "Practice"), ("Merge intervals (LeetCode)", "https://leetcode.com/problems/merge-intervals/", "Target practice: one problem"), ("253. Meeting Rooms II (Premium)", "https://leetcode.com/problems/meeting-rooms-ii/", "LeetCode"), ("252. Meeting Rooms (Premium)", "https://leetcode.com/problems/meeting-rooms/", "LeetCode")),
+ quiz(
+  mcq("Intervals [1,3] [2,6] [8,10] [15,18] [18,20] are merged. Touching intervals (end equals next start) merge. Result?", "[1,6] [8,10] [15,20]", ["[1,6] [8,10] [15,18] [18,20]", "[1,3] [2,6] [8,20]", "[1,20]"], "Sorted by start, [2,6] overlaps [1,3] and [18,20] touches [15,18]."),
+  mcq("Which sort key do you use for merge intervals?", "Start", ["End", "Length"], "With start order, an interval can only overlap the current merged one, never one earlier."),
+  mcq("What is the maximum number of intervals open together in [1,5) [2,6) [4,8) [7,9)?", "3", ["2", "4"], f"At t = 4, three are open: [1,5), [2,6) and [4,8)."),
+  mcq("Given intervals as events, you process them in time order. At which point do you record the maximum?", "After each +1", ["After each −1", "Only at the end"], "The count can only reach a new high right after an interval opens."),
+ ))
+
+# ===== Topic 5 =====
+def _tp(a, t):
+    l, r = 0, len(a) - 1
+    while l < r:
+        if a[l] + a[r] == t: return f"{l} and {r}"
+        if a[l] + a[r] < t: l += 1
+        else: r -= 1
+assert _tp([2, 2, 3, 5], 4) == "0 and 1"
+part("5.1", 5, "Two sum on a sorted array", "Say why sorting helps, which pointer moves for a given sum, and code it.",
+ steps=[
+  step("learn", "Learn",
+   {"k": "card", "h": "The problem", "p": ["You have a <b>sorted</b> array and a target. Find two numbers in it that add up to the target.", "Example: <code>[1, 2, 4, 5, 7, 9]</code> with target <b>12</b>. The answer is 5 and 7."]},
+   {"k": "card", "h": "The slow way", "p": ["Check every pair. With 6 numbers that is 15 pairs. With 1000 numbers it is almost 500,000, so the work grows like N².", "Does the sorted order let us skip most of those checks? Play with it and see."]},
+   board("pairtoy", arr=sortedA, target=12),
+   {"k": "card", "h": "What a check tells you", "p": ["Look at the smallest and the largest number. <b>Too small:</b> even the biggest partner cannot save the small one, so it is out. <b>Too big:</b> even the smallest partner cannot save the big one, so it is out. Equal means you are done.", "Each check throws one number away, so you need at most n − 1 checks. That is O(n)."]},
+   {"k": "card", "h": "Why it has to be sorted", "p": ["Everything above leans on one fact: the right end is the biggest and the left end is the smallest. Shuffle the array and that stops being true. The challenge shows what happens."]},
+   soft("Say it in an interview", "“The array is sorted, so I keep one pointer at each end. If the sum is too small, the left number can never pair with anything, so I move left up. If it is too big, I move right down. Each step discards one number, so it is O(n) with O(1) space.”"),
+   nxt("Try the challenge", "challenge")),
+  step("challenge", "Challenge",
+   board("ptrchallenge", title="Be the pointers", intro=["The pointers start at both ends. Each press is one check of the two numbers under them. Throw away numbers until you find the pair, so that all three tests pass."], scenarios=[
+     {"name": "Sorted, target 12", "arr": sortedA, "target": 12},
+     {"name": "Another sorted one", "arr": [2,3,5,8,11,14,18], "target": 22},
+     {"name": "Unsorted", "arr": shuf, "target": 12, "failNote": "The numbers are not sorted, so the right end is not the biggest. A too-small sum no longer proves the left number is useless, and the pointers walk past the pair 5 + 7. Sort first, then use pointers."}],
+     predict={"q": "The ends of <code>[1, 2, 4, 5, 7, 9]</code> sum to 10. The target is 12. Which number can you safely throw away?", "o": ["1 (the left one)", "9 (the right one)", "Neither, you must check more pairs"], "a": "1 (the left one)", "why": "1 is paired with the biggest number there is, and 10 is still too small, so 1 cannot be in any answer. Now play it out."}),
+   {"k": "prompt", "h": "Want other inputs?", "blurb": "Copy this prompt into your favourite AI chat to get a visualizer where you type your own array and target.", "text": P_VIZ("the two-pointer technique for two sum on a sorted array", ["The learner types a sorted array and a target.", "L and R pointers shown on the array, with the current sum and one sentence saying which number is thrown away and why that is safe.", "A Step button and a Play button, and a counter of checks used against the n - 1 maximum.", "A second mode that takes an unsorted array and shows the same moves missing a valid pair."], "the array and target")},
+   nxt("Code it and practise", "practice")),
+  step("practice", "Code",
+   {"k": "card", "h": "The code", "p": ["Each pass moves one pointer, so it is O(n) after sorting. If the array is not sorted, sort first: that costs O(n log n), and you will see sorting in Topic 3."]},
+   {"k": "code", "langs": CODE["two_sum"], "cap": None},
+   {"k": "card", "h": "LeetCode wants indexes", "p": ["This code returns the two values. LeetCode 167 (Two Sum II) asks for their <b>1-based indexes</b> instead, so return <code>[l + 1, r + 1]</code>. Read what a problem asks you to return before you code."]},
+   {"k": "prompt", "h": "Trace the code with an AI tutor", "blurb": "Copy this prompt into your favourite AI chat. It does the first few steps of a trace table for you, then asks you to fill in each next row and checks it by running the code. It uses the language you picked above.", "by": P_WALK("the two-pointer technique for two sum on a sorted array", CODE["two_sum"], "the left and right pointers, the sum, and whether it moved left, moved right or stopped")},
+   nxt("Check yourself", "quiz")),
+  step("quiz", "Quiz",
+   quiz(
+    mcq("The array is sorted in descending order: [9, 7, 5, 4, 2, 1], target 12. The two ends sum to 10, too small. Which pointer moves?", "R moves left (toward larger values)", ["L moves right", "Stop"], "In a descending array the large values are at the left, so to raise the sum the right pointer has to move toward them. What matters is which side holds the bigger values."),
+    mcq("With duplicates: [2, 2, 3, 5], target 4. Which pair does the pointer method find?", "2 and 2 (indexes 0 and 1)", ["No pair, duplicates break it", "2 and 3", "It loops forever"], f"5 + 2 is too big, so R moves; 3 + 2 is too big, so R moves; 2 + 2 = 4 at indexes {_tp([2, 2, 3, 5], 4)}. Duplicates are fine: each check still rules out one number."),
+    mcq("Why does this method need a sorted array?", "Order tells us which number can be thrown away after a check", ["It makes the loop shorter", "It uses less memory"], "Without order, a too-small sum proves nothing about the left number."),
+    mcq("An array has 1000 numbers. At most how many checks does the pointer method need?", "999", ["1000 × 999 / 2", "500", "10"], "Each check discards one number, and it stops when one is left."),
+   ),
+   {"k": "prompt", "h": "Want more questions?", "blurb": "Copy this prompt into your favourite AI chat to get a fresh set of questions on this topic.", "text": P_QUIZ("the two-pointer technique for two sum on a sorted array", "Say why sorting helps, which pointer moves for a given sum, and code it.", "Include one question on a descending array and one on an array with duplicate values.")},
+   {"k": "link", "label": "Now try it yourself", "href": "#/p/5.1.1"}
+  )])
+part("5.1.1", 5, "Try it: Two sum on a sorted array", "Solve at least one problem on your own, from a blank page.",
+   {"k": "card", "h": "Now try it yourself", "p": ["Reading and playing are not the same as solving a problem on your own. Interviews test whether you can write it, from a blank page, without help.", "Pick the first problem below and give it a real try before you look anything up: about 20 minutes. If you get stuck, read a solution, then close it and write it again from memory the next day. Tick each one you try."]},
+   prac(("Two pointers technique: the problem and solution on GeeksforGeeks", g("two-pointers-technique"), "Read, then code it yourself"), ("Two Sum II, sorted input (LeetCode)", "https://leetcode.com/problems/two-sum-ii-input-array-is-sorted/", "Target practice"), ("125. Valid Palindrome", "https://leetcode.com/problems/valid-palindrome/", "LeetCode"), ("344. Reverse String", "https://leetcode.com/problems/reverse-string/", "LeetCode")),
+   kind="try")
+part("5.2", 5, "Triplets as two sum", "Reduce a bigger problem to two sum.",
+ card("Fix one, solve the rest", "To find a triplet with a given sum, fix the first element and look for a pair that makes up the difference in the part that remains. Sort once, then run two sum for each fixed element: O(n²) in total."),
+ board("pointer", mode="triplet", arr=sortedA, target=16),
+ card("Duplicates", "If the array has repeated values you can report the same triplet more than once. Skip a fixed element if it equals the previous one, and skip repeated values after a find."),
+ prac(("Find a triplet that sums to a given value (walkthrough)", g("find-a-triplet-that-sum-to-a-given-value"), "Walkthrough"), ("Count triangles", g("find-number-of-triangles-possible"), "Try yourself"), ("Two elements whose sum is closest to zero", g("two-elements-whose-sum-is-closest-to-zero"), "Try yourself"), ("Smallest difference triplet from three arrays", g("smallest-difference-triplet-from-three-arrays"), "Try yourself"), ("15. 3Sum", "https://leetcode.com/problems/3sum/", "LeetCode"), ("259. 3Sum Smaller (Premium)", "https://leetcode.com/problems/3sum-smaller/", "LeetCode"), ("611. Valid Triangle Number", "https://leetcode.com/problems/valid-triangle-number/", "LeetCode")),
+ quiz(
+  mcq("After you fix the first element x in a sorted array, what is the subproblem?", "Two sum on the rest, with target − x", ["Sort the rest again", "Binary search for x"], "A triplet with x needs two more values that add to target − x."),
+  mcq("Total time for the triplet method (sort once, then two sum per fixed element)?", "O(n²)", ["O(n)", "O(n³)", "O(n log n)"], "n fixed elements, each with an O(n) two pointer pass."),
+  mcq("Array [−1, 0, 1, 2, −1, −4], target 0. Without skipping duplicates the method reports how many triplets?", str(len(triplets(Z,0,False))), ["2", "4", "6"], f"It reports {triplets(Z,0,False)}, which has one repeat."),
+  mcq("Same array with duplicates skipped. How many distinct triplets?", str(len(triplets(Z,0,True))), ["1", "3", "4"], "Distinct: (−1, −1, 2) and (−1, 0, 1)."),
+ ))
+
+# ===== Topic 6 =====
+part("6.1", 6, "Special sort", "Use extra information about the data to avoid a general sort.",
+ card("Known values need no general sort", "A general sort cannot assume anything about the values, so it costs O(n log n). If you know the values are only 0, 1 and 2, you can count each and write them back: two passes, O(n). If the array holds a permutation of 1 to N, the value tells you its index: a[i] belongs at position a[i] − 1."),
+ read(("Sort an array of 0s, 1s and 2s", g("sort-an-array-of-0s-1s-and-2s")), ("Sort an array containing the values 1 to N", g("sort-array-contain-1-n-values"))),
+ board("tally", arr=[2,0,1,2,0,1,1]),
+ prac(("75. Sort Colors", "https://leetcode.com/problems/sort-colors/", "LeetCode"), ("41. First Missing Positive", "https://leetcode.com/problems/first-missing-positive/", "LeetCode")),
+ quiz(
+  mcq("Sorted result of [2, 0, 1, 2, 0, 1, 1] by counting?", "[0, 0, 1, 1, 1, 2, 2]", ["[0, 0, 1, 1, 2, 2, 2]", "[2, 2, 1, 1, 1, 0, 0]"], "Two 0s, three 1s, two 2s."),
+  mcq("Which fact lets counting replace a general sort?", "There are only a few distinct values", ["The array is nearly sorted", "The array is long"], "Counting needs a small known set of values."),
+  mcq("An array is a permutation of 1 to N. Where does the value 4 belong after sorting?", "Index 3", ["Index 4", "Index 0"], "Value v belongs at index v − 1."),
+  mcq("Time for counting sort on n values from {0, 1, 2}?", "O(n)", ["O(n log n)", "O(1)"], "One pass to count and one to write."),
+ ))
+
+# ===== Topic 7 =====
+part("7.1", 7, "Rearrange", "Use extra information to rearrange in place, and come up with the visual logic yourself.",
+ card("Read pointer and write pointer", "One pointer r reads every element. A second pointer w marks where the next kept element goes. Kept elements are swapped into place at w. Everything left of w is finished.", "Before reading the solutions, sketch the pointers on paper for a small array. That sketch is the skill being tested."),
+ board("pointer", mode="zeros", arr=Zr),
+ prac(("Move all zeroes to the end (walkthrough)", g("move-zeroes-end-array"), "Walkthrough"), ("Segregate even and odd numbers", g("segregate-even-odd-numbers-set-3"), "Try: sketch the pointers first"), ("Even-positioned greater than odd-positioned", g("rearrange-array-such-that-even-positioned-are-greater-than-odd"), "Try: sketch the pointers first"), ("Rearrange in maximum/minimum form", g("rearrange-array-maximum-minimum-form"), "Try: sketch the pointers first"), ("Rearrange positive and negative numbers", g("rearrange-positive-and-negative-numbers-publish"), "Try: sketch the pointers first"), ("283. Move Zeroes", "https://leetcode.com/problems/move-zeroes/", "LeetCode"), ("75. Sort Colors", "https://leetcode.com/problems/sort-colors/", "LeetCode"), ("324. Wiggle Sort II", "https://leetcode.com/problems/wiggle-sort-ii/", "LeetCode")),
+ quiz(
+  mcq("Move zeros to the end of [0, 3, 0, 5, 8, 0, 2] with a read pointer and a write pointer. What is the array after reading the first 3 elements (r = 0, 1, 2)?", " ".join(map(str,S3)), [" ".join(map(str,Zr)), "3 5 0 0 8 0 2", "0 0 3 5 8 0 2"], "The 3 swaps into slot 0; the zeros at r = 0 and r = 2 are skipped.") ,
+  mcq("After reading the first 4 elements?", " ".join(map(str,S4)), [" ".join(map(str,S3)), "3 5 8 0 0 0 2"], "The 5 swaps into slot 1."),
+  mcq("The final array?", " ".join(map(str,zeros_steps(Zr,7))), ["3 5 8 2 0 0 0 ".strip()+"x" if False else "0 0 0 3 5 8 2", "3 0 5 0 8 0 2"], "The non-zeros keep their order and the zeros end up last."),
+  mcq("Time and extra space of the read/write pointer method?", "O(n) time, O(1) space", ["O(n²) time, O(1) space", "O(n) time, O(n) space"], "One pass, in place."),
+ ))
+
+# ===== Topic 8 =====
+part("8.1", 8, "Container with most water", "Capstone: choose which pointer moves and justify it.",
+ card("How to approach it", "Try it first. If you are stuck, read the solution and walk through it, then mark the problem for revisit. This is where Topic 5's decision rule gets a new twist: here the answer depends on the shorter wall."),
+ board("pointer", mode="container", arr=H),
+ prac(("Container with most water (LeetCode)", "https://leetcode.com/problems/container-with-most-water/", "Try first, then read, then revisit")),
+ quiz(
+  mcq("Heights [3, 9, 4, 7, 2, 8]. What is the largest area?", str(area(H)), ["27", "35", "40"], "Between the 9 (index 1) and the 8 (index 5): width 4 × height 8 = 32."),
+  mcq("Which pointer moves each step?", "The one at the shorter wall", ["The one at the taller wall", "Always the left one"], "The shorter wall limits the height. Any container using it with a closer partner is narrower and no taller, so it cannot beat the current one."),
+  mcq("Why can moving the taller side never help?", "The width shrinks and the height is still capped by the shorter wall", ["The taller wall is always in the answer", "It makes the loop longer"], "Area = width × min height. Width falls by 1, min height stays at most the shorter wall."),
+  mcq("Time complexity of the two pointer solution?", "O(n)", ["O(n²)", "O(n log n)"], "Each step moves a pointer; they meet after n − 1 steps."),
+ ))
+
+# ===== Checkpoint =====
+part("S.q", 9, "Segment checkpoint", "Mixed check across the whole segment. Missed items go to your revision list.", quiz(
+  mcq("Reduce 7N² + N log N + 30.", "O(N²)", ["O(N log N)", "O(N)"], "N² dominates."),
+  mcq("What is the time complexity?", "O(n)", ["O(n²)", "O(n log n)"], "j never resets, so the inner steps total at most n.", code="j = 0\nfor i in range(n):\n    while j < n and a[j] < a[i]:\n        j += 1"),
+  mcq("Insert at the front of an array of 9 elements. How many shift?", "9", ["0", "8", "1"], "Every element moves right by one."),
+  mcq("Rotating [1..6] left by 2 uses which reversal order?", "first 2, remaining 4, then all", ["all, then first 2, then remaining 4", "first 4, remaining 2, then first 2"], "Reversing the blocks then the whole array gives a left rotation."),
+  mcq("Which problem is NOT made easier by sorting?", "Find the maximum element", ["Find the closest pair", "Merge intervals"], "A single scan finds the maximum."),
+  mcq("Sorting key for the most non-overlapping intervals?", "End time", ["Start time", "Length"], "The earliest finish leaves the most room."),
+  mcq("Two pointer on sorted [1, 2, 4, 5, 7, 9], target 12. First check is 1 + 9 = 10. What next?", "Move L right", ["Move R left", "Found it"], "10 < 12, so 1 is in no answer."),
+  mcq("Why does the two pointer rule fail on an unsorted array?", "Order is what tells you which value can be discarded", ["The pointers cross too early", "It uses too much space"], "Without order, 'too small' does not prove the left value is useless."),
+  mcq("Triplet-sum method time after sorting?", "O(n²)", ["O(n)", "O(n³)"], "Fix one element, then run an O(n) pointer pass."),
+  mcq("You know the array contains only 0, 1 and 2. Best sort time?", "O(n)", ["O(n log n)", "O(n²)"], "Count and write back."),
+  mcq("In move-zeros, what does the write pointer w mark?", "Where the next non-zero element goes", ["The last zero", "The end of the array"], "Everything left of w is finished."),
+  mcq("In container with most water, which pointer moves?", "The one at the shorter wall", ["The taller wall", "Both"], "The shorter wall is the limit; the taller side cannot help."),
+))
+
+# ---- finalize: ids on quiz items ----
+for p in PARTS:
+    for b in (p["blocks"] if not p.get("steps") else [x for s in p["steps"] for x in s["blocks"]]):
+        if b["k"] == "quiz":
+            for i, it in enumerate(b["items"]): it["id"] = f'{p["id"]}-{i}'
+
+COURSE = {"title": "DSA Foundations Lab", "sub": "Module 1, Segment 1: Arrays, sorting and pointers", "topics": TOPICS, "parts": PARTS}

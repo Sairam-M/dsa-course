@@ -1,0 +1,255 @@
+"""Compile and run the Java / C++ / Python snippets shown to learners."""
+import subprocess, tempfile, pathlib, textwrap
+CODE = {}
+CODE["two_sum"] = {
+"py": """def two_sum_sorted(a, target):
+    l, r = 0, len(a) - 1
+    while l < r:
+        s = a[l] + a[r]
+        if s == target:
+            return a[l], a[r]
+        if s < target:
+            l += 1          # left number is too small for anyone
+        else:
+            r -= 1          # right number is too big for anyone
+    return None""",
+"java": """static int[] twoSumSorted(int[] a, int target) {
+    int l = 0, r = a.length - 1;
+    while (l < r) {
+        int s = a[l] + a[r];
+        if (s == target) return new int[]{a[l], a[r]};
+        if (s < target) l++;     // left number is too small for anyone
+        else r--;                // right number is too big for anyone
+    }
+    return null;
+}""",
+"cpp": """pair<int, int> twoSumSorted(const vector<int>& a, int target) {
+    int l = 0, r = (int)a.size() - 1;
+    while (l < r) {
+        int s = a[l] + a[r];
+        if (s == target) return {a[l], a[r]};
+        if (s < target) l++;     // left number is too small for anyone
+        else r--;                // right number is too big for anyone
+    }
+    return {-1, -1};             // not found
+}"""}
+CODE["shift"] = {
+"py": """def insert_at(a, i, x):
+    a.append(None)                # make room: one empty box at the end
+    for k in range(len(a) - 1, i, -1):
+        a[k] = a[k - 1]           # shift right, starting from the last element
+    a[i] = x
+
+def delete_at(a, i):
+    for k in range(i, len(a) - 1):
+        a[k] = a[k + 1]           # shift left, starting from the first element after the gap
+    a.pop()                       # the last box is now free""",
+"java": """// a has spare room; n is how many elements are in use
+static int insertAt(int[] a, int n, int i, int x) {
+    for (int k = n; k > i; k--) {
+        a[k] = a[k - 1];          // shift right, starting from the last element
+    }
+    a[i] = x;
+    return n + 1;                 // new number of elements
+}
+
+static int deleteAt(int[] a, int n, int i) {
+    for (int k = i; k < n - 1; k++) {
+        a[k] = a[k + 1];          // shift left, starting from the first element after the gap
+    }
+    return n - 1;
+}""",
+"cpp": """void insertAt(vector<int>& a, int i, int x) {
+    a.push_back(0);               // make room: one empty box at the end
+    for (int k = (int)a.size() - 1; k > i; k--) {
+        a[k] = a[k - 1];          // shift right, starting from the last element
+    }
+    a[i] = x;
+}
+
+void deleteAt(vector<int>& a, int i) {
+    for (int k = i; k + 1 < (int)a.size(); k++) {
+        a[k] = a[k + 1];          // shift left, starting from the first element after the gap
+    }
+    a.pop_back();                 // the last box is now free
+}"""}
+CODE["reverse"] = {
+"py": """def reverse(a, l, r):
+    while l < r:                  # stop when the ends meet or cross
+        a[l], a[r] = a[r], a[l]   # swap the two ends
+        l += 1
+        r -= 1
+
+# whole array: reverse(a, 0, len(a) - 1)""",
+"java": """static void reverse(int[] a, int l, int r) {
+    while (l < r) {               // stop when the ends meet or cross
+        int temp = a[l];          // save the left value
+        a[l] = a[r];
+        a[r] = temp;
+        l++;
+        r--;
+    }
+}
+
+// whole array: reverse(a, 0, a.length - 1);""",
+"cpp": """void reverse(vector<int>& a, int l, int r) {
+    while (l < r) {               // stop when the ends meet or cross
+        int temp = a[l];          // save the left value
+        a[l] = a[r];
+        a[r] = temp;
+        l++;
+        r--;
+    }
+}
+
+// whole array: reverse(a, 0, (int)a.size() - 1);"""}
+CODE["rotate"] = {
+"py": """def reverse(a, l, r):
+    while l < r:
+        a[l], a[r] = a[r], a[l]
+        l += 1
+        r -= 1
+
+def rotate_left(a, k):
+    n = len(a)
+    if n == 0:
+        return
+    k %= n                        # left by n is no change
+    reverse(a, 0, k - 1)          # first k
+    reverse(a, k, n - 1)          # the rest
+    reverse(a, 0, n - 1)          # whole array
+
+def rotate_right(a, k):
+    n = len(a)
+    if n == 0:
+        return
+    k %= n
+    reverse(a, 0, n - 1)          # whole array first
+    reverse(a, 0, k - 1)
+    reverse(a, k, n - 1)""",
+"java": """static void reverse(int[] a, int l, int r) {
+    while (l < r) {
+        int temp = a[l];
+        a[l] = a[r];
+        a[r] = temp;
+        l++;
+        r--;
+    }
+}
+
+static void rotateLeft(int[] a, int k) {
+    int n = a.length;
+    if (n == 0) return;
+    k %= n;                       // left by n is no change
+    reverse(a, 0, k - 1);         // first k
+    reverse(a, k, n - 1);         // the rest
+    reverse(a, 0, n - 1);         // whole array
+}
+
+static void rotateRight(int[] a, int k) {
+    int n = a.length;
+    if (n == 0) return;
+    k %= n;
+    reverse(a, 0, n - 1);         // whole array first
+    reverse(a, 0, k - 1);
+    reverse(a, k, n - 1);
+}""",
+"cpp": """void reverse(vector<int>& a, int l, int r) {
+    while (l < r) {
+        int temp = a[l];
+        a[l] = a[r];
+        a[r] = temp;
+        l++;
+        r--;
+    }
+}
+
+void rotateLeft(vector<int>& a, int k) {
+    int n = a.size();
+    if (n == 0) return;
+    k %= n;                       // left by n is no change
+    reverse(a, 0, k - 1);         // first k
+    reverse(a, k, n - 1);         // the rest
+    reverse(a, 0, n - 1);         // whole array
+}
+
+void rotateRight(vector<int>& a, int k) {
+    int n = a.size();
+    if (n == 0) return;
+    k %= n;
+    reverse(a, 0, n - 1);         // whole array first
+    reverse(a, 0, k - 1);
+    reverse(a, k, n - 1);
+}"""}
+def run(cmd, **k): return subprocess.run(cmd, capture_output=True, text=True, **k)
+def verify():
+    d = pathlib.Path(tempfile.mkdtemp(prefix="codechk_"))
+    c = CODE["two_sum"]
+    ns = {}; exec("from typing import *\n" + c["py"], ns)
+    assert ns["two_sum_sorted"]([1,2,4,5,7,9], 12) == (5, 7) and ns["two_sum_sorted"]([1,2,4,9,5,7], 12) is None
+    (d/"Main.java").write_text("import java.util.*;\npublic class Main {\n" + textwrap.indent(c["java"], "    ") + """
+    public static void main(String[] x) {
+        System.out.println(Arrays.toString(twoSumSorted(new int[]{1,2,4,5,7,9}, 12)));
+        System.out.println(twoSumSorted(new int[]{1,2,4,9,5,7}, 12));
+    }
+}""")
+    r = run(["javac", "Main.java"], cwd=d); assert r.returncode == 0, r.stderr
+    r = run(["java", "Main"], cwd=d); assert r.stdout.split("\n")[:2] == ["[5, 7]", "null"], r.stdout
+    (d/"m.cpp").write_text("#include <bits/stdc++.h>\nusing namespace std;\n" + c["cpp"] + """
+int main(){ auto p = twoSumSorted({1,2,4,5,7,9}, 12); auto q = twoSumSorted({1,2,4,9,5,7}, 12);
+  cout << p.first << " " << p.second << "\\n" << q.first << " " << q.second << "\\n"; }""")
+    r = run(["g++", "-std=c++17", "m.cpp", "-o", "m"], cwd=d); assert r.returncode == 0, r.stderr
+    r = run(["./m"], cwd=d); assert r.stdout.split("\n")[:2] == ["5 7", "-1 -1"], r.stdout
+    c = CODE["shift"]
+    ns = {}; exec(c["py"], ns); a = [10,20,30,40,50,60]; ns["insert_at"](a, 3, 35); assert a == [10,20,30,35,40,50,60]; ns["delete_at"](a, 1); assert a == [10,30,35,40,50,60]
+    (d/"S.java").write_text("import java.util.*;\npublic class S {\n" + textwrap.indent(c["java"], "    ") + """
+    public static void main(String[] x) {
+        int[] a = new int[8]; int n = 6; for (int i = 0; i < 6; i++) a[i] = 10 * (i + 1);
+        n = insertAt(a, n, 3, 35); System.out.println(Arrays.toString(Arrays.copyOf(a, n)));
+        n = deleteAt(a, n, 1); System.out.println(Arrays.toString(Arrays.copyOf(a, n)));
+    }
+}""")
+    r = run(["javac", "S.java"], cwd=d); assert r.returncode == 0, r.stderr
+    r = run(["java", "S"], cwd=d); assert r.stdout.split("\n")[:2] == ["[10, 20, 30, 35, 40, 50, 60]", "[10, 30, 35, 40, 50, 60]"], r.stdout
+    (d/"s.cpp").write_text("#include <bits/stdc++.h>\nusing namespace std;\n" + c["cpp"] + """
+int main(){ vector<int> a{10,20,30,40,50,60}; insertAt(a,3,35); for(int v: a) cout<<v<<" "; cout<<"\\n"; deleteAt(a,1); for(int v: a) cout<<v<<" "; cout<<"\\n"; }""")
+    r = run(["g++", "-std=c++17", "s.cpp", "-o", "s"], cwd=d); assert r.returncode == 0, r.stderr
+    r = run(["./s"], cwd=d); assert r.stdout.split("\n")[:2] == ["10 20 30 35 40 50 60 ", "10 30 35 40 50 60 "], r.stdout
+    c = CODE["reverse"]
+    ns = {}; exec(c["py"], ns); a = [1,2,3,4,5,6,7]; ns["reverse"](a, 0, 6); assert a == [7,6,5,4,3,2,1]
+    a = [1,2,3,4,5,6,7]; ns["reverse"](a, 1, 4); assert a == [1,5,4,3,2,6,7]
+    a = [1]; ns["reverse"](a, 0, 0); assert a == [1]
+    c = CODE["rotate"]
+    ns = {}; exec(c["py"], ns)
+    for n in range(0, 9):
+        for k in range(0, 20):
+            a = list(range(n)); ns["rotate_left"](a, k); assert a == ([] if n == 0 else [(i + k) % n for i in range(n)])
+            a = list(range(n)); ns["rotate_right"](a, k); assert a == ([] if n == 0 else [(i - k) % n for i in range(n)])
+    (d/"R.java").write_text("import java.util.*;\npublic class R {\n" + textwrap.indent(CODE["rotate"]["java"], "    ") + """
+    static void rev2(int[] a, int l, int r) { reverse(a, l, r); }
+    public static void main(String[] x) {
+        int[] a = {1,2,3,4,5,6,7}; reverse(a, 0, 6); System.out.println(Arrays.toString(a));
+        int[] b = {1,2,3,4,5,6}; rotateLeft(b, 8); System.out.println(Arrays.toString(b));
+        int[] c = {1,2,3,4,5,6}; rotateRight(c, 2); System.out.println(Arrays.toString(c));
+        int[] e = {}; rotateLeft(e, 3); System.out.println(Arrays.toString(e));
+    }
+}""")
+    r = run(["javac", "R.java"], cwd=d); assert r.returncode == 0, r.stderr
+    r = run(["java", "R"], cwd=d); assert r.stdout.split("\n")[:4] == ["[7, 6, 5, 4, 3, 2, 1]", "[3, 4, 5, 6, 1, 2]", "[5, 6, 1, 2, 3, 4]", "[]"], r.stdout
+    (d/"RJ.java").write_text("import java.util.*;\npublic class RJ {\n" + textwrap.indent(CODE["reverse"]["java"], "    ") + """
+    public static void main(String[] x) { int[] a = {1,2,3,4,5,6,7}; reverse(a, 1, 4); System.out.println(Arrays.toString(a)); }
+}""")
+    r = run(["javac", "RJ.java"], cwd=d); assert r.returncode == 0, r.stderr
+    r = run(["java", "RJ"], cwd=d); assert r.stdout.strip() == "[1, 5, 4, 3, 2, 6, 7]", r.stdout
+    (d/"r.cpp").write_text("#include <bits/stdc++.h>\nusing namespace std;\n" + CODE["rotate"]["cpp"] + """
+void pr(const vector<int>& a){ for(int v: a) cout<<v<<" "; cout<<"\\n"; }
+int main(){ vector<int> a{1,2,3,4,5,6,7}; reverse(a,0,6); pr(a); vector<int> b{1,2,3,4,5,6}; rotateLeft(b,8); pr(b);
+  vector<int> c{1,2,3,4,5,6}; rotateRight(c,2); pr(c); vector<int> e; rotateLeft(e,3); pr(e); }""")
+    r = run(["g++", "-std=c++17", "r.cpp", "-o", "r"], cwd=d); assert r.returncode == 0, r.stderr
+    r = run(["./r"], cwd=d); assert r.stdout.split("\n")[:4] == ["7 6 5 4 3 2 1 ", "3 4 5 6 1 2 ", "5 6 1 2 3 4 ", ""], repr(r.stdout)
+    (d/"rr.cpp").write_text("#include <bits/stdc++.h>\nusing namespace std;\n" + CODE["reverse"]["cpp"] + """
+int main(){ vector<int> a{1,2,3,4,5,6,7}; reverse(a,1,4); for(int v: a) cout<<v<<" "; cout<<"\\n"; }""")
+    r = run(["g++", "-std=c++17", "rr.cpp", "-o", "rr"], cwd=d); assert r.returncode == 0, r.stderr
+    r = run(["./rr"], cwd=d); assert r.stdout.strip() == "1 5 4 3 2 6 7", repr(r.stdout)
+    return True
+if __name__ == "__main__": print(verify())
