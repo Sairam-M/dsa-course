@@ -645,50 +645,97 @@ B.growvar=(el,cfg)=>{
   cfg.items.forEach((x,i)=>tabs.append(h('button',{onclick:()=>{k=i;q=0;draw()}},x.name)));onLang(box,draw);draw();
 };
 
-/* 3.1 chocolate packets: pick m packets, see the gap; sort; windows of neighbours.
-   cfg.mode 'toy': cfg.arr, cfg.m. cfg.mode 'chal': cfg.scen=[{name,arr,m,goal,doneNote}] */
+/* 3.1 chocolate packets, built up in stages.
+   chocpick: pick m of a tiny array, then check every group (cfg.arr, cfg.m)
+   chocgrow: guess the number of groups for a bigger array, then a growth table (cfg.q, cfg.o, cfg.a, cfg.why, cfg.rows)
+   chocslide: sorted array; pick the fairest group for the smallest packet, then drop it and slide (cfg.arr sorted, cfg.m)
+   choc: challenge; sort, then tap the first packet of each window (cfg.scen=[{name,arr,m,goal,doneNote}]) */
 const nCr=(n,r)=>{let c=1;for(let i=1;i<=r;i++)c=c*(n-r+i)/i;return Math.round(c)};
+const combos=(n,m)=>{const out=[],cur=[];const go=s=>{if(cur.length===m){out.push(cur.slice());return}for(let i=s;i<n;i++){cur.push(i);go(i+1);cur.pop()}};go(0);return out};
+B.chocpick=(el,cfg,ctx)=>{
+  const A=cfg.arr,m=cfg.m,n=A.length,all=combos(n,m),G=nCr(n,m);let sel=[],seen={},first=null;
+  const box=h('div',{class:'board'},h('div',{class:'cap'},cfg.title||'Try it'));el.append(box);
+  const view=h('div'),log=h('div',{class:'small'}),info=h('p',{class:'small muted'}),tl=h('ul',{class:'tests'}),coach=h('div',{class:'coach'});
+  const say=(t,c)=>{coach.className='coach '+(c||'');coach.innerHTML=t};
+  const best=()=>Math.min(...Object.values(seen).map(x=>x.g));
+  const draw=()=>{view.innerHTML='';view.append(h('div',{class:'cells'},A.map((v,i)=>h('button',{class:'cell'+(sel.includes(i)?' sel':''),onclick:()=>tap(i)},v))));
+    const ks=Object.keys(seen);log.innerHTML='';ks.forEach(k=>{const x=seen[k];log.append(h('div',{html:`${x.vals.join(', ')} → gap ${x.hi} − ${x.lo} = <b>${x.g}</b>`+(ks.length===G&&x.g===best()?' ← fairest':'')}))});
+    info.textContent=`Groups checked: ${ks.length} of ${G}`;
+    testList(tl,[`Give out any ${m} packets and read the gap`,`Find the fairest group, and check all ${G} groups to be sure`],[first?'pass':'wait',ks.length===G?'pass':'wait'])};
+  const tap=i=>{if(sel.includes(i)){sel=sel.filter(x=>x!==i);say(`Picked ${sel.length} of ${m}.`);draw();return}
+    sel.push(i);if(sel.length<m){say(`Picked ${sel.length} of ${m}. Tap ${m-sel.length} more.`);draw();return}
+    const idx=sel.slice().sort((a,b)=>a-b),vals=idx.map(j=>A[j]).sort((a,b)=>a-b),hi=Math.max(...vals),lo=Math.min(...vals),g=hi-lo,key=idx.join();sel=[];
+    if(seen[key]){say(`You already checked ${vals.join(', ')}. Try a group you have not checked.`);draw();return}
+    if(!first){quiz1(vals,hi,lo,g,key);draw();return}
+    seen[key]={vals,hi,lo,g};const k=Object.keys(seen).length;
+    if(k===G){const b=best(),bv=Object.values(seen).find(x=>x.g===b).vals;say(`All ${G} groups checked. The fairest is <b>${bv.join(', ')}</b>, gap ${b}. You looked at ${G} groups, and each one needed its biggest and smallest packet found.`,'good');ctx&&ctx.done&&ctx.done()}
+    else say(k===1?`Gap: biggest ${hi} minus smallest ${lo} = <b>${g}</b>. Now find the fairest group. Keep picking groups of ${m} until you have checked them all.`:`Gap ${hi} − ${lo} = <b>${g}</b>. Smallest so far: ${best()}. ${G-k} group${G-k>1?'s':''} left to check.`);draw()};
+  const qbox=h('div');
+  const quiz1=(vals,hi,lo,g,key)=>{qbox.innerHTML='';const opts=[...new Set([g,hi-vals[1],hi+lo,vals[vals.length-1]-vals[0]+2])].slice(0,3).sort((a,b)=>a-b);if(!opts.includes(g))opts.push(g);
+    say(`You gave out ${vals.join(', ')}. What is the gap?`);
+    qbox.append(h('div',{class:'opts'},opts.map(o=>{const b=h('button',{class:'opt'},String(o));b.onclick=()=>{if(o===g){qbox.innerHTML='';first=1;seen[key]={vals,hi,lo,g};say(`Yes: biggest ${hi} minus smallest ${lo} = <b>${g}</b>. Now find the fairest group. To be sure, check every group of ${m}: the board works out the gaps from here.`,'good');draw()}else{b.classList.add('bad');say(o===hi+lo?`${o} is ${hi} + ${lo}. The gap is a difference: biggest minus smallest.`:`Not quite. Find the biggest packet in the group and the smallest, then subtract.`,'bad')}};return b})))};
+  box.append(h('p',{html:`Tap ${m} packets to give them out.`}),view,qbox,info,log,h('p',{class:'small muted',style:'margin-top:10px'},'Goals'),tl,coach);say(`Tap ${m} packets.`);draw()};
+B.chocgrow=(el,cfg)=>{
+  const box=h('div',{class:'board'},h('div',{class:'cap'},cfg.title||'Guess'),h('p',{html:cfg.q}));el.append(box);
+  const tbl=h('div',{style:'overflow-x:auto;display:none'},h('table',{class:'tbl wrap'},h('tr',{},cfg.head.map(x=>h('th',{},x))),cfg.rows.map(r=>h('tr',{},r.map(c=>h('td',{html:c}))))),cfg.note?h('p',{class:'small muted'},cfg.note):null);
+  const m=h('div'),list=h('div',{class:'opts'});let tries=0;
+  cfg.o.forEach(o=>{const b=h('button',{class:'opt'},o);b.onclick=()=>{if(o===cfg.a){list.querySelectorAll('button').forEach(x=>x.disabled=true);b.classList.add('ok');m.className='msg ok';m.innerHTML='Yes. '+cfg.why;tbl.style.display='block'}
+    else{tries++;b.classList.add('bad');b.disabled=true;m.className='msg bad';m.innerHTML=(cfg.wrong[o]||'Not quite.')+' '+(tries===1?cfg.help:'')}};list.append(b)});
+  box.append(list,m,tbl)};
+B.chocslide=(el,cfg,ctx)=>{
+  const A=cfg.arr,m=cfg.m,n=A.length,W=n-m+1;let start=0,phase='first',best=null,bi=0,sel=[],fin=false;
+  const box=h('div',{class:'board'},h('div',{class:'cap'},cfg.title||'Try it'));el.append(box);
+  const prompt=h('p'),view=h('div'),info=h('p',{class:'small muted'}),coach=h('div',{class:'coach'}),slide=h('button',{class:'btn pri'},'');
+  const say=(t,c)=>{coach.className='coach '+(c||'');coach.innerHTML=t};
+  const draw=()=>{view.innerHTML='';
+    view.append(h('div',{class:'cells lab'},A.map((v,i)=>{const inW=phase==='ready'&&!fin&&i>=start&&i<start+m,inB=fin&&i>=bi&&i<bi+m;
+      return h('button',{class:'cell'+(i<start&&!fin?' dim':'')+(sel.includes(i)?' sel':'')+(inB?' ba':inW?' hi':''),onclick:()=>tap(i)},v,h('small',{},i<start&&!fin?'done':''))})));
+    prompt.innerHTML=fin?`All ${W} windows checked.`:phase==='first'?`Sorted packets, ${m} students. Tap the fairest group that contains the smallest packet, <b>${A[0]}</b>.`:phase==='last'?`${A[start-1]} is done. Now <b>${A[start]}</b> is the smallest left. Tap the <b>biggest</b> packet of its fairest group.`:`Window ${start+1} of ${W}.`;
+    info.innerHTML=best===null?'':`Windows checked: ${start+(phase==='ready'?1:0)} of ${W} · best gap so far: <b>${best}</b>`;
+    slide.style.display=phase==='ready'&&!fin?'inline-block':'none';slide.textContent=start<W-1?`Drop ${A[start]}, slide the window`:'Finish';};
+  const accept=()=>{const g=A[start+m-1]-A[start],nb=best===null||g<best;if(nb){best=g;bi=start}phase='ready';return [g,nb]};
+  const tap=i=>{if(fin)return;
+    if(phase==='last'){if(i<start){say(`${A[i]} is done and out of play.`,'bad');return}
+      if(i!==start+m-1){say(i<start+m-1?`With ${A[i]} as the biggest there are not ${m} packets from ${A[start]} to ${A[i]}.`:`${A[i]} works, but ${A[start+m-1]} is smaller and still leaves ${m} packets from ${A[start]}. The biggest should be as small as possible.`,'bad');return}
+      const [g,nb]=accept();say(`Right: ${A.slice(start,start+m).join(', ')}, gap ${A[start+m-1]} − ${A[start]} = <b>${g}</b>. ${nb?'New best.':'Not better than '+best+'.'}`,nb?'good':'');draw();return}
+    if(phase!=='first')return;
+    if(sel.includes(i)){sel=sel.filter(x=>x!==i);draw();return}sel.push(i);if(sel.length<m){draw();return}
+    const idx=sel.slice().sort((a,b)=>a-b);sel=[];const g=A[idx[m-1]]-A[idx[0]];
+    if(idx[0]!==0){say(`This group does not use ${A[0]}. For now, look only at groups that contain the smallest packet, ${A[0]}.`,'bad');draw();return}
+    if(idx[m-1]!==m-1){say(`Gap ${A[idx[m-1]]} − ${A[0]} = ${g}. With ${A[0]} as the smallest, the gap is decided by the biggest packet you add. Taking the next ones up, ${A.slice(1,m).join(', ')}, keeps the biggest at ${A[m-1]}: gap ${A[m-1]-A[0]}. Try again.`,'bad');draw();return}
+    accept();say(`Gap ${A[m-1]} − ${A[0]} = <b>${g}</b>. The packets right next to ${A[0]} keep the biggest as small as it can be, so no group with ${A[0]} in it can be fairer. <b>${A[0]} is done</b>: no other group needs it.`,'good');draw()};
+  slide.onclick=()=>{if(start>=W-1){fin=true;say(`The fairest group is <b>${A.slice(bi,bi+m).join(', ')}</b>, gap ${best}. That took ${W} windows instead of ${nCr(n,m)} groups, and each window needs only its first and last packet.`,'good');ctx&&ctx.done&&ctx.done();draw();return}
+    start++;phase='last';say(`${A[start-1]} dropped out. Every group that used it is settled.`);draw()};
+  box.append(prompt,view,info,coach,h('div',{class:'row',style:'margin-top:8px'},slide,h('button',{class:'btn ghost small',onclick:()=>{start=0;phase='first';best=null;sel=[];fin=false;say(`Tap ${m} packets, including ${A[0]}.`);draw()}},'Start over')));
+  say(`Tap ${m} packets, including ${A[0]}.`);draw()};
 B.choc=(el,cfg,ctx)=>{
-  const toy=cfg.mode==='toy',SC=toy?[{arr:cfg.arr,m:cfg.m}]:cfg.scen;
-  const box=h('div',{class:'board'},h('div',{class:'cap'},cfg.title||'Try it'),...(cfg.intro||[]).map(t=>h('p',{html:t})));el.append(box);
+  const SC=cfg.scen,box=h('div',{class:'board'},h('div',{class:'cap'},cfg.title||'Challenge'),...(cfg.intro||[]).map(t=>h('p',{html:t})));el.append(box);
   const tabs=h('div',{class:'tabs'}),main=h('div'),passed={};
-  const play=k=>{const C=SC[k],m=C.m,n=C.arr.length,W=n-m+1,S=C.arr.slice().sort((x,y)=>x-y);
-    const opt=Math.min(...S.slice(0,W).map((v,i)=>S[i+m-1]-v));
-    let srt=false,sel=[],checks=0,best=null,bestG=null,seen=new Set(),unjust=0,pre=0,skp=0,over=false,hintOn=false,res=null;
+  const play=k=>{const C=SC[k],m=C.m,n=C.arr.length,W=n-m+1,S=C.arr.slice().sort((x,y)=>x-y),gap=i=>S[i+m-1]-S[i];
+    const opt=Math.min(...S.slice(0,W).map((_,i)=>gap(i)));let srt=false,seen=new Set(),best=null,bi=null,cur=null,over=false,hintOn=false;
     tabs.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',i===k));main.innerHTML='';
     const view=h('div'),info=h('p',{class:'small muted'}),coach=h('div',{class:'coach'}),tl=h('ul',{class:'tests'});
     const say=(t,c)=>{coach.className='coach '+(c||'');coach.innerHTML=t};
-    const vals=()=>srt?S:C.arr;
-    const sortB=h('button',{class:'btn'},'Sort the packets'),giveB=h('button',{class:'btn pri'},'Give out the best group');
-    const tests=[`Give out the group with the smallest gap`,`Check every window of ${m} neighbours (${W} in all)`,'Sort first, and never check a group that skips a packet'];
-    const firstMissing=()=>{for(let i=0;i<W;i++)if(!seen.has(i))return i;return -1};
-    const draw=()=>{view.innerHTML='';const A=vals(),nx=hintOn&&srt&&!over?firstMissing():-1;
-      view.append(h('div',{class:'cells'},A.map((v,i)=>{const b=h('button',{class:'cell'+(sel.includes(i)?' sel':'')+(nx>=0&&i>=nx&&i<nx+m?' ba':'')+(over&&res&&res.includes(i)?' hi':''),onclick:()=>tap(i)},v);if(over)b.disabled=true;return b})));
-      info.innerHTML=`${m} students${srt?' · sorted':''} · groups checked: <b>${checks}</b>`+(toy?` of ${nCr(n,m)} possible`:'')+` · best gap so far: <b>${best===null?'none':best}</b>`;
+    const sortB=h('button',{class:'btn'},'Sort the packets'),giveB=h('button',{class:'btn pri'},'Give out the best window');
+    const next=()=>{for(let i=0;i<W;i++)if(!seen.has(i))return i;return -1};
+    const draw=()=>{const A=srt?S:C.arr,nx=hintOn&&srt&&!over?next():-1;view.innerHTML='';
+      view.append(h('div',{class:'cells'},A.map((v,i)=>{const inC=!over&&cur!==null&&i>=cur&&i<cur+m,inB=over&&bi!==null&&i>=bi&&i<bi+m;const b=h('button',{class:'cell'+(inB?' ba':inC?' hi':'')+(nx===i?' rng':''),onclick:()=>tap(i)},v);if(over)b.disabled=true;return b})));
+      info.innerHTML=`${m} students · windows checked: <b>${seen.size}</b> of ${W} · best gap so far: <b>${best===null?'none':best}</b>`;
       sortB.disabled=srt||over;giveB.disabled=over||best===null;
-      if(!toy){const r=over?[best===opt?'pass':'fail',seen.size===W?'pass':'fail',unjust?'fail':'pass']:['wait',seen.size===W?'pass':'wait',unjust?'fail':'wait'];testList(tl,tests,r)}};
-    const check=()=>{const A=vals(),idx=sel.slice().sort((x,y)=>x-y),g=Math.max(...idx.map(i=>A[i]))-Math.min(...idx.map(i=>A[i]));sel=[];checks++;
-      const nb=best===null||g<best;if(nb){best=g;bestG=idx}const gs=idx.map(i=>A[i]).sort((x,y)=>x-y).join(', ');
-      if(!srt){if(!toy){unjust++;pre++}say(`Packets ${gs}: gap ${Math.max(...idx.map(i=>A[i]))} − ${Math.min(...idx.map(i=>A[i]))} = <b>${g}</b>.${nb&&checks>1?' New best.':''} There are ${nCr(n,m)} possible groups, and nothing here tells you which one to try next. Packets of similar size are scattered.${toy?' Try a few, then sort.':' Sort first.'}`,toy?'':'bad');return}
-      const lo=idx[0],hi=idx[idx.length-1];
-      if(hi-lo===m-1){if(seen.has(lo)){say(`You already checked the window ${gs} (gap ${g}).`);checks--;return}seen.add(lo);
-        const left=W-seen.size;say(`Window ${gs}: gap ${A[hi]} − ${A[lo]} = <b>${g}</b>. ${nb?'New best.':'Best so far: '+best+'.'} `+(left?`${seen.size} of ${W} windows checked.`:`All ${W} windows checked, so nothing can beat ${best}.`+(toy?'':' Give out that group.')),nb?'good':'');return}
-      const skip=[];for(let i=lo;i<=hi;i++)if(!idx.includes(i))skip.push(A[i]);const g2=A[lo+m-1]-A[lo];if(!toy){unjust++;skp++}
-      say(`Packets ${gs}: gap <b>${g}</b>. In sorted order this group skips ${skip.join(', ')}, which ${skip.length>1?'sit':'sits'} between ${A[lo]} and ${A[hi]}. The ${m} neighbours starting at ${A[lo]} have gap ${g2}, no bigger than ${g}. A group that skips a packet can never beat the window next to it.`,toy?'':'bad')};
-    const tap=i=>{if(over)return;if(sel.includes(i)){sel=sel.filter(x=>x!==i);draw();return}sel.push(i);if(sel.length===m)check();else say(`Picked ${sel.length} of ${m}. Tap ${m-sel.length} more.`);draw()};
-    sortB.onclick=()=>{srt=true;sel=[];say(`Sorted: ${S.join(', ')}. Packets of similar size now sit next to each other.`+(toy?` Pick ${m} again. Does a group that skips a packet ever win?`:''));draw()};
-    giveB.onclick=()=>{over=true;const A=vals();res=bestG;const miss=firstMissing(),r=[best===opt,seen.size===W,!unjust];let t;
-      if(r.every(Boolean)){t=`<b>All tests pass.</b> One sort, O(n log n), then ${W} windows instead of ${nCr(n,m)} groups. `+(C.doneNote||'');passed[k]=true;if(SC.every((_,j)=>passed[j])&&ctx&&ctx.done)ctx.done()}
-      else{const p=[];if(!r[0]){let bi=0;for(let i=0;i<W;i++)if(S[i+m-1]-S[i]===opt){bi=i;break}p.push(`The window ${S.slice(bi,bi+m).join(', ')} has gap ${opt}, smaller than your ${best}.`)}
-        if(!r[1]&&miss>=0)p.push(`You never checked the window starting at ${S[miss]}, so you could not know that nothing beat ${best}.`);
-        if(!r[2]){if(!srt)p.push('You never sorted, so every check was a guess among '+nCr(n,m)+' groups.');else{if(pre)p.push(`${pre} check${pre>1?'s were':' was'} made before sorting, when nothing told you which group to try.`);if(skp)p.push(`${skp} group${skp>1?'s':''} skipped a packet, and such a group can never beat the window next to it.`)}}t=p.join(' ')+' Press Start over and try again.'}
-      say(t,r.every(Boolean)?'good':'bad');draw()};
-    const hint=h('button',{class:'btn ghost small',onclick:()=>{hintOn=true;say(srt?`Check the windows of ${m} neighbours from left to right, and keep the smallest gap. The outlined window is the next one you have not checked.`:`Sort first. In sorted order, the best group never skips a packet.`);draw()}},'Hint');
-    if(!toy)main.append(h('p',{html:C.goal}));
-    main.append(view,info,h('div',{class:'row'},sortB,toy?null:giveB));
-    if(!toy)main.append(h('p',{class:'small muted',style:'margin-top:10px'},'Tests'),tl);
-    main.append(coach,h('div',{class:'row',style:'margin-top:8px'},toy?null:hint,h('button',{class:'btn ghost small',onclick:()=>play(k)},'Start over')));
-    say(toy?`Tap any ${m} packets to give them out. You will see the gap between the biggest and the smallest.`:`Tap ${m} packets to check a group. Each group you complete counts as one check.`);draw()};
-  if(SC.length>1){SC.forEach((c,i)=>tabs.append(h('button',{onclick:()=>play(i)},c.name)));box.append(tabs)}
-  box.append(main);play(0);
+      testList(tl,['Give out the window with the smallest gap, once you know it is',`Check every window (${W} in all), so you know nothing beats it`],over?[best===opt&&seen.size===W?'pass':'fail',seen.size===W?'pass':'fail']:['wait',seen.size===W?'pass':'wait'])};
+    const tap=i=>{if(over)return;if(!srt){say(`Sort first. Unsorted, the packets next to ${C.arr[i]} are not the ones closest to it in size.`,'bad');return}
+      if(i>W-1){say(`A window of ${m} cannot start at ${S[i]}: there ${n-i===1?"is only 1 packet":"are only "+(n-i)+" packets"} from there to the end. Tap the first packet of a window.`,'bad');return}
+      cur=i;if(seen.has(i)){say(`Window ${S.slice(i,i+m).join(', ')} is already checked: gap ${gap(i)}.`);draw();return}
+      seen.add(i);const g=gap(i),nb=best===null||g<best;if(nb){best=g;bi=i}
+      say(`Window ${S.slice(i,i+m).join(', ')}: last minus first = ${S[i+m-1]} − ${S[i]} = <b>${g}</b>. ${nb?'New best.':'Best so far: '+best+'.'} `+(seen.size===W?`All ${W} windows checked.`:`${W-seen.size} window${W-seen.size>1?'s':''} left.`),nb?'good':'');draw()};
+    sortB.onclick=()=>{srt=true;say(`Sorted. Now tap the <b>first packet</b> of a window: the board takes the ${m} packets from there.`);draw()};
+    giveB.onclick=()=>{over=true;const ok=[best===opt&&seen.size===W,seen.size===W];let t;
+      if(ok.every(Boolean)){t=`<b>All tests pass.</b> One sort, then ${W} windows instead of ${nCr(n,m)} groups. `+(C.doneNote||'');passed[k]=true;if(SC.every((_,j)=>passed[j])&&ctx&&ctx.done)ctx.done()}
+      else{const p=[];if(best!==opt){const b=S.slice(0,W).findIndex((_,i)=>gap(i)===opt);p.push(`The window ${S.slice(b,b+m).join(', ')} has gap ${opt}, smaller than your ${best}.`)}
+        if(!ok[1])p.push(`You did not check the window starting at ${S[next()]}, so you could not know that nothing beat ${best}.`);t=p.join(' ')+' Press Start over and try again.'}
+      say(t,ok.every(Boolean)?'good':'bad');draw()};
+    const hint=h('button',{class:'btn ghost small',onclick:()=>{hintOn=true;say(srt?`Tap the first packet of each window, left to right. The outlined packet starts the next window you have not checked.`:`Press Sort first. Once sorted, the fairest group is always a run of ${m} neighbours.`);draw()}},'Hint');
+    main.append(h('p',{html:C.goal}),view,info,h('div',{class:'row'},sortB,giveB),h('p',{class:'small muted',style:'margin-top:10px'},'Tests'),tl,coach,h('div',{class:'row',style:'margin-top:8px'},hint,h('button',{class:'btn ghost small',onclick:()=>play(k)},'Start over')));
+    say('Sort the packets, then check windows.');draw()};
+  SC.forEach((c,i)=>tabs.append(h('button',{onclick:()=>play(i)},c.name)));box.append(tabs,main);play(0);
 };

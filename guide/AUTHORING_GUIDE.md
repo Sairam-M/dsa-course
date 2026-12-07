@@ -10,7 +10,7 @@ The rules for writing a lesson part so it comes out the way Sairam expects. Buil
 4. **Publish** by committing and pushing to `main`. GitHub Pages serves `docs/index.html` at **https://sairam-m.github.io/dsa-course/** within about a minute. Commit and push after each finished part. (The old claude.ai artifact page is retired and points to the Pages link.)
 5. **Source material from Sairam.** Ask for what the segment needs: the guide doc PDF for the segment (`guide_doc_module_1_seg_1.pdf`, `Guidance_doc_Module_1_Segment_4.pdf`), the Notion exports (the M1 S1 quiz bank `ExportBlock-cfe528c2…`: existing quiz questions per objective for Topics 1, 2, 4 and 5, to reuse after checking against the [E]/[F] tags in the plan; and the roadmap and DSA DB pages per topic `ExportBlock-ad2059fb…`), `Resource_Links….md`, `Leetcode_Equivalent_Copy.xlsx` (master problem sheet, also a [Google Sheet](https://docs.google.com/spreadsheets/d/14f0kmwQZmQFHQ6DqPFS0DvkFbxTvX8le/edit)), topic notes from his Drive (for Topic 1: Growth variable, Deceptive loops, Hidden costs PDFs), and the system design app spec for look and feel. Ask for a topic's notes before writing examples from scratch.
 
-**Student-tester review.** A separate agent plays a first-time learner and reports bugs and confusions. It takes real time, so run it once per finished segment (and after any new kind of board), not per part. Review this policy after two or three runs.
+**Student-tester review.** A separate agent plays a first-time learner and reports bugs and confusions. It takes real time, so run it once per finished segment, and always before showing Sairam a new kind of board (3.1's first version skipped this and he found the problems himself). Review this policy after two or three runs.
 
 **Working style.** One part at a time; wait for Sairam's reaction. Flag decisions that are his; fix clear bugs yourself. Sairam does not edit these files himself except on the GitHub site, so keep them current.
 
@@ -52,7 +52,19 @@ A part has up to four tabs with a progress bar and a tick on each finished tab. 
 - If the objective names a term, teach the term (2.1's first draft expected address arithmetic but never introduced the index).
 - Close with a "Say it in an interview" card: two or three sentences the learner could say aloud.
 
-## Toy and challenge
+## Build an idea in stages
+
+Learned on 3.1 (Sairam's feedback: the first draft was "force fit, unnecessarily complicated, endless choosing"). When a part teaches an insight that beats brute force, build it the way a teacher would at a whiteboard, one small goal per stage:
+
+1. **By hand, tiny.** The learner does the basic operation once on a tiny input and works out the result themselves (3.1: pick 3 of 4 packets and choose the gap; the app computes it only after that).
+2. **Brute force, counted.** Solve the tiny case the slow way and count the work (check all 4 groups).
+3. **Feel the growth, with help.** Ask for an estimate on a bigger input; a wrong answer gets a specific reason and a hint, and a retry, before a table shows how fast it explodes (35 groups for 7 packets, 10²⁹ for 100).
+4. **The insight as a discard rule.** Introduce the trick by what it lets you throw away, one learner decision per step (sorted: the smallest packet's fairest group is its neighbours, so it is done; drop it and slide). Same shape as 5.1.
+
+Every tap in a stage must be a decision with a reason. Pressing "Next" through narration, or tapping every element of every window, is busywork. Tap budget: a challenge tab should pass in about 10 taps or fewer, and a tiny-input stage in about 15.
+
+Small inputs hide the point: with 7 numbers a learner finds the answer by eye, so sorting looks pointless. Use the tiny input to teach the operation and a growth table to make the cost felt.
+
 
 A **toy** is free play with instant feedback (5.1: tap any two numbers, see their sum, see a number crossed out only when the check proves it useless).
 
@@ -141,7 +153,7 @@ Plain words, short sentences, concrete numbers, key terms in bold. Feedback name
 | looktoy, shift, shiftchal, workloads | 2.2 search, shifting toy and challenge, which array for which job |
 | revchal, rotchal | 2.3 reverse by swapping; 2.4 rotate with reversals (colours behind Hint) |
 | pairtoy, ptrchallenge, pointer | 5.1 two sum toy and challenge; triplet, container and move-zeros walks |
-| choc (mode toy or chal) | 3.1 give out m packets: gap per group, a Sort button, windows of neighbours; the challenge tests the best gap, every window checked, and no guessed groups |
+| chocpick, chocgrow, chocslide, choc | 3.1 in stages: pick m of 4 by hand and compute the gap, guess how many groups for 7 (retry with help, then a growth table), sorted: pick the smallest packet's group, then drop it and tap each next window's biggest; challenge: sort, tap each window's first packet, give out the best |
 | timeline, merge, tally, swap, range | Old-shape parts (intervals, counting sort, reverse stepper, range puzzle) |
 
 New topics usually need one new board, designed from the objective.
