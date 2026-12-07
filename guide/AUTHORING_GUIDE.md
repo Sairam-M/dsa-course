@@ -6,7 +6,7 @@ The rules for writing a lesson part so it comes out the way Sairam expects. Buil
 
 1. **Get the code.** Attach the repo [Sairam-M/dsa-course](https://github.com/Sairam-M/dsa-course) to the session and clone it (branch `main`). Run `python3 build.py`. The build runs every check (answer keys computed by code, every Java and C++ snippet compiled and run) and writes `dist/` (for tests) and `docs/index.html` (the live site).
 2. **Read** this guide and [M1S1_PLAN.md](M1S1_PLAN.md) (objectives per part, the LeetCode mapping, open gaps).
-3. **Test** with the Playwright scripts in `tests/` at 360px and 390px. Solve each new challenge right and wrong, read the coaching text, look at the screenshots.
+3. **Test** with the Playwright scripts in `tests/` at 360px and 390px (in a cloud session: `pip install playwright`, then launch with `executable_path='/opt/pw-browsers/chromium'`; `tests/test_3_1.py` does this). Solve each new challenge right and wrong, read the coaching text, look at the screenshots.
 4. **Publish** by committing and pushing to `main`. GitHub Pages serves `docs/index.html` at **https://sairam-m.github.io/dsa-course/** within about a minute. Commit and push after each finished part. (The old claude.ai artifact page is retired and points to the Pages link.)
 5. **Source material from Sairam.** Ask for what the segment needs: the guide doc PDF for the segment (`guide_doc_module_1_seg_1.pdf`, `Guidance_doc_Module_1_Segment_4.pdf`), the Notion exports (the M1 S1 quiz bank `ExportBlock-cfe528c2…`: existing quiz questions per objective for Topics 1, 2, 4 and 5, to reuse after checking against the [E]/[F] tags in the plan; and the roadmap and DSA DB pages per topic `ExportBlock-ad2059fb…`), `Resource_Links….md`, `Leetcode_Equivalent_Copy.xlsx` (master problem sheet, also a [Google Sheet](https://docs.google.com/spreadsheets/d/14f0kmwQZmQFHQ6DqPFS0DvkFbxTvX8le/edit)), topic notes from his Drive (for Topic 1: Growth variable, Deceptive loops, Hidden costs PDFs), and the system design app spec for look and feel. Ask for a topic's notes before writing examples from scratch.
 
@@ -141,14 +141,16 @@ Plain words, short sentences, concrete numbers, key terms in bold. Feedback name
 | looktoy, shift, shiftchal, workloads | 2.2 search, shifting toy and challenge, which array for which job |
 | revchal, rotchal | 2.3 reverse by swapping; 2.4 rotate with reversals (colours behind Hint) |
 | pairtoy, ptrchallenge, pointer | 5.1 two sum toy and challenge; triplet, container and move-zeros walks |
+| choc (mode toy or chal) | 3.1 give out m packets: gap per group, a Sort button, windows of neighbours; the challenge tests the best gap, every window checked, and no guessed groups |
 | timeline, merge, tally, swap, range | Old-shape parts (intervals, counting sort, reverse stepper, range puzzle) |
 
 New topics usually need one new board, designed from the objective.
 
 ## Status
 
-- Rebuilt in the new shape: Topic 1 (1.1 to 1.5, plus advanced 1.6), Topic 2 (2.1 to 2.4), 5.1. Try parts: 2.2.1, 2.3.1, 2.4.1, 5.1.1.
-- Still in the old shape: 3.1, 3.2, 4.1, 4.2, 5.2, 6.1, 7.1, 8.1. Topic quizzes and the checkpoint stay plain quizzes. Next: 3.1.
+- Rebuilt in the new shape: Topic 1 (1.1 to 1.5, plus advanced 1.6), Topic 2 (2.1 to 2.4), 3.1, 5.1. Try parts: 2.2.1, 2.3.1, 2.4.1, 3.1.1, 5.1.1.
+- Still in the old shape: 3.2, 4.1, 4.2, 5.2, 6.1, 7.1, 8.1. Topic quizzes and the checkpoint stay plain quizzes. Next: 3.2 (needs Sairam's comparator mistakes list).
+- 3.1 has five tabs (Learn, Challenge, Compare, Code, Quiz): Compare holds the guide's "second problem, good for trade-off comparison". Five tabs fit at 360px.
 - The app is M1 S1 only. M1 S4 onward is not built.
 - Live site: https://sairam-m.github.io/dsa-course/ (GitHub Pages from `docs/`).
 

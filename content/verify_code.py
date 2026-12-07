@@ -181,6 +181,90 @@ void rotateRight(vector<int>& a, int k) {
     reverse(a, 0, k - 1);
     reverse(a, k, n - 1);
 }"""}
+CODE["choc"] = {
+"py": """def min_gap(a, m):
+    a.sort()                         # similar sizes become neighbours
+    best = float("inf")
+    for i in range(len(a) - m + 1):  # n - m + 1 windows
+        gap = a[i + m - 1] - a[i]    # last minus first of the window
+        best = min(best, gap)
+    return best""",
+"java": """static int minGap(int[] a, int m) {
+    Arrays.sort(a);                      // similar sizes become neighbours
+    int best = Integer.MAX_VALUE;
+    for (int i = 0; i <= a.length - m; i++) {   // n - m + 1 windows
+        int gap = a[i + m - 1] - a[i];   // last minus first of the window
+        best = Math.min(best, gap);
+    }
+    return best;
+}""",
+"cpp": """int minGap(vector<int>& a, int m) {
+    sort(a.begin(), a.end());            // similar sizes become neighbours
+    int best = INT_MAX;
+    for (int i = 0; i + m <= (int)a.size(); i++) {   // n - m + 1 windows
+        int gap = a[i + m - 1] - a[i];   // last minus first of the window
+        best = min(best, gap);
+    }
+    return best;
+}"""}
+CODE["kth"] = {
+"py": """def kth_left(removed, k):
+    removed.sort()
+    ans = k                # the answer if nothing were removed
+    for x in removed:
+        if x > ans:
+            break          # every later x is bigger still
+        ans += 1           # x was at or below ans: move past it
+    return ans""",
+"java": """static int kthLeft(int[] removed, int k) {
+    Arrays.sort(removed);
+    int ans = k;           // the answer if nothing were removed
+    for (int x : removed) {
+        if (x > ans) break;    // every later x is bigger still
+        ans++;             // x was at or below ans: move past it
+    }
+    return ans;
+}""",
+"cpp": """int kthLeft(vector<int>& removed, int k) {
+    sort(removed.begin(), removed.end());
+    int ans = k;           // the answer if nothing were removed
+    for (int x : removed) {
+        if (x > ans) break;    // every later x is bigger still
+        ans++;             // x was at or below ans: move past it
+    }
+    return ans;
+}"""}
+CODE["kth_bug"] = {
+"py": """def kth_left(removed, k):
+    removed.sort()
+    ans = k
+    for x in removed:
+        if x >= ans:
+            break
+        ans += 1
+    return ans""",
+"java": """static int kthLeft(int[] removed, int k) {
+    Arrays.sort(removed);
+    int ans = k;
+    for (int x : removed) {
+        if (x >= ans) break;
+        ans++;
+    }
+    return ans;
+}""",
+"cpp": """int kthLeft(vector<int>& removed, int k) {
+    sort(removed.begin(), removed.end());
+    int ans = k;
+    for (int x : removed) {
+        if (x >= ans) break;
+        ans++;
+    }
+    return ans;
+}"""}
+CODE["sortcalls"] = {
+"py": "a = [5, 2, 9, 1]\nb = sorted(a)\na.sort()",
+"java": "int[] a = {5, 2, 9, 1};\nint[] b = a.clone(); Arrays.sort(b);\nArrays.sort(a);",
+"cpp": "vector<int> a{5, 2, 9, 1};\nvector<int> b = a; sort(b.begin(), b.end());\nsort(a.begin(), a.end());"}
 def run(cmd, **k): return subprocess.run(cmd, capture_output=True, text=True, **k)
 def verify():
     d = pathlib.Path(tempfile.mkdtemp(prefix="codechk_"))
@@ -251,5 +335,35 @@ int main(){ vector<int> a{1,2,3,4,5,6,7}; reverse(a,0,6); pr(a); vector<int> b{1
 int main(){ vector<int> a{1,2,3,4,5,6,7}; reverse(a,1,4); for(int v: a) cout<<v<<" "; cout<<"\\n"; }""")
     r = run(["g++", "-std=c++17", "rr.cpp", "-o", "rr"], cwd=d); assert r.returncode == 0, r.stderr
     r = run(["./rr"], cwd=d); assert r.stdout.strip() == "1 5 4 3 2 6 7", repr(r.stdout)
+    # ----- 3.1: chocolate windows and k-th number left -----
+    import random, itertools
+    ns = {}; exec(CODE["choc"]["py"] + "\n" + CODE["kth"]["py"] + "\n" + CODE["kth_bug"]["py"].replace("kth_left", "kth_bug"), ns)
+    rnd = random.Random(7)
+    for _ in range(300):
+        n = rnd.randint(1, 7); m = rnd.randint(1, n); a = [rnd.randint(1, 60) for _ in range(n)]
+        brute = min(max(g) - min(g) for g in itertools.combinations(a, m))
+        assert ns["min_gap"](a[:], m) == brute
+        rem = rnd.sample(range(1, 30), rnd.randint(0, 10)); k = rnd.randint(1, 15)
+        left = [x for x in range(1, 100) if x not in rem]
+        assert ns["kth_left"](rem[:], k) == left[k - 1]
+    assert ns["kth_bug"]([1, 9, 5, 15, 2], 6) == 9 and ns["kth_left"]([1, 9, 5, 15, 2], 6) == 10
+    (d/"K.java").write_text("import java.util.*;\npublic class K {\n" + textwrap.indent(CODE["choc"]["java"] + "\n" + CODE["kth"]["java"] + "\n" + CODE["kth_bug"]["java"].replace("kthLeft", "kthBug"), "    ") + """
+    public static void main(String[] x) {
+        System.out.println(minGap(new int[]{7, 3, 2, 4, 9, 12, 56}, 3) + " " + minGap(new int[]{7, 3, 2, 4, 9, 12, 56}, 5));
+        System.out.println(kthLeft(new int[]{1, 9, 5, 15, 2}, 6) + " " + kthBug(new int[]{1, 9, 5, 15, 2}, 6) + " " + kthLeft(new int[]{1, 2, 3, 4}, 1));
+""" + textwrap.indent(CODE["sortcalls"]["java"], "        ") + """
+        System.out.println(Arrays.toString(a) + Arrays.toString(b));
+    }
+}""")
+    r = run(["javac", "K.java"], cwd=d); assert r.returncode == 0, r.stderr
+    r = run(["java", "K"], cwd=d); assert r.stdout.split("\n")[:3] == ["2 7", "10 9 5", "[1, 2, 5, 9][1, 2, 5, 9]"], r.stdout
+    (d/"k.cpp").write_text("#include <bits/stdc++.h>\nusing namespace std;\n" + CODE["choc"]["cpp"] + "\n" + CODE["kth"]["cpp"] + "\n" + CODE["kth_bug"]["cpp"].replace("kthLeft", "kthBug") + """
+int main(){ vector<int> p{7, 3, 2, 4, 9, 12, 56}, q = p; cout << minGap(p, 3) << " " << minGap(q, 5) << "\\n";
+  vector<int> r1{1, 9, 5, 15, 2}, r2 = r1, r3{1, 2, 3, 4}; cout << kthLeft(r1, 6) << " " << kthBug(r2, 6) << " " << kthLeft(r3, 1) << "\\n";
+""" + textwrap.indent(CODE["sortcalls"]["cpp"], "  ") + """
+  for (int v : a) cout << v << " "; for (int v : b) cout << v << " "; cout << "\\n"; }""")
+    r = run(["g++", "-std=c++17", "k.cpp", "-o", "k"], cwd=d); assert r.returncode == 0, r.stderr
+    r = run(["./k"], cwd=d); assert r.stdout.split("\n")[:3] == ["2 7", "10 9 5", "1 2 5 9 1 2 5 9 "], repr(r.stdout)
+    ns = {}; exec(CODE["sortcalls"]["py"], ns); assert ns["a"] == ns["b"] == [1, 2, 5, 9]
     return True
 if __name__ == "__main__": print(verify())
