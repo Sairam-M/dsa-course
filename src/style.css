@@ -165,3 +165,14 @@ pre.stepcode{margin:12px 0 0;padding:8px 10px;font-size:.85rem}
 
 .part.sub{margin:-2px 0 8px 28px;padding:9px 12px;background:transparent;border-style:dashed}
 .part.sub .n{font-size:.85rem}.part.sub .tt{font-size:.92rem}
+
+.trow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--line)}
+.trow .tv{font-weight:600;min-width:84px}
+.trow .tg{color:var(--muted)}
+.trow .numin{width:64px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip{border:1px solid var(--line);background:var(--bg);color:inherit;border-radius:8px;padding:4px 8px;font:inherit;font-size:.85rem;cursor:pointer}
+.chip b{color:var(--muted);font-weight:600}
+.chip.win{border-color:var(--accent);background:var(--accent-soft)}
+.chip.out{opacity:.4;text-decoration:line-through}
+.chip:disabled{cursor:default}

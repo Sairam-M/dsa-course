@@ -56,10 +56,9 @@ A part has up to four tabs with a progress bar and a tick on each finished tab. 
 
 Learned on 3.1 (Sairam's feedback: the first draft was "force fit, unnecessarily complicated, endless choosing"). When a part teaches an insight that beats brute force, build it the way a teacher would at a whiteboard, one small goal per stage:
 
-1. **By hand, tiny.** The learner does the basic operation once on a tiny input and works out the result themselves (3.1: pick 3 of 4 packets and choose the gap; the app computes it only after that).
-2. **Brute force, counted.** Solve the tiny case the slow way and count the work (check all 4 groups).
-3. **Feel the growth, with help.** Ask for an estimate on a bigger input; a wrong answer gets a specific reason and a hint, and a retry, before a table shows how fast it explodes (35 groups for 7 packets, 10²⁹ for 100).
-4. **The insight as a discard rule.** Introduce the trick by what it lets you throw away, one learner decision per step (sorted: the smallest packet's fairest group is its neighbours, so it is done; drop it and slide). Same shape as 5.1.
+1. **By hand, tiny, everything listed.** List every case of a tiny input and have the learner work out each result by typing it (3.1: all 4 triplets of a 4-packet array; the learner types each gap, then taps the smallest).
+2. **Count the work as n grows.** A table of how many cases there are for growing n and how long checking them takes (3.1: triplets for n = 4 to 10⁵, 19 days at 10⁵).
+3. **The insight as a discard rule, made visible.** Show everything the rule throws away, with the answers hidden, so the learner has to use the rule rather than scan numbers (3.1: all 15 triplets that use the smallest packet, gaps hidden; tap the fairest, then watch the other 14 crossed out and drop the packet; 15 + 10 + 6 + 3 + 1 = 35 triplets settled by 5 checks). Same shape as 5.1.
 
 Every tap in a stage must be a decision with a reason. Pressing "Next" through narration, or tapping every element of every window, is busywork. Tap budget: a challenge tab should pass in about 10 taps or fewer, and a tiny-input stage in about 15.
 
@@ -153,7 +152,7 @@ Plain words, short sentences, concrete numbers, key terms in bold. Feedback name
 | looktoy, shift, shiftchal, workloads | 2.2 search, shifting toy and challenge, which array for which job |
 | revchal, rotchal | 2.3 reverse by swapping; 2.4 rotate with reversals (colours behind Hint) |
 | pairtoy, ptrchallenge, pointer | 5.1 two sum toy and challenge; triplet, container and move-zeros walks |
-| chocpick, chocgrow, chocslide, choc | 3.1 in stages: pick m of 4 by hand and compute the gap, guess how many groups for 7 (retry with help, then a growth table), sorted: pick the smallest packet's group, then drop it and tap each next window's biggest; challenge: sort, tap each window's first packet, give out the best |
+| chocpick, chocslide, choc | 3.1 in stages: all triplets of 4 packets listed, the learner types each gap and taps the smallest; sorted: every triplet using the smallest packet with gaps hidden, tap the fairest, the rest are crossed out, drop it; challenge: sort, tap each window's first packet, give out the best |
 | timeline, merge, tally, swap, range | Old-shape parts (intervals, counting sort, reverse stepper, range puzzle) |
 
 New topics usually need one new board, designed from the objective.

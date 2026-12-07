@@ -16,34 +16,23 @@ with sync_playwright() as p:
         B = lambda i: pg.locator('.board').nth(i)
         co = lambda i: B(i).locator('.coach').inner_text()
         c0 = lambda j: B(0).locator('.cells .cell').nth(j).click()
-        # step 1: pick 3 of 4, repeat, then all groups
-        for j in (0, 1, 2): c0(j)
-        print(' pick first:', co(0)[:160])
-        B(0).locator('.opts button', has_text='17').first.click(); print(' gap wrong (12+5):', co(0)[:120])
-        B(0).get_by_role('button', name='7', exact=True).last.click(); print(' gap right:', co(0)[:160])
-        for j in (0, 1): c0(j)
-        c0(1); print(' untap:', co(0)); c0(1); c0(2); print(' repeat:', co(0)[:80])
-        for g in ((0, 1, 3), (0, 2, 3), (1, 2, 3)):
-            for j in g: c0(j)
-        print(' all:', co(0)[:200], '| goals:', B(0).locator('.tests').inner_text().replace('\n', ' '))
-        # step 2: guess
-        B(1).get_by_role('button', name='210', exact=True).click()
-        print(' guess wrong:', B(1).locator('.msg').last.inner_text()[:220], '| table shown:', B(1).locator('table').is_visible())
-        B(1).get_by_role('button', name='35', exact=True).click()
-        print(' guess right:', B(1).locator('.msg').last.inner_text()[:80], '| table:', B(1).locator('table').inner_text().replace(chr(10), ' ').replace(chr(9), ' '))
-        # step 3: slide
-        c2 = lambda j: B(2).locator('.cells .cell').nth(j).click()
-        for j in (1, 2, 3): c2(j)
-        print(' slide no-2:', co(2)[:100])
-        for j in (0, 1, 3): c2(j)
-        print(' slide skip:', co(2)[:200])
-        for j in (0, 1, 2): c2(j)
-        print(' slide ok:', co(2)[:200])
-        for w in range(1, 5):
-            B(2).locator('button.btn.pri').click(); print('  prompt:', B(2).locator('p').first.inner_text())
-            if w == 1: c2(w + 3); print('  wrong last:', co(2)[:150])
-            c2(w + 2); print('  ', co(2)[:150])
-        B(2).locator('button.btn.pri').click(); print('  end:', co(2))
+        # step 1: type gaps (one wrong), pick wrong then right
+        rows = B(0).locator('.trow')
+        print(' rows:', rows.count(), [rows.nth(i).locator('.tv').inner_text() for i in range(rows.count())])
+        rows.nth(0).locator('input').fill('17'); rows.nth(0).get_by_role('button', name='Check').click(); print(' typed 17:', co(0))
+        for i in range(4):
+            r = B(0).locator('.trow').nth(i); v = [int(x) for x in r.locator('.tv').inner_text().split(', ')]
+            if r.locator('input').count(): r.locator('input').fill(str(max(v) - min(v))); r.get_by_role('button', name='Check').click()
+        print(' all typed:', co(0))
+        B(0).locator('.trow button').first.click(); print(' wrong pick:', co(0))
+        B(0).locator('.trow', has_text='5, 7, 9').locator('button').click(); print(' right pick:', co(0), '|', B(0).locator('.tests').inner_text().replace(chr(10), ' '))
+        # step 2: per packet, tap a wrong triplet then the window, then drop
+        for s_ in range(5):
+            ch = B(1).locator('.chip'); print(f'  packet {s_}: {ch.count()} triplets')
+            if s_ == 0: ch.nth(ch.count() - 1).click(); print('  wrong:', co(1)[:220])
+            ch.first.click(); print('  ', co(1)[:230])
+            B(1).locator('button.btn.pri').click()
+        print('  end:', co(1), '|', B(1).locator('p.small').inner_text())
         print(' learn overflow', over()); pg.screenshot(path=f'/tmp/shots/31_learn_{W}.png', full_page=True)
         # challenge
         bo('Challenge').click(); pg.wait_for_timeout(200)
