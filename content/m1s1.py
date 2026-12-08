@@ -1567,7 +1567,7 @@ RECAP = [
 ]
 assert len(RECAP) == 16
 part("S.r", 9, "Segment recap", "Recall the key ideas of the segment before the checkpoint. Optional: about 4 minutes.",
- board("flash", key="m1s1", title="Flashcards", intro="One card per key idea. Say the answer to yourself, tap to check, then be honest: a “Not yet” card comes back once at the end.",
+ board("flash", key="m1s1", title="Flashcards", intro="One card per key idea. Answer in your head, flip, and be honest: a “Not yet” card comes back once at the end.",
        cards=[{"part": a, "front": f, "back": b} for a, f, b in RECAP]),
  tag="optional", kind="recap")
 

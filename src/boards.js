@@ -336,14 +336,26 @@ B.flash=(el,cfg,ctx)=>{
     const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify({q,back:[...back],miss:[...miss],knew,pos}))}catch(e){}};
     const draw=()=>{main.innerHTML='';keep();
       if(pos>=q.length){const ms=[...miss];
-        main.append(h('p',{html:`<b>Done.</b> You knew ${knew} of ${C.length} the first time.`}));
+        main.append(h('div',{class:'fdone'},h('div',{class:'fscore'},`${knew} / ${C.length}`),h('div',{},'knew it the first time')));
         if(ms.length){main.append(h('p',{class:'small muted'},'You marked these “Not yet”. Go back to their parts:'),h('ul',{class:'flashmiss'},ms.map(i=>h('li',{},h('a',{href:'#/p/'+C[i].part},C[i].part),' ',h('span',{html:C[i].front})))))}
         main.append(h('div',{class:'row',style:'margin-top:10px'},h('button',{class:'btn ghost small',onclick:()=>play(true)},'Go through again')));
         ctx&&ctx.done&&ctx.done();return}
-      const i=q[pos],c=C[i];
-      main.append(h('p',{class:'small muted'},(pos<C.length?`Card ${pos+1} of ${C.length}`:`Again: ${pos-C.length+1} of ${q.length-C.length}`)+` · from ${c.part}`),
-        h('div',{class:'flashcard'+(flip?' open':''),onclick:()=>{if(!flip){flip=true;draw()}}},h('div',{class:'ff',html:c.front}),flip?h('div',{class:'fb',html:c.back}):h('div',{class:'fh small muted'},'Say the answer to yourself, then tap to check.')));
-      if(flip)main.append(h('div',{class:'row'},h('button',{class:'btn pri',onclick:()=>{if(pos<C.length)knew++;pos++;flip=false;draw()}},'Knew it'),h('button',{class:'btn',onclick:()=>{miss.add(i);if(!back.has(i)){back.add(i);q.push(i)}pos++;flip=false;draw()}},'Not yet'),h('a',{class:'small',href:'#/p/'+c.part,style:'align-self:center'},'Open '+c.part)))};
+      const i=q[pos],c=C[i],again=pos>=C.length,left=q.length-pos;
+      const fin=h('div',{class:'fin'},
+        h('div',{class:'face front'},h('div',{class:'ftop'},h('span',{class:'flab'},again?'Again':'Question'),h('span',{class:'fpart'},c.part)),h('div',{class:'ftext',html:c.front}),h('div',{class:'fhint'},'Say it to yourself, then tap to flip ↻')),
+        h('div',{class:'face back'},h('div',{class:'ftop'},h('span',{class:'flab'},'Answer'),h('a',{class:'fpart',href:'#/p/'+c.part,onclick:e=>e.stopPropagation()},'Open '+c.part)),h('div',{class:'ftext',html:c.back})));
+      const card=h('div',{class:'fcard',role:'button',tabindex:'0','aria-label':'Flip the card'},fin);
+      const deck=h('div',{class:'fdeck'+(left>2?' d2':left>1?' d1':'')},card);
+      const acts=h('div',{class:'frow'});
+      const go=(ok)=>{if(ok){if(!again)knew++}else{miss.add(i);if(!back.has(i)){back.add(i);q.push(i)}}
+        card.classList.add(ok?'outR':'outL');setTimeout(()=>{pos++;flip=false;draw()},matchMedia('(prefers-reduced-motion: reduce)').matches?0:260)};
+      const showActs=()=>{acts.innerHTML='';if(!flip){acts.append(h('button',{class:'btn fflip',onclick:doFlip},'Flip'));return}
+        acts.append(h('button',{class:'btn fno',onclick:()=>go(false)},'✗ Not yet'),h('button',{class:'btn fyes',onclick:()=>go(true)},'✓ Knew it'))};
+      const doFlip=()=>{flip=!flip;card.classList.toggle('flipped',flip);showActs()};
+      card.onclick=doFlip;card.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();doFlip()}};
+      const done=Math.min(pos,C.length);
+      main.append(h('div',{class:'fprog'},h('div',{class:'fbar'},h('i',{style:`width:${done/C.length*100}%`})),h('span',{class:'small muted'},again?`Again ${pos-C.length+1} of ${q.length-C.length}`:`${pos+1} / ${C.length}`)),deck,acts);
+      showActs()};
     draw()};
   play(false)};
 

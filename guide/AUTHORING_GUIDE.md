@@ -212,7 +212,7 @@ Plain words, short sentences, concrete numbers, key terms in bold. Feedback name
 | cmpbuild (results mode) | cfg.results keyed by the chosen option ids gives the output for non-sort code (4.1 events, 4.2 merge) |
 | tripick | 5.2 stage 1: tap any three numbers, see their sum, count triplets tried |
 | tripwalk | 5.2 fix one, then two sum: the fixed number, L and R on the numbers after it, the needed pair sum. Learn mode blocks a wrong move and explains it, finds one triplet and counts triplets settled. Challenge mode (cfg.scen tabs): record every different triplet; tests: all found, no repeats, every move has a reason (including Skip for a repeated fixed number) |
-| flash | Segment recap flashcards (`kind="recap"` part): flip, Knew it / Not yet, the end screen links the Not yet cards' parts |
+| flash | Segment recap flashcards (`kind="recap"` part): a card deck with a 3D flip (question face, teal answer face), Knew it / Not yet slides the card away, progress bar, the end screen shows the score and links the Not yet cards' parts |
 | timeline, merge, tally, swap, range | Old-shape parts (counting sort, reverse stepper, range puzzle) |
 
 New topics usually need one new board, designed from the objective.
