@@ -234,7 +234,7 @@ New topics usually need one new board, designed from the objective.
 - The app is M1 S1 only. M1 S4 onward is not built.
 - Live site: https://sairam-m.github.io/dsa-course/ (GitHub Pages from `docs/`).
 
-## Random practice (agreed 8 Dec, not built)
+## Random practice and the module page (agreed 8 Dec)
 
 Target practice lives in the try parts; random practice is the other half of Sairam's practice plan. The design doc is [Random practice: cut-offs and M1 draft sets](https://claude.ai/artifact/DfsqNXNYjgBuUopB4Ymj8x); the problem table and scripts are in the project files under `random-practice/`.
 
@@ -243,7 +243,10 @@ Target practice lives in the try parts; random practice is the other half of Sai
 - **Wild card, generic rules with per-module overrides:** at most 4 segments ahead; input uses only data structures the learner has met; solvable slowly with what they know.
 - **Topic labels hidden.** A try counts once the learner has written an approach.
 - **Tagging check per module:** each problem's "ready after" segment comes from its LeetCode tags; check it against that module's Notion content (Sairam uploads it) when generating the module's sets.
-- **Where:** on a module page that lists the module's segments (new UI, later). Links: LeetCode to attempt; NeetCode video (or the LeetCode Editorial) only after "I tried it".
+- **Where:** the module page (`#/`, the landing page) lists the module's segments, each with its pair, and the module's 4 at the end. A segment's pair opens when the segment is built; the module's 4 open when all its segments are. The segment page (`#/s/1`) is the old home and ends with a row pointing to the pair. Part pages go back to the segment. Data and checks: `content/practice.py` (no repeats, none of the try-part problems, the module's cut-offs); the page never gets the wild-card flag or the acceptance rate.
+- **Each problem:** "Problem n · difficulty · 25 min", the LeetCode link, an approach box, "I tried it" (enabled once the approach has 20 characters; that is the done rule) and Revisit. After the tick: the NeetCode video when one exists, else LeetCode's Solutions tab.
+- **Segment titles for M1 S2 to S4** come from the Notion DB pages per segment; they are drafts for Sairam to rename.
+- **Notion exports (checked 8 Dec):** one per module (M1 `ad2059fb`, M2 `6da060cd`, M3 `f8a2b960`, M4 `ead142b2`, M5 `cc5bb79c`, M6 `f0cafb4c`). Each holds every DSA DB page of its module (Notion cuts long page names to 50 characters). Each zip also carries the whole DSA DB table (205 rows). Module 6 has 12 pages with no segment (Tarjan, max flow, Bellman-Ford and similar). Five small link-only subpages that wrap a GfG link (Find the Missing Number, BST from level order and three others) are not exported.
 
 ## Open items
 

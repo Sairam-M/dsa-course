@@ -26,6 +26,6 @@ with sync_playwright() as p:
         pg.screenshot(path=f'/tmp/shots/recap_tools_{W}.png', full_page=True)
         pg.get_by_role('button', name='↶ Undo last card').click(); pg.wait_for_timeout(100); print('  undo start over:', 'knew it the first time' in pg.locator('.board').inner_text())
         pg.get_by_role('button', name='Start over').click(); pg.wait_for_timeout(100)
-        pg.goto(U); pg.wait_for_timeout(300)
+        pg.goto(U + 's/1'); pg.wait_for_timeout(300)
         print('  home row:', pg.locator('a.part', has_text='Segment recap').inner_text().replace('\n', ' '), '| overflow', over())
         print(' errors:', errs)

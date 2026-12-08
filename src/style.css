@@ -284,3 +284,14 @@ button.wcol{cursor:pointer}
 .wcol.on small{color:var(--accent);font-weight:700}
 .wwater{position:absolute;bottom:0;background:color-mix(in srgb,var(--accent) 22%,transparent);border-top:2px solid var(--accent);z-index:0}
 @media (max-width:400px){pre.buildcode{font-size:.74rem}}
+
+.seg h3{margin:2px 0 4px}
+.rpset{margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}
+.rptitle{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline}
+.rp{padding:10px 0;border-top:1px dashed var(--line)}.rptitle+.rp,.rptitle+p+.rp{border-top:0}
+.rphead{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-bottom:6px}
+.rp .rpt{display:block;font-weight:600;margin:2px 0 8px;overflow-wrap:anywhere}
+.seg .tag{display:inline-block;margin-top:4px;font-size:.75rem;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:1px 8px}
+.rp textarea{width:100%;font:inherit;font-size:.92rem;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;resize:vertical}
+.rp .ticks{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-top:6px}
+.rpafter{margin-top:6px}.lock{font-style:italic}

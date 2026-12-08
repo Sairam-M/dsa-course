@@ -32,10 +32,10 @@ function renderQuiz(it,box,onAnswer,opts){
     q.append(pool,line,go,rs)}
   q.append(fb);box.append(q);return q}
 
-function topBar(crumb){return h('div',{class:'top'},h('a',{href:'#/',class:'crumb'},crumb||'← All parts'),h('button',{class:'btn sm',onclick:()=>{const d=document.documentElement;const dark=d.dataset.theme?d.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;d.dataset.theme=dark?'light':'dark'}},'Light / dark'))}
+function topBar(crumb,href){return h('div',{class:'top'},h('a',{href:href||'#/s/1',class:'crumb'},crumb||'← Segment 1'),h('button',{class:'btn sm',onclick:()=>{const d=document.documentElement;const dark=d.dataset.theme?d.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;d.dataset.theme=dark?'light':'dark'}},'Light / dark'))}
 
 function home(){
-  root.innerHTML='';root.append(topBar('DSA course'));
+  root.innerHTML='';root.append(topBar('← '+COURSE.module.title,'#/'));
   const done=P.filter(p=>prog(p)===2).length;
   root.append(h('h1',{},COURSE.title),h('p',{class:'muted'},COURSE.sub),
     langBar(),h('div',{class:'card'},h('p',{class:'small muted'},`${done} of ${P.length} parts finished`),h('div',{class:'bar'},h('i',{style:`width:${done/P.length*100}%`}))));
@@ -47,7 +47,51 @@ function home(){
   root.append(row);
   let cur=null;P.forEach(p=>{if(p.topic!==cur){cur=p.topic;root.append(h('div',{class:'topic'},h('div',{class:'small muted'},cur===9?'Wrap-up':'Topic '+cur),h('div',{class:'t'},cur===9?'Checkpoint':COURSE.topics[cur])))}
     root.append(h('a',{class:'part'+(p.kind==='try'?' sub':''),href:'#/p/'+p.id},h('span',{class:'dot '+['','half','done'][prog(p)]}),h('span',{class:'n'},/^S\./.test(p.id)?'':p.id),h('span',{class:'tt'},p.title),p.tag?h('span',{class:'tag'},p.tag):null))});
+  root.append(h('a',{class:'part',href:'#/'},h('span',{class:'dot '+(COURSE.module.segments[0].rp.every(rpDone)?'done':'')}),h('span',{class:'n'}),h('span',{class:'tt'},'Random practice: 2 problems, on the '+COURSE.module.title+' page')));
   root.append(h('p',{class:'small muted',style:'margin-top:28px'},'Progress is saved in this browser only. ',h('button',{class:'btn sm',onclick:()=>{if(confirm('Clear all progress?')){mem={q:{},lang:mem.lang};save();try{Object.keys(localStorage).filter(k=>k.startsWith('dsa-flash-')).forEach(k=>localStorage.removeItem(k))}catch(e){}home()}}},'Reset progress')))}
+
+/* Module page: the module's segments, each with its random practice pair, and the module's own 4 at the end. */
+const rpDone=p=>!!(mem.rp&&mem.rp[p.u]&&mem.rp[p.u].t);
+function rpItem(p,i){mem.rp=mem.rp||{};const st=mem.rp[p.u]=mem.rp[p.u]||{};
+  const ta=h('textarea',{rows:'3',placeholder:'Your approach: the idea, the steps, the time and space cost. A few lines is enough.'});ta.value=st.a||'';
+  const cb=h('input',{type:'checkbox'}),rv=h('input',{type:'checkbox'});cb.checked=!!st.t;rv.checked=!!st.r;
+  const hint=h('span',{class:'small muted'}),after=h('div',{class:'small rpafter'});
+  const upd=()=>{const ok=ta.value.trim().length>=20;cb.disabled=!ok&&!cb.checked;hint.textContent=cb.checked?'':(ok?'':'Write your approach first.');
+    after.innerHTML='';if(cb.checked)after.append('After your try: ',h('a',{href:p.after.u,target:'_blank',rel:'noopener'},p.after.t+' ↗'))};
+  ta.oninput=()=>{st.a=ta.value;save();upd()};
+  cb.onchange=()=>{st.t=cb.checked?1:0;save();upd();window.__rpCount&&window.__rpCount()};rv.onchange=()=>{st.r=rv.checked?1:0;save()};
+  upd();
+  return h('div',{class:'rp'},h('div',{class:'small muted'},`Problem ${i} · ${p.d} · 25 min`),h('a',{href:p.u,target:'_blank',rel:'noopener',class:'rpt'},p.t+' ↗'),
+    ta,h('div',{class:'ticks'},h('label',{class:'tried'},cb,'I tried it'),h('label',{class:'tried'},rv,'Revisit'),hint),after)}
+function rpBlock(list,title,open,lockText){const w=h('div',{class:'rpset'});
+  const cnt=h('span',{class:'small muted'});const cc=()=>{cnt.textContent=open?`${list.filter(rpDone).length} of ${list.length} tried`:''};cc();
+  w.append(h('div',{class:'rptitle'},h('b',{},title),cnt));
+  if(!open){w.append(h('p',{class:'small muted lock'},lockText));return w}
+  list.forEach((p,k)=>w.append(rpItem(p,k+1)));
+  const prev=window.__rpCount;window.__rpCount=()=>{cc();prev&&prev()};return w}
+function modulePage(){const M=COURSE.module;window.__rpCount=null;
+  root.innerHTML='';root.append(topBar('DSA course','#/'));
+  root.append(h('h1',{},M.title),h('p',{class:'muted'},M.sub));
+  const nxt=P.find(p=>prog(p)!==2&&!(p.tag&&/^(advanced|optional)/.test(p.tag)));const done=P.filter(p=>prog(p)===2).length;
+  const row=h('div',{class:'row'});if(nxt)row.append(h('a',{class:'btn pri',href:'#/p/'+nxt.id,style:'text-decoration:none'},done?'Continue: '+nxt.id+' '+nxt.title:'Start with '+nxt.title));
+  const miss=allItems().filter(i=>mem.q[i.id]==='miss').length;if(miss)row.append(h('a',{class:'btn',href:'#/revise',style:'text-decoration:none'},`Revise ${miss} missed`));
+  root.append(row);
+  root.append(h('div',{class:'card'},h('h3',{},'Random practice'),
+    h('p',{},'An interview does not tell you which topic a problem is from. So after each segment you get 2 problems from well-known interview lists, and 4 more at the end of the module.'),
+    h('p',{},'A problem may need something you have not studied yet. That is part of the practice: start from what you know, and a slow solution is a fair start.'),
+    h('p',{},'Set a 25-minute timer. Write your approach before you look anything up. Finishing the code is not required. Best on a laptop.')));
+  M.segments.forEach(s=>{const c=h('div',{class:'card seg'});
+    c.append(h('div',{class:'small muted'},'Segment '+s.n),h('h3',{},s.title),h('p',{class:'small muted'},s.topics));
+    if(s.built){c.append(h('div',{class:'bar',style:'margin:8px 0'},h('i',{style:`width:${done/P.length*100}%`})),
+      h('div',{class:'row'},h('a',{class:'btn pri',href:'#/s/'+s.n,style:'text-decoration:none'},'Open segment'),h('span',{class:'small muted'},`${done} of ${P.length} parts finished`)))}
+    else c.append(h('span',{class:'tag'},'Coming soon'));
+    c.append(rpBlock(s.rp,'Random practice: 2 problems',s.built,'Opens with Segment '+s.n+'.'));
+    if(s.built)c.lastChild.insertBefore(h('p',{class:'small muted'},'Best after the segment checkpoint.'),c.lastChild.children[1]);
+    root.append(c)});
+  const allBuilt=M.segments.every(s=>s.built);
+  root.append(h('div',{class:'card seg'},h('div',{class:'small muted'},'End of '+M.title),h('h3',{},'Timed round'),
+    rpBlock(M.end,'Random practice: 4 problems, 25 minutes each',allBuilt,'Opens after Segment '+M.segments.length+'.')));
+  root.append(h('p',{class:'small muted',style:'margin-top:28px'},'Progress is saved in this browser only.'));window.scrollTo(0,0)}
 
 const LN={py:'Python',java:'Java',cpp:'C++'};
 const setLang=l=>{mem.lang=l;save();window.dispatchEvent(new Event('langchange'))};
@@ -93,7 +137,7 @@ function renderBlock(b,box,p,ctx){
 
 let nav=()=>{};
 function partView(id){
-  const p=byId[id];if(!p){location.hash='#/';return}
+  const p=byId[id];if(!p){location.hash='#/s/1';return}
   root.innerHTML='';root.append(topBar());
   root.append(h('div',{class:'crumb'},p.topic===9?'Checkpoint':`Topic ${p.topic}: ${COURSE.topics[p.topic]}`),h('h2',{},(/^S\./.test(p.id)?'':p.id+' ')+p.title),h('div',{class:'obj'},h('b',{},'Objective'),p.obj),p.kind==='try'||p.kind==='recap'?'':langBar());
   const box=h('div');
@@ -108,7 +152,7 @@ function partView(id){
   else{root.append(box);p.blocks.forEach(b=>renderBlock(b,box,p,p.kind==='recap'?{done:()=>{mem.recap=mem.recap||{};mem.recap[p.id]=1;save();nav()}}:undefined))}
   const i=P.indexOf(p),ft=h('div',{class:'ft'});
   nav=()=>{ft.innerHTML='';if(i>0)ft.append(h('a',{class:'btn',href:'#/p/'+P[i-1].id,style:'text-decoration:none'},'← '+P[i-1].title));else ft.append(h('span'));
-    ft.append(i<P.length-1?h('a',{class:'btn '+(prog(p)===2?'pri':''),href:'#/p/'+P[i+1].id,style:'text-decoration:none'},P[i+1].title+' →'):h('a',{class:'btn pri',href:'#/',style:'text-decoration:none'},'Back to all parts'))};
+    ft.append(i<P.length-1?h('a',{class:'btn '+(prog(p)===2?'pri':''),href:'#/p/'+P[i+1].id,style:'text-decoration:none'},P[i+1].title+' →'):h('a',{class:'btn pri',href:'#/s/1',style:'text-decoration:none'},'Back to Segment 1'))};
   nav();root.append(ft);window.scrollTo(0,0)}
 
 function revise(){
@@ -116,7 +160,7 @@ function revise(){
   const miss=allItems().filter(i=>mem.q[i.id]==='miss');
   if(!miss.length){root.append(h('div',{class:'card'},'Nothing to revise. Nice.'));return}
   const card=h('div',{class:'card'});root.append(card);miss.forEach(it=>renderQuiz(it,card,null,{revise:true}));
-  root.append(h('div',{class:'ft'},h('span'),h('a',{class:'btn pri',href:'#/',style:'text-decoration:none'},'Done')))}
+  root.append(h('div',{class:'ft'},h('span'),h('a',{class:'btn pri',href:'#/s/1',style:'text-decoration:none'},'Done')))}
 
-function route(){const m=location.hash.match(/^#\/p\/(.+)$/);if(m)partView(decodeURIComponent(m[1]));else if(location.hash==='#/revise')revise();else home()}
+function route(){const m=location.hash.match(/^#\/p\/(.+)$/);if(m)partView(decodeURIComponent(m[1]));else if(location.hash==='#/revise')revise();else if(location.hash==='#/s/1')home();else modulePage()}
 window.addEventListener('hashchange',route);route();

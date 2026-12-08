@@ -2,7 +2,8 @@
 import json, sys, pathlib
 root = pathlib.Path(__file__).parent
 sys.path.insert(0, str(root / "content"))
-import m1s1
+import m1s1, practice
+m1s1.COURSE["module"] = practice.MODULE
 # structural checks on keys
 n = 0
 for p in m1s1.PARTS:
