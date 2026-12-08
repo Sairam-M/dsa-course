@@ -14,6 +14,8 @@ The rules for writing a lesson part so it comes out the way Sairam expects. Buil
 
 **Student-tester review.** A separate agent plays a first-time learner and reports bugs and confusions. It takes real time, so run it once per finished segment, and always before showing Sairam a new kind of board (3.1's first version skipped this and he found the problems himself). Review this policy after two or three runs. (Runs so far: 3.1, 5.2, the recap, 6.1 to 8.1. Each found real bugs: false coaching lines, tests that passed or failed for the wrong reason, rounding in growth tables, code that wraps badly in code-with-blanks boards. Keep it.)
 
+**Quiz review.** Every new or changed part gets an automatic quiz correctness review before it is pushed, the same way as the student tester but per part, not per segment (Sairam, 8 Dec). Run `python3 tests/quiz_review.py <part ids>`. It writes `quiz_blind.txt` (each question with its code in all three languages and the options in A to Z order, no key) and `quiz_keys.txt`. Solve every item blind first, then compare. Run any item with code or a number in Python, Java and C++ (outputs, step counts, swap counts), check that each explanation is true in all three languages, and that every wrong option really is wrong. Fix clear errors; flag judgement calls (two defensible answers, a language where the key is not true) to Sairam. The first full run (all 158 M1 S1 items, 8 Dec) agreed with every key; it fixed one false explanation (3.2: Python and Java sorts are stable, so "marks only" keeps input order rather than "no promised order").
+
 **Working style.** One part at a time; wait for Sairam's reaction. Flag decisions that are his; fix clear bugs yourself. Sairam does not edit these files himself except on the GitHub site, so keep them current.
 
 ## Aim
@@ -150,7 +152,7 @@ A prediction gate is optional. Use it only when the learner probably holds a bel
 
 - Keep questions that deepen understanding or are important. No target count.
 - Reuse Sairam's existing quiz items where valid (tag [E] correct, [F] needs a fix, [N] new in planning).
-- Every answer key is computed by running code at build time; the build fails on a wrong key.
+- Most answer keys are computed by running Python at build time, and the build fails on a wrong one. The Java and C++ versions of quiz snippets are only compiled at build time, not run, so the quiz review (above) runs them.
 - Options are shuffled by the app; answers are stored by option text.
 - Types: `mcq`, `multi`, `order`. Snippets are given in Python and translated in `content/lang3.py` (compiled at build time), or passed as a ready three-language dict.
 
@@ -188,8 +190,9 @@ Plain words, short sentences, concrete numbers, key terms in bold. Feedback name
 2. Add Python assertions for every number a board or question relies on.
 3. Run `python3 build.py`. It fails on a wrong key or a broken snippet.
 4. Play it with Playwright at 360px and 390px, in at least two languages: solve each challenge right and wrong, read the coaching, check overflow and console errors, read the screenshots.
-5. Commit and push to `main` (publishes to GitHub Pages).
-6. Wait for Sairam's reaction before the next part.
+5. Run the quiz review on the part (`tests/quiz_review.py`, above).
+6. Commit and push to `main` (publishes to GitHub Pages).
+7. Wait for Sairam's reaction before the next part.
 
 ## Boards available (src/boards.js)
 
