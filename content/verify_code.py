@@ -491,32 +491,36 @@ CODE["place_home"] = {
 "py": """def sort_1_to_n(a):
     i = 0
     while i < len(a):
-        home = a[i] - 1          # value v lives at index v - 1
-        if a[i] != a[home]:
-            a[i], a[home] = a[home], a[i]   # send it home
+        if a[i] == i + 1:        # a[i] is home: move on
+            i += 1
         else:
-            i += 1               # a[i] is home: move on""",
+            home = a[i] - 1      # value v lives at index v - 1
+            a[i], a[home] = a[home], a[i]
+            # stay at i: the value that came back needs a home""",
 "java": """static void sort1toN(int[] a) {
     int i = 0;
     while (i < a.length) {
-        int home = a[i] - 1;     // value v lives at index v - 1
-        if (a[i] != a[home]) {
-            int t = a[i];        // send it home
+        if (a[i] == i + 1) {     // a[i] is home: move on
+            i++;
+        } else {
+            int home = a[i] - 1; // value v lives at index v - 1
+            int t = a[i];
             a[i] = a[home];
             a[home] = t;
-        } else {
-            i++;                 // a[i] is home: move on
+            // stay at i: the value that came back needs a home
         }
     }
 }""",
 "cpp": """void sort1toN(vector<int>& a) {
     int i = 0;
     while (i < (int)a.size()) {
-        int home = a[i] - 1;     // value v lives at index v - 1
-        if (a[i] != a[home])
-            swap(a[i], a[home]); // send it home
-        else
-            i++;                 // a[i] is home: move on
+        if (a[i] == i + 1) {     // a[i] is home: move on
+            i++;
+        } else {
+            int home = a[i] - 1; // value v lives at index v - 1
+            swap(a[i], a[home]);
+            // stay at i: the value that came back needs a home
+        }
     }
 }"""}
 CODE["move_zeros"] = {

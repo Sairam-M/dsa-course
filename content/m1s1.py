@@ -856,6 +856,7 @@ part("2.q", 2, "Array quiz", "Mixed check across Topic 2.", quiz(
 CHOC = [7, 3, 2, 4, 9, 12, 56]
 def _c(x):  # compact: 10⁶, 1.7×10⁶
     e = int(math.floor(math.log10(x))); mt = round(x / 10**e, 1)
+    if mt >= 10: mt, e = 1, e + 1
     return (f"{mt:g}×" if mt != 1 else "") + "10" + "".join("⁰¹²³⁴⁵⁶⁷⁸⁹"[int(d)] for d in str(e))
 def _windows(a, m): return [(i, a[i + m - 1] - a[i]) for i in range(len(a) - m + 1)]
 def _choc_brute(a, m): return min(max(g) - min(g) for g in itertools.combinations(a, m))
@@ -1566,18 +1567,18 @@ part("6.1", 6, "Special sort", "Use extra information about the data to avoid a 
   step("learn", "Learn",
    card("The problem", "Needs: the card on facts about your data in <a href=\"#/p/2.2\">2.2</a>, and sorting from <a href=\"#/p/3.1\">3.1</a>.", "A general sort works for any values, so it cannot use anything about them. It costs <b>O(n log n)</b>. Sometimes the problem tells you more: the values are only 0, 1 and 2, or they are exactly the numbers 1 to n. Then you can sort in <b>O(n)</b>."),
    board("countfill", arr=CF_A, title="Step 1: only 0, 1 and 2", intro="Ten numbers, and each is 0, 1 or 2. Instead of sorting, count each value, then write them back in order.", doneMsg="One pass to count and one to write back: about 20 steps for 10 numbers, so <b>O(n)</b>. This is <b>count and replace</b>."),
-   card("When you may count and replace", "Only when the numbers are <b>just numbers</b>. If each 0, 1 or 2 is the colour of an order that also has a customer and an amount, writing back plain 0s loses the orders. The next topic shows a way to group them that moves the real items.", "It also needs <b>few possible values</b>: a count for each one. Marks from 0 to 100 are fine; prices up to 10⁹ are not."),
+   card("When you may count and replace", "Only when the numbers are <b>just numbers</b>. If each 0, 1 or 2 is the status of an order that also has a customer and an amount, writing back plain 0s loses the orders. Then you have to move the real items.", "It also needs <b>few possible values</b>: a count for each one. Marks from 0 to 100 are fine; prices up to 10⁹ are not."),
    card("Values 1 to n", f"Now the array holds the numbers 1 to n, each once: <code>{HM_A}</code>. Sorted, 1 sits at index 0, 2 at index 1, and so on. So the value tells you where it belongs: <b>value v lives at index v − 1</b>. Call that its <b>home</b>."),
    board("homes", arr=HM_A, base=1, title="Step 2: send each value home", intro="i starts at index 0. If the value at i is not home, tap its home cell to swap it there. If it is home, move i on."),
    card("Why this is O(n)", "Every swap puts one value at its home, and a value at home never moves again. So there are at most <b>n − 1</b> swaps, and i walks the array once: <b>O(n)</b> time and <b>O(1)</b> extra space.", "Sairam calls this the <b>index approach</b>: the values double as indexes."),
-   {"k": "table", "plain": True, "head": ["n", "General sort, about n log n", "Two passes, 2n"], "note": "Steps, roughly. At 10⁸ steps a second, 2×10⁹ steps is 20 seconds.", "rows": SP_ROWS},
+   {"k": "table", "plain": True, "head": ["n", "General sort, about n log n", "Two passes, 2n"], "note": "Steps, roughly. At 10⁸ steps a second and n = 10⁸, the sort takes about 27 seconds and the two passes about 2.", "rows": SP_ROWS},
    board("cmpbuild", runLabel="Run it", testLabel="The code sorts the array", **BUILD_HOME),
    board("classify", title="Step 4: which trick fits?", intro="For each job, pick the fastest way that is allowed.", opts=["Count and replace", "Send each value home", "General sort"], items=[
      {"t": "One million exam marks, each a whole number from 0 to 100. Sort them.", "a": "Count and replace", "why": "Only 101 possible values, so count each mark and write them back: O(n).",
       "no": {"Send each value home": "Many students share a mark, so a mark has no single home index.", "General sort": "That works, but it costs O(n log n). Only 101 possible values: you can do better."}},
      {"t": "The numbers 1 to 50,000 in some order, each once. Sort them in place.", "a": "Send each value home", "why": "Each value has exactly one home, index v − 1. At most n − 1 swaps, no extra array.",
       "no": {"Count and replace": "It would work, but it needs an extra array of 50,000 counts, and the job says in place. Each value appears once, so it can go straight home.", "General sort": "That works, but it costs O(n log n). The values tell you their own positions."}},
-     {"t": "Orders, each with a status of 0, 1 or 2 plus a customer and an amount. Put them in status order.", "a": "General sort", "why": "Counting would write back plain statuses and lose the customers and amounts. Sort the orders by status (a key or comparator, as in 3.2). The next topic shows a one-pass way that moves the real orders.",
+     {"t": "Orders, each with a status of 0, 1 or 2 plus a customer and an amount. Put them in status order.", "a": "General sort", "why": "Counting would write back plain statuses and lose the customers and amounts. Sort the orders by status, with a key or comparator as in 3.2.",
       "no": {"Count and replace": "Writing back plain 0s, 1s and 2s loses the customer and amount on each order.", "Send each value home": "Many orders share a status, so a status has no single home index."}},
      {"t": "Prices of a million products, anything from 1 to 10⁹ rupees.", "a": "General sort", "why": "Too many possible values to count, and prices repeat and leave gaps, so no value has a home.",
       "no": {"Count and replace": "A count for every possible price is 10⁹ slots, far more than the million prices.", "Send each value home": "Prices repeat and leave gaps, so a price is not an index."}},
@@ -1598,7 +1599,7 @@ part("6.1", 6, "Special sort", "Use extra information about the data to avoid a 
    card("Send each value home", "For the numbers 1 to n. Stay at i after a swap: the value that came back needs its home too."),
    {"k": "code", "langs": CODE["place_home"], "cap": None},
    {"k": "prompt", "h": "Trace the code with an AI tutor", "blurb": "Copy this prompt into your favourite AI chat. It does the first few steps of a trace table for you, then asks you to fill in each next row and checks it by running the code. It uses the language you picked above.", "by": P_WALK("sorting the numbers 1 to n by sending each value to index value - 1", CODE["place_home"], "the index i, the value a[i], its home index, the array after each swap, and whether i moved")},
-   card("The line that matters", "<b>home = a[i] − 1</b>, and the <code>else</code> that moves i only when a[i] is already home. Moving i after every swap leaves the value that came back out of place.", "On LeetCode the same idea solves problems such as <b>first missing positive</b>: place each value home, then the first index whose value is wrong tells you the answer. You will meet that family later in the course."),
+   card("The line that matters", "<b>home = a[i] − 1</b>, and moving i only when a[i] is already home. Moving i after every swap can leave the value that came back out of place.", "On LeetCode the same idea solves problems such as <b>first missing positive</b>: place each value home, then the first index whose value is wrong tells you the answer. You will meet that family later in the course."),
    nxt("Check yourself", "quiz")),
   step("quiz", "Quiz",
    quiz(
@@ -1607,7 +1608,7 @@ part("6.1", 6, "Special sort", "Use extra information about the data to avoid a 
     mcq("An array holds 1 to n. Where does the value 4 belong?", "Index 3", ["Index 4", "Index 0", "Wherever it is now"], "Value v belongs at index v − 1."),
     mcq("An array holds the numbers 0 to n − 1. Where does the value 4 belong?", "Index 4", ["Index 3", "Index 5"], "Now the smallest value is 0, at index 0, so value v belongs at index v."),
     mcq(f"Sending values home in {HM_A}: how many swaps in all?", str(_home_swaps(HM_A, 1)), ["7", "3", "6"], "Every swap sends one value home for good, and values already home never move. Here 5 swaps sort all 7."),
-    mcq("Why is the walk O(n) even though there is a loop of swaps inside the loop over i?", "Each swap settles one value for good, so there are at most n − 1 swaps in total", ["The inner loop runs at most twice", "i jumps ahead after each swap", "It is not O(n); it is O(n²)"], "Count the total work, not the loops: n − 1 swaps plus n moves of i."),
+    mcq("The walk can stay at the same i for several swaps. Why is it still O(n)?", "Each swap settles one value for good, so there are at most n − 1 swaps in total", ["The inner loop runs at most twice", "i jumps ahead after each swap", "It is not O(n); it is O(n²)"], "Count the total work: at most n − 1 swaps plus n moves of i."),
    ),
    {"k": "prompt", "h": "Want more questions?", "blurb": "Copy this prompt into your favourite AI chat to get a fresh set of questions on this topic.", "text": P_QUIZ("special sort: count and replace for a few known values, and the index approach for the numbers 1 to n", "Use extra information about the data to avoid a general sort.", "Include one question on when count and replace is not allowed and one on the values 0 to n - 1.")},
    {"k": "link", "label": "Now try it yourself", "href": "#/p/6.1.1"}
@@ -1616,7 +1617,7 @@ _TRY = lambda extra: {"k": "card", "h": "Now try it yourself", "p": ["Reading an
 part("6.1.1", 6, "Try it: Special sort", "Solve at least one problem on your own, from a blank page.",
    _TRY("Walk through the two solutions first, then set a timer for 20 to 30 minutes and write Sort Colors yourself. If you get stuck, read a solution, then close it and write it again from memory the next day. Tick each one you try, and tick Revisit for any you want to come back to."),
    prac(("Sort an array of 0s, 1s and 2s", g("sort-an-array-of-0s-1s-and-2s"), "See the solution first: read and walk through it"),
-        ("75. Sort Colors", "https://leetcode.com/problems/sort-colors/", "LeetCode · Medium · Target practice: count and replace. Its follow-up asks for one pass, which Topic 7 teaches"),
+        ("75. Sort Colors", "https://leetcode.com/problems/sort-colors/", "LeetCode · Medium · Target practice: count and replace"),
         ("Sort an array that holds the values 1 to n", g("sort-array-contain-1-n-values"), "See the solution first: read and walk through it")),
    kind="try")
 
@@ -1686,7 +1687,7 @@ part("7.1", 7, "Rearrange", "Use extra information to rearrange in place, and co
    soft("Say it in an interview", "“I keep a write pointer w for where the next kept element goes, and a read pointer r that scans once. When a[r] belongs in the first group I swap it to w and move w. That is one pass, O(n) time, and O(1) extra space. For three groups I use lo, mid and hi, and after swapping with hi I don’t move mid, because that value is unread.”"),
    nxt("Try the challenge", "challenge")),
   step("challenge", "Challenge",
-   board("rw", mode="chal", title="Come up with the logic", intro="New rules, same pointers. Each tab has three tests.", scen=[
+   board("rw", mode="chal", title="Come up with the logic", intro="New rules, same pointers. Each tab has two tests.", scen=[
      {"name": "Evens first", "arr": RW_C1, "kind": "two", "rule": "even"},
      {"name": "0s, 1s and 2s", "arr": RW_C2, "kind": "three"}]),
    {"k": "prompt", "h": "Want other arrays?", "blurb": "Copy this prompt into your favourite AI chat to get a visualizer for your own numbers.", "text": P_VIZ("rearranging in place with a read pointer r and a write pointer w (keep: swap a[r] to w and move w), and the three-pointer lo/mid/hi version for 0s, 1s and 2s", ["The learner types an array and picks a rule (not zero, even, negative, or 0s/1s/2s).", "Show r and w (or lo, mid and hi) on the array, with the finished part shaded, and one sentence per step saying why the number was kept, skipped or swapped.", "Point out when a 2 comes back from hi unread, so mid stays.", "A Step button and a Play button."], "the array and the rule")},
@@ -1697,7 +1698,7 @@ part("7.1", 7, "Rearrange", "Use extra information to rearrange in place, and co
    card("0s, 1s and 2s in one pass", "lo, mid and hi. The loop runs while mid ≤ hi, because hi marks the last number not yet read."),
    {"k": "code", "langs": CODE["three_way"], "cap": None},
    {"k": "prompt", "h": "Trace the code with an AI tutor", "blurb": "Copy this prompt into your favourite AI chat. It does the first few steps of a trace table for you, then asks you to fill in each next row and checks it by running the code. It uses the language you picked above.", "by": P_WALK("moving zeros to the end with a read pointer and a write pointer", CODE["move_zeros"], "the read pointer r, the write pointer w, the value a[r], whether it was kept, and the array after each step")},
-   card("The lines that matter", "<b>if a[r] != 0</b> is the rule, and it is the only line that changes between move zeros, evens first and negatives first.", "In the three-pointer version, the 2 branch moves <b>hi only</b>. Moving mid there too is the classic bug: the number that came back from hi is skipped."),
+   card("The lines that matter", "<b>The keep test</b> (<code>a[r] != 0</code>, the same in all three languages) is the rule, and it is the only line that changes between move zeros, evens first and negatives first.", "In the three-pointer version, the 2 branch moves <b>hi only</b>. Moving mid there too is the classic bug: the number that came back from hi is skipped."),
    nxt("Check yourself", "quiz")),
   step("quiz", "Quiz",
    quiz(
@@ -1718,9 +1719,9 @@ part("7.1.1", 7, "Try it: Rearrange", "Solve at least one problem on your own, f
         ("Segregate even and odd numbers", g("segregate-even-odd-numbers-set-3"), "Try first: sketch the pointers"),
         ("905. Sort Array By Parity", "https://leetcode.com/problems/sort-array-by-parity/", "LeetCode · Easy · Try first"),
         ("75. Sort Colors, in one pass", "https://leetcode.com/problems/sort-colors/", "LeetCode · Medium · Try first: lo, mid and hi"),
-        ("Even positions greater than odd positions", g("rearrange-array-such-that-even-positioned-are-greater-than-odd"), "Try first: sketch the pointers"),
-        ("280. Wiggle Sort (Premium)", "https://leetcode.com/problems/wiggle-sort/", "LeetCode · Medium · Premium · Try first"),
-        ("Rearrange in maximum and minimum form", g("rearrange-array-maximum-minimum-form"), "Try first: sketch the pointers"),
+        ("Even positions greater than odd positions", g("rearrange-array-such-that-even-positioned-are-greater-than-odd"), "Try first: a different rearrange, so work out your own visual logic"),
+        ("280. Wiggle Sort (Premium)", "https://leetcode.com/problems/wiggle-sort/", "LeetCode · Medium · Premium · Try first: your own logic"),
+        ("Rearrange in maximum and minimum form", g("rearrange-array-maximum-minimum-form"), "Try first: a different rearrange, so work out your own visual logic"),
         ("Rearrange positive and negative numbers", g("rearrange-positive-and-negative-numbers-publish"), "Try first: sketch the pointers"),
         ("2149. Rearrange Array Elements by Sign", "https://leetcode.com/problems/rearrange-array-elements-by-sign/", "LeetCode · Medium · Close match: here the signs alternate and keep their order")),
    kind="try")
@@ -1743,7 +1744,7 @@ assert _best(WC1) == 49 == _wwalk(WC1)[0] and _best(WC2) == 35 == _wwalk(WC2)[0]
 W_ROWS = [[f"{n:,}" if n < 10**4 else _cc(n), f"{n * (n - 1) // 2:,}" if n < 10**4 else _cc(n * (n - 1) // 2), _tsec(n * (n - 1) / 2 / 10**8), f"{n - 1:,}" if n < 10**4 else _cc(n - 1)] for n in (6, 1000, 10**5)]
 assert W_ROWS[2][1] == "5×10⁹", W_ROWS
 # bridge 8.1
-WB_TPL = "l, r = 0, len(h) - 1\nbest = 0\nwhile l < r:\n    best = max(best, {0} * min(h[l], h[r]))\n    if {1}:\n        l += 1\n    else:\n        r -= 1"
+WB_TPL = "l, r = 0, len(h) - 1\nbest = 0\nwhile l < r:\n    low = min(h[l], h[r])\n    area = {0} * low\n    best = max(best, area)\n    if {1}:\n        l += 1\n    else:\n        r -= 1"
 WB_O = [[("rl", "(r - l)"), ("rl1", "(r - l + 1)"), ("n", "len(h)")], [("lt", "h[l] < h[r]"), ("gt", "h[l] > h[r]"), ("al", "l < r")]]
 WB_IN = [6, 9, 1, 4, 3, 7, 2]
 def _wbrun(x, y):
@@ -1754,9 +1755,9 @@ assert WB_RES["rl|lt"] == ["30"] and all(v != ["30"] for k_, v in WB_RES.items()
 BUILD_W = dict(title="Step 3: your rule in code", items=[], target=["30"], results=WB_RES, outLabel="The best area it returns:",
  itemsText=f"h = {WB_IN}.",
  intro="Two decisions from the board: how wide a container is, and which wall to drop. Those are the two blanks.",
- tpl={"py": WB_TPL + "\nreturn best",
-      "java": "int l = 0, r = h.length - 1;\nint best = 0;\nwhile (l < r) {\n    best = Math.max(best, {0} * Math.min(h[l], h[r]));\n    if ({1})\n        l++;\n    else\n        r--;\n}\nreturn best;",
-      "cpp": "int l = 0, r = (int)h.size() - 1;\nint best = 0;\nwhile (l < r) {\n    best = max(best, {0} * min(h[l], h[r]));\n    if ({1})\n        l++;\n    else\n        r--;\n}\nreturn best;"},
+ tpl={"py": WB_TPL,
+      "java": "int l = 0, r = h.length - 1;\nint best = 0;\nwhile (l < r) {\n    int low = Math.min(h[l], h[r]);\n    int area = {0} * low;\n    best = Math.max(best, area);\n    if ({1})\n        l++;\n    else\n        r--;\n}\nreturn best;",
+      "cpp": "int l = 0, r = (int)h.size() - 1;\nint best = 0;\nwhile (l < r) {\n    int low = min(h[l], h[r]);\n    int area = {0} * low;\n    best = max(best, area);\n    if ({1})\n        l++;\n    else\n        r--;\n}\nreturn best;"},
  slots=[{"label": "the width", "right": "rl", "opts": [
    {"id": "rl", "py": "(r - l)", "java": "(r - l)", "cpp": "(r - l)", "msg": "the distance between the two walls."},
    {"id": "rl1", "py": "(r - l + 1)", "java": "(r - l + 1)", "cpp": "(r - l + 1)", "msg": "that counts the walls, not the gaps. Walls at index 1 and 6 hold water 5 wide: r − l."},
@@ -1791,7 +1792,7 @@ part("8.1", 8, "Container with most water", "Capstone: try it first, then see wh
    card("The code", "One pass from both ends. LeetCode 11 asks for exactly this."),
    {"k": "code", "langs": CODE["container"], "cap": None},
    {"k": "prompt", "h": "Trace the code with an AI tutor", "blurb": "Copy this prompt into your favourite AI chat. It does the first few steps of a trace table for you, then asks you to fill in each next row and checks it by running the code. It uses the language you picked above.", "by": P_WALK("container with most water with two pointers", CODE["container"], "the left and right pointers, the two heights, the area, the best so far, and which pointer moved")},
-   card("The line that matters", "<b>if h[l] &lt; h[r]: l += 1</b>. It drops the wall that limits the water. Flip the comparison and the code drops the wall that could still help: on the challenge’s second tab it returns 24 instead of 35."),
+   card("The line that matters", "<b>The comparison</b> <code>h[l] &lt; h[r]</code> (the same in all three languages) decides which pointer moves. It drops the wall that limits the water. Flip the comparison and the code drops the wall that could still help: on the challenge’s second tab it returns 24 instead of 35."),
    nxt("Check yourself", "quiz")),
   step("quiz", "Quiz",
    quiz(

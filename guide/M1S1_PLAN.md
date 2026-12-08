@@ -22,11 +22,11 @@ Module 1 Segment 1, from Sairam's guide doc (`guide_doc_module_1_seg_1.pdf`, whi
 | 4.2 Sorting and traversal | Pick the sort key and the traversal for an interval problem (Obj 2) | Rebuilt + 4.2.1 |
 | 5.1 Two sum on a sorted array | Say why sorting helps, which pointer moves for a given sum, and code it (Obj 1 to 3) | Rebuilt + 5.1.1 |
 | 5.2 Triplets as two sum | Reduce a bigger problem to two sum (Obj 4) | Rebuilt + 5.2.1 |
-| 6.1 Special sort | Use extra information about the data to avoid a general sort (Obj 1). Builds on the "facts about your data" card in 2.2 | Old shape |
-| 7.1 Rearrange | Use extra information to rearrange in place, and come up with the visual logic yourself (Obj 1). Builds on the pointer board from Topic 5 | Old shape |
-| 8.1 Container with most water | Capstone: try first; if stuck, read the solution and walk through it; mark for revisit (the guide's wording). Builds on the decision rule from Topic 5 | Old shape |
+| 6.1 Special sort | Use extra information about the data to avoid a general sort (Obj 1): count and replace, and the index approach for 1 to n. Builds on the "facts about your data" card in 2.2 | Rebuilt + 6.1.1 |
+| 7.1 Rearrange | Use extra information to rearrange in place, and come up with the visual logic yourself (Obj 1): read and write pointers, and lo/mid/hi for 0s, 1s and 2s. Builds on two pointers from Topic 5 | Rebuilt + 7.1.1 |
+| 8.1 Container with most water | Capstone: try first; if stuck, read the solution and walk through it; mark for revisit (the guide's wording). Builds on the decision rule from Topic 5 | Rebuilt + 8.1.1 |
 
-Topic quizzes (1.q, 2.q) and the segment checkpoint (S.q) stay plain quizzes; missed items go to the revision queue. The optional segment recap (S.r, 16 flashcards, agreed with Sairam on 8 Dec) sits just before the checkpoint.
+Topic quizzes (1.q, 2.q) and the segment checkpoint (S.q) stay plain quizzes; missed items go to the revision queue. The optional segment recap (S.r, 20 flashcards, agreed with Sairam on 8 Dec) sits just before the checkpoint.
 
 ## LeetCode mapping
 
@@ -66,7 +66,7 @@ How to pick the LeetCode problem for a try part:
 | 7.1 | segregate-even-odd-numbers-set-3 | 905 Sort Array By Parity | Unverified | 905, same task |
 | 7.1 | rearrange-array-such-that-even-positioned-are-greater-than-odd | 280 Wiggle Sort (Premium) | Unverified | 280, same task |
 | 7.1 | rearrange-array-maximum-minimum-form | 280 Wiggle Sort (Premium) | Unverified | Weak. No LeetCode |
-| 7.1 | rearrange-positive-and-negative-numbers-publish | 922 Sort Array By Parity II | Unverified | Close match. 2149 Rearrange Array Elements by Sign is nearer |
+| 7.1 | rearrange-positive-and-negative-numbers-publish | 922 Sort Array By Parity II | Unverified | Close match. Course uses 2149 Rearrange Array Elements by Sign, labelled close match |
 | 8.1 | (LeetCode link on the sheet) | 11 Container With Most Water | Not Applicable | 11 |
 
 The judgements in the Use column for Unverified rows are mine and need Sairam's check. 1984 and 2149 are not on either sheet.

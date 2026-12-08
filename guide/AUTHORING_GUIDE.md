@@ -12,7 +12,7 @@ The rules for writing a lesson part so it comes out the way Sairam expects. Buil
 
    Sairam's teaching decks (project files) show how he breaks a topic down; ask for the deck that matches a topic before writing it: `DSA Round Prep - Big picture` (his overall approach, the phases, try-first vs see-first), `Array`, `Hashmap _ Hashset - Intro`, `Hashmap _ HashSet - Problem patterns`, `Heap`, `Bit manipulation`, and `DP_-_Overview.pdf` (fixed solution structure for DP).
 
-**Student-tester review.** A separate agent plays a first-time learner and reports bugs and confusions. It takes real time, so run it once per finished segment, and always before showing Sairam a new kind of board (3.1's first version skipped this and he found the problems himself). Review this policy after two or three runs.
+**Student-tester review.** A separate agent plays a first-time learner and reports bugs and confusions. It takes real time, so run it once per finished segment, and always before showing Sairam a new kind of board (3.1's first version skipped this and he found the problems himself). Review this policy after two or three runs. (Runs so far: 3.1, 5.2, the recap, 6.1 to 8.1. Each found real bugs: false coaching lines, tests that passed or failed for the wrong reason, rounding in growth tables, code that wraps badly in code-with-blanks boards. Keep it.)
 
 **Working style.** One part at a time; wait for Sairam's reaction. Flag decisions that are his; fix clear bugs yourself. Sairam does not edit these files himself except on the GitHub site, so keep them current.
 
@@ -59,7 +59,7 @@ A part has up to four tabs with a progress bar and a tick on each finished tab. 
 
 **Try it parts.** Every part with practice problems is followed by its own try part, numbered `.1` (2.3 then 2.3.1 "Try it: Reverse"). It is indented under its parent on the home list with a dashed outline. It holds a card on why trying matters (a real 20-minute attempt before looking anything up; if stuck, read a solution, then rewrite it from memory the next day; best on a laptop), then the GFG and LeetCode links with their tiers (read, walkthrough, try, target practice, LeetCode), each with a saved "I tried it" tick. Mark each problem **Try first** or **See the solution first**, following the segment's guide doc (topics such as slow-fast pointers, binary search, monotonic stack and union-find are usually see-first). Keep LeetCode help light: a 20 to 30 minute timer cue, a "revisit" tick next to "I tried it", and one habit line (read the constraints, use the hints, brainstorm in a comment block before coding, read the top discussions after). It counts as finished once one problem is ticked, so progress and Continue push learners into it. The parent's Quiz ends with a "Now try it yourself" link to it. Problems never sit inside Code or Reference tabs. Parts with no problems have no try part (Topic 1).
 
-**Segment recap.** One optional part, `S.r`, just before the segment checkpoint: flashcards, one per key idea (12 to 20 cards, about 4 minutes). Front: a problem signal or a question; back: the idea in one line, with the part it comes from. Cards come from the signals cards (spot the pattern), the key facts of concept topics, and the gotchas. Tap to flip, then Knew it or Not yet; a Not yet card comes back once at the end of the same deck (not in the next segment's recap). The end screen lists the Not yet cards with links. The deck saves its place in the browser, so leaving to open a part and coming back keeps it. Flip, then mark; no swipe (Sairam, 8 Dec). Under the card: **Undo last card** (steps back one mark, also undoes Start over) and **Start over**. Cards must be usable on their own: say when (the condition), which way (L moves right), and name the language before each snippet (Python <code>x in lst</code>, Java <code>lst.contains(x)</code>, C++ <code>std::find</code>; Sairam, 8 Dec). Continue on the home page skips it (tag `optional`). Agreed with Sairam on 8 Dec; M1 S1 has 16 cards for Topics 1 to 5, and Topics 6 to 8 add theirs when rebuilt.
+**Segment recap.** One optional part, `S.r`, just before the segment checkpoint: flashcards, one per key idea (12 to 20 cards, about 4 minutes). Front: a problem signal or a question; back: the idea in one line, with the part it comes from. Cards come from the signals cards (spot the pattern), the key facts of concept topics, and the gotchas. Tap to flip, then Knew it or Not yet; a Not yet card comes back once at the end of the same deck (not in the next segment's recap). The end screen lists the Not yet cards with links. The deck saves its place in the browser, so leaving to open a part and coming back keeps it. Flip, then mark; no swipe (Sairam, 8 Dec). Under the card: **Undo last card** (steps back one mark, also undoes Start over) and **Start over**. Cards must be usable on their own: say when (the condition), which way (L moves right), and name the language before each snippet (Python <code>x in lst</code>, Java <code>lst.contains(x)</code>, C++ <code>std::find</code>; Sairam, 8 Dec). Continue on the home page skips it (tag `optional`). Agreed with Sairam on 8 Dec; M1 S1 has 20 cards: 16 for Topics 1 to 5 and 4 for Topics 6 to 8.
 
 **Advanced parts.** Material that needs later tools gets its own part at the end of the topic, tagged `advanced: come back later`, with the prerequisites in its first card (1.6 needs a set, a stack, a heap, counting sort, lists of lists). The main part links to it. Continue on the home page skips advanced parts.
 
@@ -129,6 +129,8 @@ Rules learned so far:
 - **Ask the question the tab is about.** "Tap the line that keeps this O(n)" when the key line itself costs nothing (1.4).
 - **Think like the program.** When a picture would give the answer away, hide it and allow only the moves a program has (compare two items, sort). The picture can appear after the verdict (4.2's clash check: Sairam spotted the clash on the diagram, so sorting felt pointless).
 - **Never mutate course data in a board.** Copy arrays per render (2.1 once kept a sixth box after leaving the tab).
+- **Coaching must be true in every state.** Check each message against the edge cases: an empty range (lo = mid = 0), neighbours (no closer partner), a move that a later step can repair (6.1 once said a skipped value "stays out of place" when a later swap fixed it).
+- **One test per idea.** Drop a test that can only fail together with another (7.1's "one pass" test).
 - **Never render an optional attribute as null** (`disabled:null` disables the element for good). Set the property in code only when true.
 
 ## Cards for patterns
@@ -213,14 +215,21 @@ Plain words, short sentences, concrete numbers, key terms in bold. Feedback name
 | tripick | 5.2 stage 1: tap any three numbers, see their sum, count triplets tried |
 | tripwalk | 5.2 fix one, then two sum: the fixed number, L and R on the numbers after it, the needed pair sum. Learn mode blocks a wrong move and explains it, finds one triplet and counts triplets settled. Challenge mode (cfg.scen tabs): record every different triplet; tests: all found, no repeats, every move has a reason (including Skip for a repeated fixed number) |
 | flash | Segment recap flashcards (`kind="recap"` part): a card deck with a 3D flip (question face, teal answer face), Knew it / Not yet slides the card away, progress bar, the end screen shows the score and links the Not yet cards' parts. Undo last card and Start over sit under the card and on the end screen; no swipe |
-| timeline, merge, tally, swap, range | Old-shape parts (counting sort, reverse stepper, range puzzle) |
+| countfill | 6.1 count and replace: the learner types how many of each value, the board writes them back |
+| classify | X or not X: each item has chips for the options, a wrong pick explains itself (6.1 "which trick fits?") |
+| homes | 6.1 index approach: value v lives at index v − base; tap the home cell to swap the value at i there. Learn blocks wrong taps and skips values already home; the challenge (cfg.scen, other bases) has "It is home: move i on" and tests sorted, at most n − 1 swaps, every swap sends a value home |
+| rw | 7.1 read and write pointers: kind two (Keep or Skip for a rule: nonzero, even, neg) and kind three (lo, mid, hi with four move buttons, including the trap of moving mid after a swap with hi). Learn blocks wrong moves; the challenge (cfg.scen) tests the grouping and every move |
+| water | 8.1 walls as bars with the water drawn: toy (tap two walls), learn walk (drop the shorter wall; wrong moves blocked; the last pair is settled for you), challenge (save a new best, drop the shorter wall; three tests) |
+| timeline, merge, tally, swap, range, pointer | Old-shape boards, no longer used by M1 S1 parts (tally and pointer were 6.1 to 8.1 before the rebuild) |
 
 New topics usually need one new board, designed from the objective.
 
 ## Status
 
-- Rebuilt in the new shape: Topic 1 (1.1 to 1.5, plus advanced 1.6), Topic 2 (2.1 to 2.4), 3.1, 3.2, Topic 4 (4.1, 4.2), Topic 5 (5.1, 5.2). Try parts: 2.2.1, 2.3.1, 2.4.1, 3.1.1, 3.2.1, 4.2.1, 5.1.1, 5.2.1.
-- Still in the old shape: 6.1, 7.1, 8.1. Topic quizzes and the checkpoint stay plain quizzes. Next: 6.1.
+- Every M1 S1 part is rebuilt in the new shape: Topic 1 (1.1 to 1.5, plus advanced 1.6), Topic 2 (2.1 to 2.4), 3.1, 3.2, Topic 4 (4.1, 4.2), Topic 5 (5.1, 5.2), 6.1, 7.1, 8.1 (built together on 8 Dec at Sairam's request). Try parts: 2.2.1, 2.3.1, 2.4.1, 3.1.1, 3.2.1, 4.2.1, 5.1.1, 5.2.1, 6.1.1, 7.1.1, 8.1.1. The recap has 20 cards.
+- Topic quizzes and the checkpoint stay plain quizzes. Next: Sairam's review of 6.1 to 8.1, then M1 S4 (needs its guide doc).
+- 6.1 teaches count and replace and the index approach (Sairam's Array deck). The deck's third special-sort approach, the pointer approach for 0s, 1s and 2s, sits in 7.1 as "three groups" because it builds on read and write pointers.
+- 8.1 is try-first: a Try it first card after the toy sends the learner to 8.1.1 before the walkthrough.
 - 3.1 has five tabs (Learn, Challenge, Compare, Code, Quiz): Compare holds the guide's "second problem, good for trade-off comparison". Five tabs fit at 360px.
 - The app is M1 S1 only. M1 S4 onward is not built.
 - Live site: https://sairam-m.github.io/dsa-course/ (GitHub Pages from `docs/`).

@@ -283,3 +283,4 @@ button.wcol{cursor:pointer}
 .wcol small{position:absolute;bottom:-22px;left:0;right:0;text-align:center;color:var(--muted);font-size:.75rem}
 .wcol.on small{color:var(--accent);font-weight:700}
 .wwater{position:absolute;bottom:0;background:color-mix(in srgb,var(--accent) 22%,transparent);border-top:2px solid var(--accent);z-index:0}
+@media (max-width:400px){pre.buildcode{font-size:.74rem}}

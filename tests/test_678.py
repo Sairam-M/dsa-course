@@ -58,7 +58,6 @@ with sync_playwright() as p:
         ins.nth(1).fill('4'); btn(br, 'Write them back').click(); print('  count right:', co(br))
         br = B('Step 2: send each value home'); cs = br.locator('.cells button')
         cs.nth(4).click(); print('  home wrong:', co(br))
-        btn(br, 'It is home: move i on →').click(); print('  next wrong:', co(br))
         homes(br, 1); print('  home done:', co(br))
         br = B('Step 3: your moves'); print('  build wrong:', fill(br, ['a[i]', 'pass  # stay at i' if lang == 'Python' else '// stay at i']))
         print('  build wrong2:', fill(br, ['a[i] - 1', 'i += 1' if lang == 'Python' else 'i++;']))
