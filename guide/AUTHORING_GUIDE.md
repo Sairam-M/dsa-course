@@ -234,6 +234,17 @@ New topics usually need one new board, designed from the objective.
 - The app is M1 S1 only. M1 S4 onward is not built.
 - Live site: https://sairam-m.github.io/dsa-course/ (GitHub Pages from `docs/`).
 
+## Random practice (agreed 8 Dec, not built)
+
+Target practice lives in the try parts; random practice is the other half of Sairam's practice plan. The design doc is [Random practice: cut-offs and M1 draft sets](https://claude.ai/artifact/DfsqNXNYjgBuUopB4Ymj8x); the problem table and scripts are in the project files under `random-practice/`.
+
+- **Sets:** 2 problems after each segment (1 from the pool, 1 wild card) and 4 at the end of each module (3 pool, 1 wild card), about 25 minutes each. 12 per module, 72 in all. Fixed sets (seeded draw, checked by hand), never a fresh draw.
+- **Pool:** every topic studied so far in the course (it grows), from Top Interview 150, LeetCode 75, Grind 169, NeetCode 150 and Blind 75 (314 problems). Filter by difficulty first, then an acceptance cut-off per module (M1: Easy 55%+, plus one Medium 60%+ at the module end). No Premium, no problems used in try parts, no repeats.
+- **Wild card, generic rules with per-module overrides:** at most 4 segments ahead; input uses only data structures the learner has met; solvable slowly with what they know.
+- **Topic labels hidden.** A try counts once the learner has written an approach.
+- **Tagging check per module:** each problem's "ready after" segment comes from its LeetCode tags; check it against that module's Notion content (Sairam uploads it) when generating the module's sets.
+- **Where:** on a module page that lists the module's segments (new UI, later). Links: LeetCode to attempt; NeetCode video (or the LeetCode Editorial) only after "I tried it".
+
 ## Open items
 
 - New rules from the teaching decks (templates, dependency line, signals cards, try-first/see-first tags, timer cue in try parts) apply from 3.2 on; parts built before 3.2 get them in a later sweep. The Revisit tick is in the app for every try part.
