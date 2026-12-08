@@ -40,6 +40,7 @@ Sairam's teaching principles, seen in his decks and his feedback on 3.1. Every r
 8. **Stick to a template; make a new one when the old one does not fit.**
 9. **Practical and honest about the goal:** the interview, corner cases, library quirks, common mistakes.
 10. **Learn what is needed.** Mark material as later or skippable rather than teaching it all now.
+11. **Think like the program.** A person sees the whole picture at once; a program sees a list and can only compare a few items at a time. Put the learner in the program's place, so a technique such as sorting feels necessary rather than a ritual (learned on 4.2's clash check).
 
 ## Devices
 
@@ -87,7 +88,7 @@ Learned on 3.1 (Sairam's feedback: the first draft was "force fit, unnecessarily
 
 1. **By hand, tiny, everything listed.** List every case of a tiny input and have the learner work out each result by typing it (3.1: all 4 triplets of a 4-packet array; the learner types each gap, then taps the smallest).
 2. **Count the work as n grows.** A table of how many cases there are for growing n and how long checking them takes (3.1: triplets for n = 4 to 10⁵, 19 days at 10⁵).
-3. **The insight as a discard rule, made visible.** Show everything the rule throws away, with the answers hidden, so the learner has to use the rule rather than scan numbers (3.1: all 15 triplets that use the smallest packet, gaps hidden; tap the fairest, then watch the other 14 crossed out and drop the packet; 15 + 10 + 6 + 3 + 1 = 35 triplets settled by 5 checks). Same shape as 5.1.
+3. **The insight as a discard rule, made visible.** Work from the program's view (principle 11): no picture that gives the answer away. Show everything the rule throws away, with the answers hidden, so the learner has to use the rule rather than scan numbers (3.1: all 15 triplets that use the smallest packet, gaps hidden; tap the fairest, then watch the other 14 crossed out and drop the packet; 15 + 10 + 6 + 3 + 1 = 35 triplets settled by 5 checks). Same shape as 5.1.
 
 4. **Bridge from play to code.** After the learner has done it by hand, have them build the code from their own answers: fill the blanks of the real code with choices, run it on the same kind of input, and see the order or result it gives (3.2: the two levels of the word rule become the two blanks of the key or comparator). Sairam: the play alone did not carry over to the code.
 
