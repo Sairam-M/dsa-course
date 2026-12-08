@@ -1550,25 +1550,25 @@ assert triplets(Z, 0, True) == [(-1, -1, 2), (-1, 0, 1)]
 RECAP = [
  ("1.1", "n can be up to 10⁵. Which time classes are fast enough?", "O(n log n) or better. n² is 10¹⁰ steps: about 100 seconds."),
  ("1.2", "3n² + 100n + 7 in Big O?", "O(n²): keep the fastest-growing term and drop its constant."),
- ("1.3", "A loop that halves i on each step. What does it cost?", "O(log n)."),
+ ("1.3", "A loop that starts at i = n and halves i on each step. What does it cost?", "O(log n)."),
  ("1.4", "One loop with <code>x in list</code> (<code>list.contains(x)</code>, <code>find</code>) inside. What does it cost?", "O(n²): the check hides a loop over the list."),
  ("1.5", "Extra space: reverse in place, or build a reversed copy?", "In place: O(1). A copy: O(n)."),
  ("2.2", "Search and insert: unsorted array versus sorted array?", "Unsorted: search O(n), insert at the end O(1). Sorted: search O(log n), insert O(n) for the shifting."),
- ("2.4", "Rotate left by k, in place?", "Reverse the first k, reverse the rest, reverse the whole array: O(n) time, O(1) space."),
- ("3.1", "The problem says “smallest difference”, “closest”, “k-th smallest” or “duplicates”.", "Sort first: the answer sits among neighbours."),
- ("3.2", "“Sort by length, then A to Z.”", "A custom rule with a tie-break level: the key <code>(len(w), w)</code>, or a comparator that compares lengths, then the words."),
- ("4.2", "Intervals: merge the overlapping ones.", "Sort by start. Extend the last block to the bigger end, or start a new block."),
+ ("2.4", "Rotate left by k, in place?", "Reverse the first k, reverse the rest, reverse the whole array: O(n) time, O(1) space. Take k mod n first."),
+ ("3.1", "The problem says “smallest difference”, “closest”, “duplicates” or “k-th smallest”.", "Sort first: close and equal values end up side by side, and the k-th smallest sits at index k − 1."),
+ ("4.1", "Do [1, 3] and [3, 5] overlap?", "It depends on whether the end is included. With [s, e] they share 3, so yes; with [s, e) the first has left at 3, so no. Ask before you choose &lt; or &lt;=."),
+ ("3.2", "“Sort by length, then A to Z.”", "A custom rule with a tie-break level: in Python the key <code>(len(w), w)</code>; in Java and C++ a comparator that compares the lengths, then the words."),
+ ("4.2", "Intervals: merge the overlapping ones.", "Sort by start. If the next interval starts at or before the last block’s end, extend that block to the bigger end; otherwise start a new block."),
  ("4.2", "Do any two meetings clash?", "Sort by start and check neighbours only: n − 1 checks."),
  ("4.2", "The most meetings going on at once.", "Events (time, +1 or −1), sorted, with a running count."),
- ("4.1", "Do [1, 3) and [3, 5) overlap?", "No. Ask whether touching intervals overlap before choosing &lt; or &lt;=."),
- ("5.1", "A sorted array. Find a pair with a given sum.", "Two pointers: too small moves L, too big moves R. O(n)."),
+ ("5.1", "A sorted array. Find a pair with a given sum.", "Two pointers at the two ends. Sum too small: move L right. Too big: move R left. O(n)."),
  ("5.2", "Three numbers with a given sum? Four?", "Sort, fix one, two sum on the rest for target − a[i]: O(n²). Four: fix two, O(n³)."),
  ("5.2", "3Sum: how do you avoid repeated triplets?", "Skip a fixed value equal to the one before. After a find, move L past copies of its value."),
 ]
 assert len(RECAP) == 16
 part("S.r", 9, "Segment recap", "Recall the key ideas of the segment before the checkpoint. Optional: about 4 minutes.",
- board("flash", title="Flashcards", intro="One card per key idea. Say the answer to yourself, tap to check, then be honest: a “Not yet” card comes back once at the end.",
-       cards=[{"part": a, "front": f, "back": b} for a, f, b in RECAP], next={"label": "Segment checkpoint", "href": "#/p/S.q"}),
+ board("flash", key="m1s1", title="Flashcards", intro="One card per key idea. Say the answer to yourself, tap to check, then be honest: a “Not yet” card comes back once at the end.",
+       cards=[{"part": a, "front": f, "back": b} for a, f, b in RECAP]),
  tag="optional", kind="recap")
 
 part("S.q", 9, "Segment checkpoint", "Mixed check across the whole segment. Missed items go to your revision list.", quiz(

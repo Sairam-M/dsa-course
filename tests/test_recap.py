@@ -6,7 +6,7 @@ os.makedirs('/tmp/shots', exist_ok=True)
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/opt/pw-browsers/chromium')
     for W in (360, 390):
-        pg = b.new_page(viewport={'width': W, 'height': 800}); errs = []
+        ctx_ = b.new_context(viewport={'width': W, 'height': 800}); pg = ctx_.new_page(); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: m.type == 'error' and errs.append(m.text))
         over = lambda: pg.evaluate('document.documentElement.scrollWidth > window.innerWidth')
         pg.goto(U + 'p/S.r'); pg.wait_for_timeout(400)
@@ -19,6 +19,7 @@ with sync_playwright() as p:
         print('  again:', pg.locator('.board p.small').first.inner_text())
         for k in range(2): pg.locator('.flashcard').click(); pg.get_by_role('button', name='Knew it', exact=True).click()
         print('  end:', pg.locator('.board').inner_text().replace('\n', ' | ')[:300]); pg.screenshot(path=f'/tmp/shots/recap_end_{W}.png', full_page=True)
+        pg.goto(U + 'p/1.2'); pg.go_back(); pg.wait_for_timeout(300); print('  after leaving:', 'Done.' in pg.locator('.board').inner_text())
         pg.goto(U); pg.wait_for_timeout(300)
         print('  home row:', pg.locator('a.part', has_text='Segment recap').inner_text().replace('\n', ' '), '| overflow', over())
         print(' errors:', errs)

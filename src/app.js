@@ -47,7 +47,7 @@ function home(){
   root.append(row);
   let cur=null;P.forEach(p=>{if(p.topic!==cur){cur=p.topic;root.append(h('div',{class:'topic'},h('div',{class:'small muted'},cur===9?'Wrap-up':'Topic '+cur),h('div',{class:'t'},cur===9?'Checkpoint':COURSE.topics[cur])))}
     root.append(h('a',{class:'part'+(p.kind==='try'?' sub':''),href:'#/p/'+p.id},h('span',{class:'dot '+['','half','done'][prog(p)]}),h('span',{class:'n'},/^S\./.test(p.id)?'':p.id),h('span',{class:'tt'},p.title),p.tag?h('span',{class:'tag'},p.tag):null))});
-  root.append(h('p',{class:'small muted',style:'margin-top:28px'},'Progress is saved in this browser only. ',h('button',{class:'btn sm',onclick:()=>{if(confirm('Clear all progress?')){mem={q:{},lang:mem.lang};save();home()}}},'Reset progress')))}
+  root.append(h('p',{class:'small muted',style:'margin-top:28px'},'Progress is saved in this browser only. ',h('button',{class:'btn sm',onclick:()=>{if(confirm('Clear all progress?')){mem={q:{},lang:mem.lang};save();try{Object.keys(localStorage).filter(k=>k.startsWith('dsa-flash-')).forEach(k=>localStorage.removeItem(k))}catch(e){}home()}}},'Reset progress')))}
 
 const LN={py:'Python',java:'Java',cpp:'C++'};
 const setLang=l=>{mem.lang=l;save();window.dispatchEvent(new Event('langchange'))};
@@ -95,7 +95,7 @@ let nav=()=>{};
 function partView(id){
   const p=byId[id];if(!p){location.hash='#/';return}
   root.innerHTML='';root.append(topBar());
-  root.append(h('div',{class:'crumb'},p.topic===9?'Checkpoint':`Topic ${p.topic}: ${COURSE.topics[p.topic]}`),h('h2',{},(/^S\./.test(p.id)?'':p.id+' ')+p.title),h('div',{class:'obj'},h('b',{},'Objective'),p.obj),p.kind==='try'?'':langBar());
+  root.append(h('div',{class:'crumb'},p.topic===9?'Checkpoint':`Topic ${p.topic}: ${COURSE.topics[p.topic]}`),h('h2',{},(/^S\./.test(p.id)?'':p.id+' ')+p.title),h('div',{class:'obj'},h('b',{},'Objective'),p.obj),p.kind==='try'||p.kind==='recap'?'':langBar());
   const box=h('div');
   if(p.steps){const tabs=h('div',{class:'steps'}),pb=h('div',{class:'bar',style:'margin-bottom:12px'},h('i',{}));
     const label=(s)=>(mem.sd&&mem.sd[p.id+':'+s.id]?'✓ ':'')+s.label;
