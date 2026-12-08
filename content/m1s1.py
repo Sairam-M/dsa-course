@@ -1551,7 +1551,7 @@ RECAP = [
  ("1.1", "n can be up to 10⁵. Which time classes are fast enough?", "O(n log n) or better. n² is 10¹⁰ steps: about 100 seconds."),
  ("1.2", "3n² + 100n + 7 in Big O?", "O(n²): keep the fastest-growing term and drop its constant."),
  ("1.3", "A loop that starts at i = n and halves i on each step. What does it cost?", "O(log n)."),
- ("1.4", "One loop with <code>x in list</code> (<code>list.contains(x)</code>, <code>find</code>) inside. What does it cost?", "O(n²): the check hides a loop over the list."),
+ ("1.4", "A loop over the list with a membership check inside: Python <code>x in lst</code>, Java <code>lst.contains(x)</code>, C++ <code>std::find</code>. What does it cost?", "O(n²): the check hides a loop over the list."),
  ("1.5", "Extra space: reverse in place, or build a reversed copy?", "In place: O(1). A copy: O(n)."),
  ("2.2", "Search and insert: unsorted array versus sorted array?", "Unsorted: search O(n), insert at the end O(1). Sorted: search O(log n), insert O(n) for the shifting."),
  ("2.4", "Rotate left by k, in place?", "Reverse the first k, reverse the rest, reverse the whole array: O(n) time, O(1) space. Take k mod n first."),
