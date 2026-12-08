@@ -963,33 +963,43 @@ B.ivmerge=(el,cfg,ctx)=>{
   box.append(view,info,acts,coach,h('div',{class:'row',style:'margin-top:8px'},h('button',{class:'btn ghost small',onclick:()=>{reset();say('Start again.');draw()}},'Start over')));
   reset();say(hand?'Tap two intervals that overlap to merge them. Keep going until no two overlap.':`Sorted by start. The first interval, ${lab(L[0])}, is the merged one so far. Decide for each next interval.`);draw()};
 
-/* 4.2 challenge: does any pair clash? cfg.scen=[{name,iv:[[s,e]],goal}], touching does not clash */
+/* 4.2 challenge, a program's view: no picture, only the list. The learner can sort and compare neighbours in the list.
+   "Clash found" needs a checked clashing pair; "No clash" needs every neighbour checked after a sort by start or end. Budget n-1 checks. The timeline shows only at the end. */
 B.clash=(el,cfg,ctx)=>{
   const SC=cfg.scen,box=h('div',{class:'board'},h('div',{class:'cap'},cfg.title||'Challenge'),cfg.intro?h('p',{html:cfg.intro}):null);el.append(box);
   const tabs=h('div',{class:'tabs'}),main=h('div'),passed={};
-  const play=k=>{const C=SC[k],lo=C.lo??0,hi=C.hi??20;let L=C.iv.map(x=>x.slice()),key=null,seen=new Set(),fin=false,verdict=null,hintOn=false;
+  const play=k=>{const C=SC[k],lo=C.lo??0,hi=C.hi??20,n=C.iv.length;let L=C.iv.map(x=>x.slice()),key=null,seen=new Set(),checks=0,found=null,fin=false,res=null,hintOn=false;
     tabs.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',i===k));main.innerHTML='';
     const view=h('div'),keys=h('div',{class:'row'}),acts=h('div',{class:'row'}),info=h('p',{class:'small muted'}),tl=h('ul',{class:'tests'}),coach=h('div',{class:'coach'});
     const say=(t,c)=>{coach.className='coach '+(c||'');coach.innerHTML=t};
     const lab=x=>`[${x[0]}, ${x[1]})`,cl=(a,b)=>a[0]<b[1]&&b[0]<a[1];
-    const S=C.iv.slice().sort((a,b)=>a[0]-b[0]),clashIdx=S.findIndex((x,i)=>i>0&&cl(S[i-1],x)),has=clashIdx>0;
-    const draw=()=>{view.innerHTML='';const tr=h('div',{class:'ivtl'});tr.append(ivAxis(lo,hi));
-      L.forEach((x,i)=>tr.append(h('div',{class:'ivrow'},h('span',{class:'ivn'},lab(x)),h('div',{class:'ivtrack'},ivBar({s:x[0],e:x[1]},lo,hi,(fin&&has&&key&&i>0&&cl(L[i-1],x))||(fin&&has&&key&&i+1<L.length&&cl(x,L[i+1]))?'in':'')))));
-      if(key&&!fin){const pr=h('div',{class:'chips'});for(let i=1;i<L.length;i++){const s=seen.has(i);pr.append(h('button',{class:'chip'+(s?' out':'')+(hintOn&&!s&&[...Array(i).keys()].every(j=>j===0||seen.has(j))?' win':''),onclick:()=>chk(i)},`${L[i-1][0]}–${L[i-1][1]} vs ${L[i][0]}–${L[i][1]}`))}view.append(tr,h('p',{class:'small muted',style:'margin:8px 0 2px'},'Check a neighbouring pair:'),pr)}else view.append(tr);
-      keys.innerHTML='';if(!key)keys.append(h('span',{class:'small muted'},'Sort by:'),...['start','end','length'].map(kk=>h('button',{class:'btn sm',onclick:()=>sortBy(kk)},kk)));
-      acts.innerHTML='';if(key&&!fin)acts.append(h('button',{class:'btn',onclick:()=>say_(true)},'Clash found'),h('button',{class:'btn',onclick:()=>say_(false)},'No clash'));
-      info.innerHTML=`Pairs checked: <b>${seen.size}</b>`+(key?` (neighbours only, at most ${L.length-1})`:'');
-      testList(tl,['Give the right answer','Check only neighbours after a useful sort, and all of them before saying “No clash”'],fin?[verdict===has?'pass':'fail',key!=='length'&&(has||seen.size===L.length-1)?'pass':'fail']:['wait','wait'])};
-    const sortBy=kk=>{key=kk;const f={start:x=>x[0],end:x=>x[1],length:x=>x[1]-x[0]}[kk];L.sort((a,b)=>f(a)-f(b)||a[0]-b[0]);
-      say(kk==='length'?`Sorted by length. Careful: two intervals of similar length can be far apart in time, and a clash can hide between non-neighbours.`:`Sorted by ${kk}. Now neighbours in the list are neighbours in time, so a clash, if there is one, shows up between two neighbours.`,kk==='length'?'bad':'good');draw()};
-    const chk=i=>{seen.add(i);const a=L[i-1],b=L[i];say(cl(a,b)?`${lab(a)} and ${lab(b)} clash: ${b[0]} is before ${a[1]}.`:`${lab(a)} and ${lab(b)} do not clash${b[0]===a[1]?' (one ends exactly when the other starts, which is fine)':''}.`,cl(a,b)?'good':'');draw()};
-    const say_=v=>{verdict=v;fin=true;const ok1=v===has,ok2=key!=='length'&&(has||seen.size===L.length-1);
-      let t=ok1&&ok2?`<b>All tests pass.</b> One sort, then at most ${L.length-1} neighbour checks instead of ${L.length*(L.length-1)/2} pairs.`:'';
-      if(!ok1)t+=has?`There is a clash: ${lab(S[clashIdx-1])} and ${lab(S[clashIdx])}. `:`No pair clashes. `;
-      if(!ok2)t+=key==='length'?'Sorting by length does not put clashing meetings next to each other. ':`You said “No clash” after checking ${seen.size} of ${L.length-1} neighbour pairs; an unchecked pair could clash. `;
-      if(!(ok1&&ok2))t+='Press Start over.';else{passed[k]=true;if(SC.every((_,j)=>passed[j])&&ctx&&ctx.done)ctx.done()}
-      say(t,ok1&&ok2?'good':'bad');draw()};
-    const hint=h('button',{class:'btn ghost small',onclick:()=>{hintOn=true;say(key?'Check the neighbouring pairs left to right; the outlined one is next.':'Sort by start (or end) first: then only neighbours can clash.');draw()}},'Hint');
-    main.append(h('p',{html:C.goal}),view,keys,info,acts,h('p',{class:'small muted',style:'margin-top:10px'},'Tests'),tl,coach,h('div',{class:'row',style:'margin-top:8px'},hint,h('button',{class:'btn ghost small',onclick:()=>play(k)},'Start over')));
-    say('Pick a sort key first.');draw()};
+    const pairs=[];L.forEach((a,i)=>L.forEach((b,j)=>{if(i<j&&cl(a,b))pairs.push([a,b])}));const has=pairs.length>0;
+    const proof=()=>(key==='start'||key==='end')&&seen.size===n-1;
+    const draw=()=>{view.innerHTML='';
+      view.append(h('p',{class:'small muted',style:'margin:4px 0 2px'},key?`The list, sorted by ${key}:`:'The list, as it arrives:'),h('div',{class:'chips'},L.map(x=>h('span',{class:'chip'+(fin&&found&&(x===found[0]||x===found[1])?' win':'')},lab(x)))));
+      if(!fin){const pr=h('div',{class:'chips'});for(let i=1;i<n;i++){const s=seen.has(i),nxt=hintOn&&key&&key!=='length'&&!s&&[...Array(i).keys()].every(j=>j===0||seen.has(j));
+          pr.append(h('button',{class:'chip'+(s?' out':'')+(nxt?' win':''),onclick:()=>chk(i)},`${lab(L[i-1])} vs ${lab(L[i])}`))}
+        view.append(h('p',{class:'small muted',style:'margin:8px 0 2px'},'Compare two neighbours in the list:'),pr)}
+      else{const tr=h('div',{class:'ivtl'});tr.append(ivAxis(lo,hi));
+        L.forEach(x=>tr.append(h('div',{class:'ivrow'},h('span',{class:'ivn'},lab(x)),h('div',{class:'ivtrack'},ivBar({s:x[0],e:x[1]},lo,hi,pairs.some(p=>p.includes(x))?'in':'')))));
+        view.append(h('p',{class:'small muted',style:'margin:10px 0 2px'},'Now the picture a person would see:'),tr)}
+      keys.innerHTML='';if(!fin)keys.append(h('span',{class:'small muted'},'Sort by:'),...['start','end','length'].map(kk=>h('button',{class:'btn sm'+(key===kk?' pri':''),onclick:()=>sortBy(kk)},kk)));
+      acts.innerHTML='';if(!fin)acts.append(h('button',{class:'btn',onclick:()=>verdict(true)},'Clash found'),h('button',{class:'btn',onclick:()=>verdict(false)},'No clash'));
+      info.innerHTML=`Checks so far: <b>${checks}</b> (budget ${n-1}). Checking every pair would take ${n*(n-1)/2}.`;
+      testList(tl,['Give the right answer, backed by your checks',`Use at most ${n-1} checks`],fin?[res?'pass':'fail',checks<=n-1?'pass':'fail']:['wait',checks>n-1?'fail':'wait'])};
+    const sortBy=kk=>{if(key===kk)return;key=kk;seen=new Set();const f={start:x=>x[0],end:x=>x[1],length:x=>x[1]-x[0]}[kk];L.sort((a,b)=>f(a)-f(b)||a[0]-b[0]);
+      say(kk==='length'?`Sorted by length. A short and a long meeting can sit far apart in this list and still overlap in time, so neighbours here prove nothing.`:`Sorted by ${kk}. Now the list runs in time order: if any two clash, some pair of neighbours clashes. ${n-1} checks settle it.`,kk==='length'?'bad':'good');draw()};
+    const chk=i=>{if(seen.has(i))return;seen.add(i);checks++;const a=L[i-1],b=L[i];
+      if(cl(a,b)&&!found)found=[a,b];
+      say(cl(a,b)?`${lab(a)} and ${lab(b)} clash: one starts before the other ends.`:`${lab(a)} and ${lab(b)} do not clash${b[0]===a[1]||a[0]===b[1]?' (one ends exactly when the other starts, which is fine)':''}.`+(!key&&checks===2?' These are neighbours only in the order the list arrived, which is not time order.':''),cl(a,b)?'good':'');draw()};
+    const verdict=v=>{fin=true;let t='';
+      if(v){res=has&&!!found;t=!has?'No pair clashes. ':!found?`There is a clash, but your checks have not found it yet. A program can only report what it has compared. `:`Right: ${lab(found[0])} and ${lab(found[1])} clash. `}
+      else{res=!has&&proof();t=has?`There is a clash: ${lab(pairs[0][0])} and ${lab(pairs[0][1])}. `+(key==='length'?'Sorting by length kept them apart in the list. ':!key?'In the unsorted list they are not neighbours. ':'You stopped before checking that pair of neighbours. '):
+        key==='length'?'The answer is right, but the checks do not prove it: after a sort by length, clean neighbours say nothing about time. ':!key?'The answer is right, but the checks do not prove it: neighbours in the unsorted list are not neighbours in time. ':seen.size<n-1?`The answer is right, but you checked ${seen.size} of ${n-1} neighbour pairs; an unchecked pair could clash. `:'Right: after a sort by '+key+', all neighbours are clean, so no two meetings clash. '}
+      const ok=res&&checks<=n-1;if(res&&checks>n-1)t+=`It took ${checks} checks; one sort by start and ${n-1} neighbour checks is enough. `;
+      if(ok){t=`<b>All tests pass.</b> `+t+`One sort, then at most ${n-1} checks instead of ${n*(n-1)/2}.`;passed[k]=true;if(SC.every((_,j)=>passed[j])&&ctx&&ctx.done)ctx.done()}else t+='Press Start over.';
+      say(t,ok?'good':'bad');draw()};
+    const hint=h('button',{class:'btn ghost small',onclick:()=>{hintOn=true;say(key&&key!=='length'?'Check the neighbours left to right; the outlined pair is next.':'Sort by start first: then a clash, if any, sits between two neighbours.');draw()}},'Hint');
+    main.append(h('p',{html:C.goal}),keys,view,info,acts,h('p',{class:'small muted',style:'margin-top:10px'},'Tests'),tl,coach,h('div',{class:'row',style:'margin-top:8px'},hint,h('button',{class:'btn ghost small',onclick:()=>play(k)},'Start over')));
+    say('You are the program: no picture, just the list. You may sort it and compare neighbours, one check at a time.');draw()};
   SC.forEach((c,i)=>tabs.append(h('button',{onclick:()=>play(i)},c.name)));box.append(tabs,main);play(0)};

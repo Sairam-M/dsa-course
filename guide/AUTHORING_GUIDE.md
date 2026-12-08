@@ -124,6 +124,7 @@ Rules learned so far:
 - **Do not show the answer on screen.** Colours or markers that help in Learn can give the answer away; start the challenge plain and let Hint turn them on.
 - **Show counts only after a correct pick** when the counts would reveal the answer (2.2 workloads).
 - **Ask the question the tab is about.** "Tap the line that keeps this O(n)" when the key line itself costs nothing (1.4).
+- **Think like the program.** When a picture would give the answer away, hide it and allow only the moves a program has (compare two items, sort). The picture can appear after the verdict (4.2's clash check: Sairam spotted the clash on the diagram, so sorting felt pointless).
 - **Never mutate course data in a board.** Copy arrays per render (2.1 once kept a sixth box after leaving the tab).
 - **Never render an optional attribute as null** (`disabled:null` disables the element for good). Set the property in code only when true.
 
@@ -204,7 +205,7 @@ Plain words, short sentences, concrete numbers, key terms in bold. Feedback name
 | cmpbuild | 3.2 bridge from play to code: the code with blanks for each level of the rule (options per language), "Run it" sorts the same kind of items with the chosen code and names the wrong blank. The code wraps here so the blanks stay visible at 360px |
 | ivlab | 4.1 interval timeline tasks: draw [s, e) or [s, e] pairs, who is inside at time t, event order, busiest moment (bars hidden so the learner uses events). cfg.chal gives challenge tabs with tests |
 | ivmerge | 4.2 merge: hand mode (tap two overlapping intervals, buttons labelled by values) and walk mode ("Merge into it" or "Start a new one" after sorting by start) |
-| clash | 4.2 challenge: sort by start, end or length, check neighbour pairs, say "Clash found" or "No clash"; tests reward a useful sort and checking every neighbour before "No clash" |
+| clash | 4.2 challenge from a program's view: no picture, only the list of 8 meetings. Sort by start, end or length, compare neighbours (budget n − 1 checks), then "Clash found" (needs a checked clashing pair) or "No clash" (needs every neighbour checked after a sort by start or end). The timeline shows only at the end |
 | cmpbuild (results mode) | cfg.results keyed by the chosen option ids gives the output for non-sort code (4.1 events, 4.2 merge) |
 | timeline, merge, tally, swap, range | Old-shape parts (counting sort, reverse stepper, range puzzle) |
 

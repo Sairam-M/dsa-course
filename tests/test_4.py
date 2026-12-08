@@ -21,6 +21,8 @@ with sync_playwright() as p:
         print('  draw:', co(br))
         br = B('Step 2: who is inside?'); br.get_by_role('button', name='B', exact=True).click(); br.get_by_role('button', name='Check who is inside at t = 3').click(); print('  inside wrong:', co(br))
         br.get_by_role('button', name='B', exact=True).click(); br.get_by_role('button', name='A', exact=True).click(); br.get_by_role('button', name='Check who is inside at t = 3').click(); print('  inside right:', co(br))
+        lx = br.locator('.ivline').first.bounding_box(); ax = br.locator('.ivaxis b', has_text='3').first.bounding_box()
+        print('  line x', round(lx['x'] + lx['width'] / 2), 'label 3 x', round(ax['x'] + ax['width'] / 2))
         br = B('Step 3: put the events in order')
         order = ['1 · B in', '3 · B out', '3 · A in', '4 · C in', '5 · A out', '8 · C out']
         for i, t in enumerate(order):
@@ -66,7 +68,12 @@ with sync_playwright() as p:
         br = B('Step 4: find the peak'); br.locator('.chips button').nth(4).click(); print('  peak wrong:', co(br)); br.locator('.chips button').nth(2).click(); print('  peak right:', co(br))
         print('  learn overflow', over()); pg.screenshot(path=f'/tmp/shots/42_learn_{W}.png', full_page=True)
         bo('Challenge').click(); pg.wait_for_timeout(200); br = pg.locator('.board').first
-        br.get_by_role('button', name='length').click(); print('  len:', co(br)); br.get_by_role('button', name='No clash').click(); print('  len verdict:', co(br))
+        br.get_by_role('button', name='Clash found').click(); print('  eyeball clash:', co(br)); br.get_by_role('button', name='Start over').click()
+        for i in range(3): br.locator('.chips button').nth(i).click()
+        print('  unsorted:', co(br)); br.get_by_role('button', name='Start over').click()
+        br.get_by_role('button', name='length').click(); print('  len:', co(br))
+        for i in range(7): br.locator('.chips button').nth(i).click()
+        br.get_by_role('button', name='No clash').click(); print('  len verdict:', co(br))
         br.get_by_role('button', name='Start over').click(); br.get_by_role('button', name='start', exact=True).click()
         ch = br.locator('.chips button')
         for i in range(ch.count()):
@@ -75,7 +82,7 @@ with sync_playwright() as p:
         br.get_by_role('button', name='Clash found').click(); print('  verdict:', br.locator('.tests').inner_text().replace('\n', ' '), '|', co(br))
         br.get_by_role('button', name='Another day').click(); br.get_by_role('button', name='end', exact=True).click(); br.locator('.chips button').first.click(); br.get_by_role('button', name='No clash').click(); print('  early no:', co(br))
         br.get_by_role('button', name='Start over').click(); br.get_by_role('button', name='start', exact=True).click()
-        for i in range(4): br.locator('.chips button').nth(i).click()
+        for i in range(7): br.locator('.chips button').nth(0 if False else i).click()
         br.get_by_role('button', name='No clash').click(); print('  no clash:', br.locator('.tests').inner_text().replace('\n', ' '), '|', co(br))
         print('  ticks', pg.locator('.steps').inner_text().replace('\n', ' '), 'overflow', over()); pg.screenshot(path=f'/tmp/shots/42_chal_{W}.png', full_page=True)
         bo('Code').click(); print('  code overflow', over()); bo('Quiz').click(); print('  quiz overflow', over())

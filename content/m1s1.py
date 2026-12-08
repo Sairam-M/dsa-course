@@ -1228,10 +1228,11 @@ PK_S, PK_E = [1, 2, 4, 7], [5, 6, 8, 9]
 _c = 0; _cs = []
 for t, d, _ in events(PK_S, PK_E): _c += d; _cs.append(_c)
 PK_I = _cs.index(max(_cs)); assert max(_cs) == 3 and events(PK_S, PK_E)[PK_I][0] == 4
-CL1 = [[9, 13], [1, 3], [15, 16], [4, 8], [12, 14]]
-CL2 = [[6, 8], [1, 2], [8, 10], [3, 6], [11, 14]]
+CL1 = [[9, 13], [5, 8], [1, 2], [16, 17], [21, 23], [17, 21], [13, 16], [2, 7]]
+CL2 = [[21, 23], [17, 21], [5, 8], [1, 2], [16, 17], [2, 5], [13, 16], [9, 13]]
 def clash(iv): return any(a[0] < b[1] and b[0] < a[1] for a, b in itertools.combinations(iv, 2))
 assert clash(CL1) and not clash(CL2)
+assert sum(a[0] < b[1] and b[0] < a[1] for a, b in itertools.combinations(CL1, 2)) == 1   # exactly one clashing pair
 _bylen = sorted(CL1, key=lambda x: (x[1] - x[0], x[0]))
 assert not any(a[0] < b[1] and b[0] < a[1] for a, b in zip(_bylen, _bylen[1:]))   # sorting by length hides the clash
 assert all(not (CL1[i][0] < CL1[i + 1][1] and CL1[i + 1][0] < CL1[i][1]) for i in range(len(CL1) - 1))   # and the input order hides it too
@@ -1311,9 +1312,9 @@ part("4.2", 4, "Sorting and traversal", "Pick the sort key and the traversal for
    soft("Say it in an interview", "“I’ll sort by start, so a new interval can only overlap the last merged one. Then one pass: if it starts after the merged end I start a new block, otherwise I extend the end to the bigger of the two. That’s O(n log n) for the sort and O(n) for the walk.”"),
    nxt("Try the challenge", "challenge")),
   step("challenge", "Challenge",
-   board("clash", title="Any clash?", intro="Meetings are [s, e): one that ends at 3 and one that starts at 3 do not clash. Choose how to sort, then check pairs. Each tab has two tests.", scen=[
-    {"name": "Clash?", "iv": CL1, "lo": 0, "hi": 17, "goal": "Do any two of these meetings clash?"},
-    {"name": "Another day", "iv": CL2, "lo": 0, "hi": 15, "goal": "And these?"}]),
+   board("clash", title="Any clash?", intro="A program does not see a picture. It gets a list of meetings and can only compare two at a time. Meetings are [s, e): one that ends at 3 and one that starts at 3 do not clash. Each tab has two tests.", scen=[
+    {"name": "Clash?", "iv": CL1, "lo": 0, "hi": 24, "goal": "Do any two of these meetings clash?"},
+    {"name": "Another day", "iv": CL2, "lo": 0, "hi": 24, "goal": "And these?"}]),
    {"k": "prompt", "h": "Want other meetings?", "blurb": "Copy this prompt into your favourite AI chat to get a visualizer for your own intervals.", "text": P_VIZ("interval problems solved by sorting and one walk: merge intervals, any two overlap, and the most intervals open at once", ["The learner types intervals and picks a problem.", "Show the intervals as bars, sort them by the right key, then step through the walk one interval or event at a time, with a one-line reason for each step.", "Let the learner pick the sort key first and show what goes wrong with a bad key."], "intervals")},
    nxt("Code", "practice")),
   step("practice", "Code",
