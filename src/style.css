@@ -234,7 +234,7 @@ pre.ivfmt{font-size:.8rem;white-space:pre-wrap}
 .fdeck{z-index:0}
 .fcard{position:relative;z-index:1;cursor:pointer;outline:none;transition:transform .26s ease,opacity .26s ease}
 .fcard:focus-visible .face{box-shadow:0 0 0 3px var(--accent)}
-.fcard .fin{display:grid;transition:transform .45s cubic-bezier(.2,.7,.2,1);transform-style:preserve-3d}
+.fcard .fin{display:grid;grid-template-columns:minmax(0,1fr);transition:transform .45s cubic-bezier(.2,.7,.2,1);transform-style:preserve-3d}
 .fcard.flipped .fin{transform:rotateY(180deg)}
 .face{grid-area:1/1;min-height:230px;border-radius:18px;padding:16px 18px 14px;display:flex;flex-direction:column;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 10px 24px rgba(0,0,0,.10),0 2px 4px rgba(0,0,0,.06)}
 .face.front{background:var(--surface);border:1px solid var(--line);background-image:repeating-linear-gradient(transparent 0 31px,color-mix(in srgb,var(--accent) 10%,transparent) 31px 32px);background-position:0 46px}
@@ -245,7 +245,8 @@ pre.ivfmt{font-size:.8rem;white-space:pre-wrap}
 .face.back .fpart{background:rgba(255,255,255,.18);color:var(--accent-ink)}
 .face .ftext{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;font-family:'Bricolage Grotesque',Inter,sans-serif;font-size:1.18rem;font-weight:600;line-height:1.4;padding:14px 4px}
 .face.back .ftext{font-family:Inter,sans-serif;font-size:1.05rem;font-weight:500}
-.face .ftext code{background:color-mix(in srgb,currentColor 12%,transparent);color:inherit}
+.face .ftext>div{min-width:0;overflow-wrap:anywhere}
+.face .ftext code{white-space:normal;background:color-mix(in srgb,currentColor 12%,transparent);color:inherit}
 .face .fhint{text-align:center;font-size:.78rem;color:var(--muted)}
 .fcard.outR{transform:translateX(110%) rotate(8deg);opacity:0}.fcard.outL{transform:translateX(-110%) rotate(-8deg);opacity:0}
 .frow{display:flex;gap:10px;justify-content:center}

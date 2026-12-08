@@ -342,8 +342,8 @@ B.flash=(el,cfg,ctx)=>{
         ctx&&ctx.done&&ctx.done();return}
       const i=q[pos],c=C[i],again=pos>=C.length,left=q.length-pos;
       const fin=h('div',{class:'fin'},
-        h('div',{class:'face front'},h('div',{class:'ftop'},h('span',{class:'flab'},again?'Again':'Question'),h('span',{class:'fpart'},c.part)),h('div',{class:'ftext',html:c.front}),h('div',{class:'fhint'},'Say it to yourself, then tap to flip ↻')),
-        h('div',{class:'face back'},h('div',{class:'ftop'},h('span',{class:'flab'},'Answer'),h('a',{class:'fpart',href:'#/p/'+c.part,onclick:e=>e.stopPropagation()},'Open '+c.part)),h('div',{class:'ftext',html:c.back})));
+        h('div',{class:'face front'},h('div',{class:'ftop'},h('span',{class:'flab'},again?'Again':'Question'),h('span',{class:'fpart'},c.part)),h('div',{class:'ftext'},h('div',{html:c.front})),h('div',{class:'fhint'},'Say it to yourself, then tap to flip ↻')),
+        h('div',{class:'face back'},h('div',{class:'ftop'},h('span',{class:'flab'},'Answer'),h('a',{class:'fpart',href:'#/p/'+c.part,onclick:e=>e.stopPropagation()},'Open '+c.part)),h('div',{class:'ftext'},h('div',{html:c.back}))));
       const card=h('div',{class:'fcard',role:'button',tabindex:'0','aria-label':'Flip the card'},fin);
       const deck=h('div',{class:'fdeck'+(left>2?' d2':left>1?' d1':'')},card);
       const acts=h('div',{class:'frow'});
