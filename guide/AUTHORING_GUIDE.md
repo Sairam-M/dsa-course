@@ -205,7 +205,7 @@ New topics usually need one new board, designed from the objective.
 ## Status
 
 - Rebuilt in the new shape: Topic 1 (1.1 to 1.5, plus advanced 1.6), Topic 2 (2.1 to 2.4), 3.1, 5.1. Try parts: 2.2.1, 2.3.1, 2.4.1, 3.1.1, 5.1.1.
-- Still in the old shape: 3.2, 4.1, 4.2, 5.2, 6.1, 7.1, 8.1. Topic quizzes and the checkpoint stay plain quizzes. Next: 3.2 (needs Sairam's comparator mistakes list).
+- Still in the old shape: 3.2, 4.1, 4.2, 5.2, 6.1, 7.1, 8.1. Topic quizzes and the checkpoint stay plain quizzes. Next: 3.2 (we write the comparator mistakes list ourselves).
 - 3.1 has five tabs (Learn, Challenge, Compare, Code, Quiz): Compare holds the guide's "second problem, good for trade-off comparison". Five tabs fit at 360px.
 - The app is M1 S1 only. M1 S4 onward is not built.
 - Live site: https://sairam-m.github.io/dsa-course/ (GitHub Pages from `docs/`).
@@ -213,7 +213,7 @@ New topics usually need one new board, designed from the objective.
 ## Open items
 
 - New rules from the teaching decks (templates, dependency line, signals cards, try-first/see-first tags, timer cue and revisit tick in try parts) apply from 3.2 on. Built parts get them in a later sweep; the revisit tick needs app support.
-- Sairam's list of common comparator mistakes per language, needed for 3.2.
+- 3.2 comparator mistakes: Sairam has no list, so we write our own (each mistake shown by running code in all three languages) and he reviews it.
 - Not seen: the guidance videos, and the Stack, Queue, Deque, crossover and KMP quiz forms.
 - Old M1 S1 quiz fixes were not carried over; the new quizzes were written fresh.
 - GFG, LeetCode and Drive links have not been opened.

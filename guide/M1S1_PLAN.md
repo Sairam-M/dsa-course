@@ -49,8 +49,8 @@ How to pick the LeetCode problem for a try part:
 | 2.3 | write-a-program-to-reverse-an-array-or-string | Pancake Sorting | Incorrect | 344 Reverse String (old sheet, yes) |
 | 2.4 | array-rotation | 189 Rotate Array | Correct | 189 |
 | 2.4 | print-array-after-it-is-right-rotated-k-times; reversal algorithm | 189 Rotate Array | Unverified | 189, same task |
-| 3.1 | chocolate-distribution-problem | 1681 Minimum Incompatibility (Hard) | Unverified | Wrong match. Proposed: 1984 Minimum Difference Between Highest and Lowest of K Scores (the same problem). Course now shows 455 |
-| 3.1 | k-th-smallest-element-removing-integers-natural-numbers | 1539 Kth Missing Positive Number | Unverified | Good match (k-th number missing from a sorted array). Course now shows 215 |
+| 3.1 | chocolate-distribution-problem | 1681 Minimum Incompatibility (Hard) | Unverified | Wrong match. Proposed: 1984 Minimum Difference Between Highest and Lowest of K Scores (the same problem). Course uses 1984 |
+| 3.1 | k-th-smallest-element-removing-integers-natural-numbers | 1539 Kth Missing Positive Number | Unverified | Good match (k-th number missing from a sorted array). Course uses 1539 |
 | 3.2 | sort-array-according-order-defined-another-array | 1122 Relative Sort Array | Incorrect | 791 Custom Sort String (old sheet, yes) |
 | 4.2 | find-the-point-where-maximum-intervals-overlap | Maximum Number of Events That Can Be Attended | Incorrect | 253 Meeting Rooms II (Premium, old sheet, yes) |
 | 4.2 | check-if-any-two-intervals-overlap-among-a-given-set-of-intervals | Interval List Intersections | Incorrect | 252 Meeting Rooms (Premium, old sheet, yes) |
