@@ -332,13 +332,17 @@ B.flash=(el,cfg,ctx)=>{
   const C=cfg.cards,box=h('div',{class:'board'},h('div',{class:'cap'},cfg.title||'Recap'),cfg.intro?h('p',{html:cfg.intro}):null);el.append(box);
   const main=h('div');box.append(main);
   const KEY='dsa-flash-'+(cfg.key||'deck'),load=()=>{try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}};
-  const play=(fresh)=>{const st=!fresh&&load();let q=st?st.q:C.map((_,i)=>i),back=new Set(st?st.back:[]),miss=new Set(st?st.miss:[]),knew=st?st.knew:0,pos=st?st.pos:0,flip=false;
-    const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify({q,back:[...back],miss:[...miss],knew,pos}))}catch(e){}};
+  const play=(fresh,hist0)=>{const st=!fresh&&load();let q=st?st.q:C.map((_,i)=>i),back=new Set(st?st.back:[]),miss=new Set(st?st.miss:[]),knew=st?st.knew:0,pos=st?st.pos:0,flip=false,hist=hist0||(st&&st.hist)||[];
+    const snap=()=>({q:q.slice(),back:[...back],miss:[...miss],knew,pos});
+    const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify({...snap(),hist:hist.slice(-20)}))}catch(e){}};
+    const undo=()=>{const h0=hist.pop();if(!h0)return;q=h0.q;back=new Set(h0.back);miss=new Set(h0.miss);knew=h0.knew;pos=h0.pos;flip=false;draw()};
+    const tools=()=>{const u=h('button',{class:'btn ghost small',onclick:undo},'↶ Undo last card');if(!hist.length)u.disabled=true;
+      return h('div',{class:'row ftools'},u,h('button',{class:'btn ghost small',onclick:()=>{hist.push(snap());play(true,hist)}},'Start over'))};
     const draw=()=>{main.innerHTML='';keep();
       if(pos>=q.length){const ms=[...miss];
         main.append(h('div',{class:'fdone'},h('div',{class:'fscore'},`${knew} / ${C.length}`),h('div',{},'knew it the first time')));
         if(ms.length){main.append(h('p',{class:'small muted'},'You marked these “Not yet”. Go back to their parts:'),h('ul',{class:'flashmiss'},ms.map(i=>h('li',{},h('a',{href:'#/p/'+C[i].part},C[i].part),' ',h('span',{html:C[i].front})))))}
-        main.append(h('div',{class:'row',style:'margin-top:10px'},h('button',{class:'btn ghost small',onclick:()=>play(true)},'Go through again')));
+        main.append(tools());
         ctx&&ctx.done&&ctx.done();return}
       const i=q[pos],c=C[i],again=pos>=C.length,left=q.length-pos;
       const fin=h('div',{class:'fin'},
@@ -347,14 +351,14 @@ B.flash=(el,cfg,ctx)=>{
       const card=h('div',{class:'fcard',role:'button',tabindex:'0','aria-label':'Flip the card'},fin);
       const deck=h('div',{class:'fdeck'+(left>2?' d2':left>1?' d1':'')},card);
       const acts=h('div',{class:'frow'});
-      const go=(ok)=>{if(ok){if(!again)knew++}else{miss.add(i);if(!back.has(i)){back.add(i);q.push(i)}}
+      const go=(ok)=>{hist.push(snap());if(ok){if(!again)knew++}else{miss.add(i);if(!back.has(i)){back.add(i);q.push(i)}}
         card.classList.add(ok?'outR':'outL');setTimeout(()=>{pos++;flip=false;draw()},matchMedia('(prefers-reduced-motion: reduce)').matches?0:260)};
       const showActs=()=>{acts.innerHTML='';if(!flip){acts.append(h('button',{class:'btn fflip',onclick:doFlip},'Flip'));return}
         acts.append(h('button',{class:'btn fno',onclick:()=>go(false)},'✗ Not yet'),h('button',{class:'btn fyes',onclick:()=>go(true)},'✓ Knew it'))};
       const doFlip=()=>{flip=!flip;card.classList.toggle('flipped',flip);showActs()};
       card.onclick=doFlip;card.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();doFlip()}};
       const done=Math.min(pos,C.length);
-      main.append(h('div',{class:'fprog'},h('div',{class:'fbar'},h('i',{style:`width:${done/C.length*100}%`})),h('span',{class:'small muted'},again?`Again ${pos-C.length+1} of ${q.length-C.length}`:`${pos+1} / ${C.length}`)),deck,acts);
+      main.append(h('div',{class:'fprog'},h('div',{class:'fbar'},h('i',{style:`width:${done/C.length*100}%`})),h('span',{class:'small muted'},again?`Again ${pos-C.length+1} of ${q.length-C.length}`:`${pos+1} / ${C.length}`)),deck,acts,tools());
       showActs()};
     draw()};
   play(false)};
