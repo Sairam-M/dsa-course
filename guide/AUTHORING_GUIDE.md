@@ -198,21 +198,22 @@ Plain words, short sentences, concrete numbers, key terms in bold. Feedback name
 | revchal, rotchal | 2.3 reverse by swapping; 2.4 rotate with reversals (colours behind Hint) |
 | pairtoy, ptrchallenge, pointer | 5.1 two sum toy and challenge; triplet, container and move-zeros walks |
 | chocpick, chocslide, choc | 3.1 in stages: all triplets of 4 packets listed, the learner types each gap and taps the smallest; sorted: every triplet using the smallest packet with gaps hidden, tap the fairest, the rest are crossed out, drop it; challenge: sort, tap each window's first packet, give out the best |
+| cmpsort | 3.2 "you are the comparator": the sort (insertion sort on neighbours) asks which of two highlighted items goes first; Learn blocks a wrong answer and explains it, the challenge applies it (the sort trusts you) and tests the final order and every answer. Rules: asc, desc, lenalpha, marks, order |
 | timeline, merge, tally, swap, range | Old-shape parts (intervals, counting sort, reverse stepper, range puzzle) |
 
 New topics usually need one new board, designed from the objective.
 
 ## Status
 
-- Rebuilt in the new shape: Topic 1 (1.1 to 1.5, plus advanced 1.6), Topic 2 (2.1 to 2.4), 3.1, 5.1. Try parts: 2.2.1, 2.3.1, 2.4.1, 3.1.1, 5.1.1.
-- Still in the old shape: 3.2, 4.1, 4.2, 5.2, 6.1, 7.1, 8.1. Topic quizzes and the checkpoint stay plain quizzes. Next: 3.2, built around the question a comparator answers ("should a come before b?"); at most one gotcha card, no mistakes list.
+- Rebuilt in the new shape: Topic 1 (1.1 to 1.5, plus advanced 1.6), Topic 2 (2.1 to 2.4), 3.1, 3.2, 5.1. Try parts: 2.2.1, 2.3.1, 2.4.1, 3.1.1, 3.2.1, 5.1.1.
+- Still in the old shape: 4.1, 4.2, 5.2, 6.1, 7.1, 8.1. Topic quizzes and the checkpoint stay plain quizzes. Next: 4.1.
 - 3.1 has five tabs (Learn, Challenge, Compare, Code, Quiz): Compare holds the guide's "second problem, good for trade-off comparison". Five tabs fit at 360px.
 - The app is M1 S1 only. M1 S4 onward is not built.
 - Live site: https://sairam-m.github.io/dsa-course/ (GitHub Pages from `docs/`).
 
 ## Open items
 
-- New rules from the teaching decks (templates, dependency line, signals cards, try-first/see-first tags, timer cue and revisit tick in try parts) apply from 3.2 on. Built parts get them in a later sweep; the revisit tick needs app support.
+- New rules from the teaching decks (templates, dependency line, signals cards, try-first/see-first tags, timer cue in try parts) apply from 3.2 on; parts built before 3.2 get them in a later sweep. The Revisit tick is in the app for every try part.
 - Not seen: the guidance videos, and the Stack, Queue, Deque, crossover and KMP quiz forms.
 - Old M1 S1 quiz fixes were not carried over; the new quizzes were written fresh.
 - GFG, LeetCode and Drive links have not been opened.

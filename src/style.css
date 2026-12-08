@@ -179,3 +179,9 @@ pre.stepcode{margin:12px 0 0;padding:8px 10px;font-size:.85rem}
 .cell.strike{text-decoration:line-through}
 .steps{gap:4px;flex-wrap:wrap}
 .steps button{min-width:0;flex:1 1 auto;padding:8px 6px;font-size:.85rem}
+.cell.wide{padding:0 8px}
+.cell.tall{height:52px;padding:0 8px;line-height:1.15;font-size:.9rem}
+.cell .two{display:block;text-align:center}
+.cells.lab .cell.tall{margin-bottom:14px}
+.ticks{display:flex;gap:18px;flex-wrap:wrap}
+.cell small{white-space:nowrap}

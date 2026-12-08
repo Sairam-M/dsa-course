@@ -82,7 +82,8 @@ function renderBlock(b,box,p,ctx){
   else if(b.k==='read')box.append(h('div',{class:'card read'},h('h3',{},'Read'),b.links.map(l=>h('a',{href:l.u,target:'_blank',rel:'noopener'},l.t+' ↗'))));
   else if(b.k==='prac'){mem.tried=mem.tried||{};
     const rows=b.links.map(l=>{const cb=h('input',{type:'checkbox'});cb.checked=!!mem.tried[l.u];cb.onchange=()=>{mem.tried[l.u]=cb.checked?1:0;save();if(cb.checked&&ctx&&ctx.done)ctx.done()};
-      return h('div',{class:'pracrow'},h('a',{href:l.u,target:'_blank',rel:'noopener'},h('span',{class:'tier'},l.tier),l.t+' ↗'),h('label',{class:'tried'},cb,'I tried it'))});
+      mem.revisit=mem.revisit||{};const rv=h('input',{type:'checkbox'});rv.checked=!!mem.revisit[l.u];rv.onchange=()=>{mem.revisit[l.u]=rv.checked?1:0;save()};
+      return h('div',{class:'pracrow'},h('a',{href:l.u,target:'_blank',rel:'noopener'},h('span',{class:'tier'},l.tier),l.t+' ↗'),h('div',{class:'ticks'},h('label',{class:'tried'},cb,'I tried it'),h('label',{class:'tried'},rv,'Revisit')))});
     box.append(h('div',{class:'card prac'},h('h3',{},'Practice'),h('p',{class:'small muted'},'Opens on GeeksforGeeks or LeetCode. Come back here and tick it when you are done.'),rows))}
   else if(b.k==='board')B[b.name](box,b.cfg,ctx);
   else if(b.k==='quiz'){const card=h('div',{class:'card'},h('h3',{},'Check what you picked up'));const total=b.items.length;const sc=h('p',{class:'small muted'});

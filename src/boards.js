@@ -769,3 +769,57 @@ B.numline=(el,cfg,ctx)=>{
   if(!hand)crossed=new Set();
   box.append(h('p',{class:'small muted'},hand?'Array (numbers to remove):':'Removed numbers, sorted:'),chips,prompt,line,info,acts,coach,h('div',{class:'row',style:'margin-top:8px'},h('button',{class:'btn ghost small',onclick:()=>{crossed=new Set();phase=hand?'cross':'ask';idx=0;ans=K;done=false;say(hand?'Tap each array number on the line.':'Answer for the first removed number.');draw()}},'Start over')));
   say(hand?'Tap each array number on the line.':`If nothing were removed, the ${ord(K)} number would be ${K} itself. Start there.`);draw()};
+
+/* 3.2 You are the comparator. The sort (insertion sort, adjacent pairs) asks which of two items goes first.
+   cfg.runs=[{name,rule,ruleText,items,keys,order?,tags?,hint?,doneMsg,next?}], cfg.chal: tabs + tests; wrong answers are applied (the sort trusts you).
+   Learn mode: runs one after another; a wrong answer is explained and not applied. */
+B.cmpsort=(el,cfg,ctx)=>{
+  const RS=cfg.runs,chal=!!cfg.chal,box=h('div',{class:'board'},h('div',{class:'cap'},cfg.title||'Try it'),...(cfg.intro?[h('p',{html:cfg.intro})]:[]));el.append(box);
+  const tabs=h('div',{class:'tabs'}),main=h('div'),passed={};
+  const cmpK=(x,y)=>{for(let i=0;i<x.length;i++){if(x[i]<y[i])return -1;if(x[i]>y[i])return 1}return 0};
+  const lab=(R,it)=>R.rule==='marks'?`${it[0]} ${it[1]}`:String(it);
+  const why=(R,x,y)=>{ // x goes first, y after
+    const L=R.order||[];
+    if(R.rule==='asc')return `${x} is smaller than ${y}, and the rule is small to big.`;
+    if(R.rule==='desc')return `${x} is bigger than ${y}, and the rule is big to small.`;
+    if(R.rule==='lenalpha')return x.length!==y.length?`${x} has ${x.length} letters and ${y} has ${y.length}: shorter first.`:`${x} and ${y} both have ${x.length} letters, so the tie-break decides: A to Z puts ${x} first.`;
+    if(R.rule==='marks')return x[1]!==y[1]?`${x[0]} has ${x[1]} and ${y[0]} has ${y[1]}: higher marks first.`:`${x[0]} and ${y[0]} both have ${x[1]}, so the tie-break decides: names A to Z puts ${x[0]} first.`;
+    const px=L.indexOf(x),py=L.indexOf(y);
+    if(px>=0&&py>=0)return `${x} comes earlier than ${y} in the order list (${L.join(', ')}).`;
+    if(px>=0)return `${x} is in the order list and ${y} is not. Listed numbers come first.`;
+    return `Neither ${x} nor ${y} is in the order list. Unlisted numbers go at the end, smallest first.`};
+  const play=k=>{const R=RS[k],n=R.items.length,ix=R.items.map((_,i)=>i);let a=ix.slice(),i=1,j=1,q=0,bad=0,fin=false,hintOn=false;
+    if(chal)tabs.querySelectorAll('button').forEach((b,t)=>b.classList.toggle('on',t===k));main.innerHTML='';
+    const want=ix.slice().sort((p,r)=>cmpK(R.keys[p],R.keys[r]));
+    const view=h('div'),prompt=h('p'),info=h('p',{class:'small muted'}),coach=h('div',{class:'coach'}),tl=h('ul',{class:'tests'}),nextB=h('button',{class:'btn pri'},R.next||'Next');
+    const say=(t,c)=>{coach.className='coach '+(c||'');coach.innerHTML=t};
+    const tall=R.rule==='marks';
+    const draw=()=>{view.innerHTML='';
+      view.append(h('div',{class:'cells'+(hintOn&&R.tags?' lab':'')},a.map((t,p)=>{const act=!fin&&(p===j-1||p===j);
+        const b=h('button',{class:'cell'+(tall?' tall':' wide')+(act?' hi':'')+(fin?(chal&&a.join()!==want.join()?'':' ok'):''),onclick:()=>tap(p)},tall?h('span',{class:'two'},R.items[t][0],h('br'),R.items[t][1]):lab(R,R.items[t]),hintOn&&R.tags?h('small',{},R.tags[t]):null);if(fin)b.disabled=true;return b})));
+      prompt.innerHTML=fin?'':`Which goes first? Tap it: <b>${lab(R,R.items[a[j-1]])}</b> or <b>${lab(R,R.items[a[j]])}</b>.`;
+      info.innerHTML=`Questions the sort asked: <b>${q}</b>`+(chal?` · answers that broke the rule: <b>${bad}</b>`:'');
+      nextB.style.display=!chal&&fin&&k<RS.length-1?'inline-block':'none';
+      if(chal){const ok1=a.join()===want.join();testList(tl,['The list ends in the order the rule asks for','Every answer follows the rule'],fin?[ok1?'pass':'fail',bad?'fail':'pass']:['wait',bad?'fail':'wait'])}};
+    const finish=pre=>{fin=true;pre=pre?pre+'<br>':'';
+      if(!chal){say(pre+R.doneMsg,'good');if(k===RS.length-1&&ctx&&ctx.done)ctx.done();return}
+      const ok=a.join()===want.join()&&!bad;
+      if(ok){passed[k]=true;say(pre+`<b>All tests pass.</b> ${q} questions, every one answered by the rule. `+(R.doneMsg||''),'good');if(RS.every((_,t)=>passed[t])&&ctx&&ctx.done)ctx.done()}
+      else say((a.join()===want.join()?`The list came out right, but ${bad} answer${bad===1?'':'s'} broke the rule; with other input that comparator would give a wrong order.`:`The rule's order is <b>${want.map(t=>lab(R,R.items[t])).join(', ')}</b>. The sort trusted your answers, so ${bad===1?'one wrong answer':'the wrong answers'} left the list out of order.`)+' Press Start over and try again.','bad')};
+    const tap=p=>{if(fin)return;if(p!==j-1&&p!==j){say('Tap one of the two highlighted items: those are the two the sort is asking about.','bad');return}
+      const L=a[j-1],Rt=a[j],c=cmpK(R.keys[L],R.keys[Rt]),pickRight=p===j,right=c>0;
+      const first=right?Rt:L,second=right?L:Rt,okAns=pickRight===right;
+      if(!okAns&&!chal){say(`Not that one. ${why(R,R.items[first],R.items[second])}`,'bad');return}
+      q++;if(!okAns)bad++;
+      if(pickRight){[a[j-1],a[j]]=[a[j],a[j-1]];j--;if(j===0){i++;j=i}}else{i++;j=i}
+      const msg=okAns?`Yes. ${why(R,R.items[first],R.items[second])} ${pickRight?'The sort swaps them.':'They stay as they are.'}`:`Careful: ${why(R,R.items[first],R.items[second])} The sort trusts your answer and ${pickRight?'swapped them':'left them'} anyway.`;
+      if(i>=n){finish(msg);draw();return}
+      say(msg,okAns?'good':'bad');draw()};
+    nextB.onclick=()=>play(k+1);
+    const hint=h('button',{class:'btn ghost small',onclick:()=>{hintOn=true;say(R.hint||'Read the rule again and apply it to the two highlighted items only.');draw()}},'Hint');
+    main.append(h('p',{html:`<b>Rule:</b> ${R.ruleText}`}),prompt,view,info);
+    if(chal)main.append(h('p',{class:'small muted',style:'margin-top:10px'},'Tests'),tl);
+    main.append(coach,h('div',{class:'row',style:'margin-top:8px'},nextB,chal?hint:null,h('button',{class:'btn ghost small',onclick:()=>play(k)},'Start over')));
+    say(R.start||'The sort starts with the first two items.');draw()};
+  if(chal){RS.forEach((c,t)=>tabs.append(h('button',{onclick:()=>play(t)},c.name)));box.append(tabs)}
+  box.append(main);play(0)};

@@ -986,15 +986,114 @@ part("3.1.1", 3, "Try it: When sorting is the first move", "Solve at least one p
    {"k": "card", "h": "Now try it yourself", "p": ["Reading and playing are not the same as solving a problem on your own. Interviews test whether you can write it, from a blank page, without help.", "Pick the first problem below and give it a real try before you look anything up: about 20 minutes. If you get stuck, read a solution, then close it and write it again from memory the next day. Tick each one you try.", "<b>Best on a laptop:</b> you will be writing code."]},
    prac(("Chocolate distribution problem", g("chocolate-distribution-problem"), "Target practice: write it yourself"), ("K-th smallest number after removing some natural numbers", g("k-th-smallest-element-removing-integers-natural-numbers"), "Try first, then read the walkthrough"), ("1984. Minimum Difference Between Highest and Lowest of K Scores", "https://leetcode.com/problems/minimum-difference-between-highest-and-lowest-of-k-scores/", "LeetCode"), ("1539. Kth Missing Positive Number", "https://leetcode.com/problems/kth-missing-positive-number/", "LeetCode")),
    kind="try")
+# ----- 3.2 comparators: data, every count checked by running the same insertion sort the board uses -----
+def ins_sort(items, key):
+    a = list(items); q = 0
+    for i in range(1, len(a)):
+        j = i
+        while j > 0:
+            q += 1
+            if key(a[j]) < key(a[j - 1]): a[j], a[j - 1] = a[j - 1], a[j]; j -= 1
+            else: break
+    return a, q
+CMP_NUM = [7, 3, 9, 1]
+CMP_WORDS = ["date", "fig", "apple", "kiwi", "pear"]
+CMP_ORD, CMP_A = [2, 1, 8], [7, 1, 8, 2, 3]
+CMP_ST = [("Ravi", 72), ("Asha", 85), ("Meena", 72), ("Dev", 85)]
+_pos = {v: i for i, v in enumerate(CMP_ORD)}
+k_ord = lambda x: (_pos.get(x, len(CMP_ORD)), x)
+k_st = lambda s: (-s[1], s[0])
+assert ins_sort(CMP_NUM, lambda x: x) == ([1, 3, 7, 9], 5)
+assert ins_sort(CMP_NUM, lambda x: -x) == ([9, 7, 3, 1], 4)
+assert ins_sort(CMP_WORDS, lambda w: (len(w), w)) == (["fig", "date", "kiwi", "pear", "apple"], 6)
+assert ins_sort(CMP_A, k_ord) == ([2, 1, 8, 3, 7], 8)
+assert ins_sort(CMP_ST, k_st) == ([("Asha", 85), ("Dev", 85), ("Meena", 72), ("Ravi", 72)], 6)
+CMP_RUNS = [
+ {"rule": "asc", "ruleText": "small to big.", "items": CMP_NUM, "keys": [[x] for x in CMP_NUM],
+  "start": "The sort starts with the first two numbers.", "next": "Same numbers, big to small",
+  "doneMsg": f"Sorted small to big, with {ins_sort(CMP_NUM, lambda x: x)[1]} answers from you. The sort did the moving; you only said which of two goes first. Now flip the rule."},
+ {"rule": "desc", "ruleText": "big to small.", "items": CMP_NUM, "keys": [[-x] for x in CMP_NUM],
+  "start": "Same four numbers, same sort. Only the rule has changed.",
+  "doneMsg": f"Big to small, with {ins_sort(CMP_NUM, lambda x: -x)[1]} answers. The sort was the same; only your answer to “which goes first?” changed. That answer is all a <b>comparator</b> is."}]
+CMP_WRUN = [{"rule": "lenalpha", "ruleText": "shorter word first. If two words have the same length, A to Z.", "items": CMP_WORDS, "keys": [[len(w), w] for w in CMP_WORDS],
+  "start": "Look at the lengths first. Only when they tie, look at the letters.",
+  "doneMsg": f"Done: {', '.join(ins_sort(CMP_WORDS, lambda w: (len(w), w))[0])}. Twice the lengths tied (date and kiwi, kiwi and pear) and the second level decided."}]
+CMP_CH = [
+ {"name": "Order list", "rule": "order", "order": CMP_ORD, "items": CMP_A, "keys": [list(k_ord(x)) for x in CMP_A],
+  "ruleText": f"numbers in the order list <b>{', '.join(map(str, CMP_ORD))}</b> come first, in that order. Numbers not in the list go after them, smallest first.",
+  "tags": [["1st", "2nd", "3rd"][_pos[x]] if x in _pos else "after" for x in CMP_A],
+  "hint": "Each number now shows where it sits in the order list: 1st, 2nd, 3rd. An earlier place goes first. “after” means not in the list: it goes after every listed number, and between two of those the smaller goes first.",
+  "start": "The sort asks about two numbers at a time. Answer by the rule.",
+  "doneMsg": "Your rule had three cases: both listed, one listed, neither listed. The Code tab turns them into one key."},
+ {"name": "Marks", "rule": "marks", "items": [list(s) for s in CMP_ST], "keys": [[-m, n] for n, m in CMP_ST],
+  "ruleText": "higher marks first. Same marks: names A to Z.",
+  "hint": "Compare the marks first: higher goes first. Only if the marks are equal, compare the names: A to Z.",
+  "start": "The sort asks about two students at a time. Answer by the rule.",
+  "doneMsg": "Big to small on marks, small to big on names: one rule, two directions."}]
+GFG_A1, GFG_A2 = [2, 1, 2, 5, 7, 1, 9, 3, 6, 8, 8], [2, 1, 8, 3]
+_p2 = {v: i for i, v in enumerate(GFG_A2)}
+GFG_OUT = sorted(GFG_A1, key=lambda x: (_p2.get(x, len(GFG_A2)), x))
+assert GFG_OUT == [2, 2, 1, 1, 8, 8, 3, 5, 6, 7, 9]
+QO = ["plum", "ant", "grape", "bee", "kiwi"]
+QO_OUT = sorted(QO, key=lambda w: (len(w), w))
+assert QO_OUT == ["ant", "bee", "kiwi", "plum", "grape"]
+QW = ["banana", "fig", "kiwi", "apple", "plum"]
+QW_RULE = sorted(QW, key=lambda w: (-len(w), w))
+assert QW_RULE == ["banana", "apple", "kiwi", "plum", "fig"]
+QST = [("Lina", 64), ("Arun", 91), ("Zoya", 91), ("Bala", 64)]
+assert sorted(QST, key=lambda s: (-s[1], s[0])) == [("Arun", 91), ("Zoya", 91), ("Bala", 64), ("Lina", 64)]
+assert sorted(QST, key=lambda s: (s[1], s[0]), reverse=True) == [("Zoya", 91), ("Arun", 91), ("Lina", 64), ("Bala", 64)]
+assert (-2_000_000_000 - 2_000_000_000 + 2**31) % 2**32 - 2**31 == 294967296
+CMP_LANG = [
+ ["Small to big", "a.sort()", "Arrays.sort(a);", "sort(a.begin(), a.end());"],
+ ["Big to small", "a.sort(reverse=True)", "Arrays.sort(b, Collections.reverseOrder());  // b is Integer[]", "sort(a.begin(), a.end(), greater<int>());"],
+ ["Your own rule", "a.sort(key=lambda x: ...)", "Arrays.sort(b, (x, y) -> ...);  // b is Integer[]", "sort(a.begin(), a.end(), [](int x, int y) { return ...; });"]]
+
 part("3.2", 3, "Comparators", "Sort ascending, descending and with a custom rule.",
- card("The comparator contract", "A comparator answers: should a come before b? In Python you pass <code>key=</code> and the list is ordered by that key. In Java and C++ you return a negative, zero or positive number (Java) or true when a should come first (C++). Mixing these up is the most common bug.", "[Sairam to add: the common mistakes per language]"),
- read(("Language docs for custom comparators", "https://docs.python.org/3/howto/sorting.html")),
- prac(("Sort an array according to the order defined by another array", g("sort-array-according-order-defined-another-array"), "Practice"), ("791. Custom Sort String", "https://leetcode.com/problems/custom-sort-string/", "LeetCode")),
- quiz(
-  order("Sort these by length first, and alphabetically when the lengths tie: pear, fig, apple, kiwi, date. Put them in the final order.", ["fig", "date", "kiwi", "pear", "apple"], "Length 3: fig. Length 4: date, kiwi, pear (alphabetical). Length 5: apple. In Python: key=lambda w: (len(w), w)."),
-  mcq("What order does this give for [4, 1, 3, 2]?", "[4, 3, 2, 1]", ["[1, 2, 3, 4]", "[4, 1, 3, 2]"], "The key is the negative value, so larger numbers have smaller keys and come first.", code="sorted(a, key=lambda x: -x)"),
-  mcq("For the most non-overlapping intervals among (1,4), (2,3), (3,5), (5,7), which sort key lets the greedy pick work?", "End time", ["Start time", "Length"], f"By end: (2,3), (3,5), (5,7) gives {max_nonoverlap(NO, lambda x: x[1])}. By start the greedy picks (1,4) first and ends with {max_nonoverlap(NO, lambda x: x[0])}."),
-))
+ steps=[
+  step("learn", "Learn",
+   card("Sorting your way", "In 3.1 you sorted numbers small to big. Real problems want other orders: a leaderboard goes <b>big to small</b>, a word list goes <b>by length</b>, students go <b>by marks, and by name when marks tie</b>.", "The library sort handles every one of these. You only have to tell it one thing."),
+   card("The one question a sort asks", "A sort never looks at the whole list at once. It picks <b>two items</b> and asks: <b>which goes first?</b> It moves them by your answer, then asks about another pair.", "Below, you answer for the sort. The rule is given; the sort decides which pair to ask about."),
+   board("cmpsort", title="Step 1: you are the comparator", runs=CMP_RUNS),
+   card("Small to big, big to small, in code", "Every language sorts small to big unless you say otherwise. For big to small you ask for the reverse order."),
+   {"k": "langtable", "rows": CMP_LANG, "note": "Java can only take a rule for objects such as Integer[] or a List, not for an int[]. Python’s key= and the rule in Java and C++ come next."},
+   card("A rule with two levels", f"Sort these words: <b>{', '.join(CMP_WORDS)}</b>. Rule: <b>shorter word first</b>. When two words have the same length, that level cannot decide, so a second level does: <b>A to Z</b>. The second level is the <b>tie-break</b>."),
+   board("cmpsort", title="Step 2: a rule with a tie-break", runs=CMP_WRUN),
+   card("Writing the rule in your language", "<b>Python</b> asks <i>what to sort by</i>: a <b>key</b> for each item. The key <code>(len(w), w)</code> is a pair, and pairs compare by the first part, then by the second on a tie.", "<b>Java</b> asks <i>which goes first</i>: <code>compare(x, y)</code> returns a negative number if x goes first, a positive number if y goes first, and 0 for a tie.", "<b>C++</b> asks <i>must x go first?</i>: <code>comp(x, y)</code> returns true only if x must go before y, and false for a tie."),
+   {"k": "code", "langs": CODE["words"], "cap": None},
+   card("When a problem needs your own rule", "Look for <b>“sort by …”</b> with something other than the value itself, <b>“if equal, then by …”</b>, <b>“in the order given by …”</b>, or records with several fields (name and marks, start and end). Each is a rule you write as a key or a comparator."),
+   soft("Say it in an interview", "“The library sort is O(n log n); I just give it the rule. Here the rule is length, then alphabetical, so in Python the key is (len(w), w). In Java I’d return Integer.compare on the lengths and fall back to compareTo; in C++ I’d return true only when x must come first.”"),
+   nxt("Try the challenge", "challenge")),
+  step("challenge", "Challenge",
+   board("cmpsort", chal=True, title="Answer for the sort", intro="New rules. The sort trusts every answer you give, so a wrong answer can leave the list out of order. Each tab has two tests.", runs=CMP_CH),
+   {"k": "prompt", "h": "Want your own rules?", "blurb": "Copy this prompt into your favourite AI chat to get a visualizer for your own items and rules.", "text": P_VIZ("custom sorting rules: a sort that asks the learner which of two items goes first, under a rule the learner picks", ["The learner types a list of items (numbers, words, or name-and-marks pairs) and picks a rule: small to big, big to small, by length then A to Z, by marks high to low then name, or by the order of a second list.", "Run insertion sort one comparison at a time. For each comparison highlight the two items and ask the learner which goes first, then explain the rule's answer in one sentence.", "Show the key the rule gives each item (for example (length, word)), and count the comparisons."], "a list of items and a rule")},
+   nxt("Code", "practice")),
+  step("practice", "Code",
+   card("The problem: sort by another array’s order", f"You get two arrays. Sort the first so that its numbers follow the order of the second. Numbers not in the second array go at the end, smallest first.", f"Example: <b>{GFG_A1}</b> by the order <b>{GFG_A2}</b> gives <b>{GFG_OUT}</b>."),
+   card("Turn the three cases into one key", "Give each number its <b>place</b> in the order array: 2 is place 0, 1 is place 1, and so on. A number not in it gets place <b>len(order)</b>, after every real place. Sort by the pair <b>(place, number)</b>: the place puts listed numbers in order, and the number breaks the tie between unlisted ones.", "Look up the places in a map (value to place) built once, so each comparison is O(1). Total: O(m) to build it and O(n log n) to sort."),
+   {"k": "code", "langs": CODE["relsort"], "cap": None},
+   {"k": "prompt", "h": "Trace the code with an AI tutor", "blurb": "Copy this prompt into your favourite AI chat. It does the first few steps of a trace table for you, then asks you to fill in each next row and checks it by running the code. It uses the language you picked above.", "by": P_WALK("sorting an array by the order of another array, with a key of (place in the order, value)", CODE["relsort"], "the map of places, then for each comparison the two numbers, their places, and which goes first")},
+   card("The lines that matter", "<b>The default place.</b> <code>pos.get(x, last)</code> (Java <code>getOrDefault</code>, C++ the <code>count</code> check) gives every unlisted number the same place, after all listed ones. Leave the default out and Python fails on an unlisted number, while C++’s <code>pos[x]</code> would quietly insert it with place 0, putting it first.", "<b>The tie-break.</b> Without the second part, unlisted numbers are not put smallest first. Python and Java keep them in the order they came in (their sorts are stable); C++ <code>sort</code> promises no order at all."),
+   card("Two traps in Java and C++", "<b>Java:</b> do not return <code>x - y</code>. For x = −2,000,000,000 and y = 2,000,000,000 it overflows to <b>294,967,296</b>, a positive number, so the order comes out wrong. Use <code>Integer.compare(x, y)</code>.", "<b>C++:</b> use <code>&lt;</code>, never <code>&lt;=</code>. The comparator must return false for equal items; <code>&lt;=</code> breaks that rule and <code>sort</code> can crash or read past the array."),
+   nxt("Check yourself", "quiz")),
+  step("quiz", "Quiz",
+   quiz(
+    order(f"Sort these by length first, and A to Z when the lengths tie: {', '.join(QO)}. Put them in the final order.", QO_OUT, "Length 3: ant, bee (A to Z). Length 4: kiwi, plum. Length 5: grape."),
+    mcq("What order does this give for [4, 1, 3, 2]?", "[4, 3, 2, 1]", ["[1, 2, 3, 4]", "[4, 1, 3, 2]"], "The key is the negative value, so larger numbers have smaller keys and come first.", code="sorted(a, key=lambda x: -x)"),
+    mcq(f"Which rule gives the order <b>{', '.join(QW_RULE)}</b>?", "Longer words first; same length, A to Z", ["Shorter words first; same length, A to Z", "Longer words first; same length, Z to A", "A to Z only"], "banana (6), apple (5), then kiwi and plum (4) in A to Z order, then fig (3)."),
+    mcq("A Java comparator returns a <b>negative</b> number for compare(x, y). What does the sort do?", "Puts x before y", ["Puts y before x", "Treats x and y as equal", "Throws an error"], "Negative: x first. Positive: y first. Zero: a tie."),
+    mcq("In C++, which comparator sorts big to small?", "return x > y;", ["return x >= y;", "return x < y;", "return x - y;"], "It must be true only when x must go first. >= is also true for equal items, which breaks sort’s rule; x - y is true for any two different numbers."),
+    mcq(f"Students {', '.join(f'{n} {m}' for n, m in QST)}. Higher marks first, ties A to Z. Which plan works?", "Sort by the pair (minus marks, name)", ["Sort by the pair (marks, name), then reverse the whole order", "Sort by the pair (marks, name)", "Sort by minus marks only"], "Negating the marks flips only that level. Reversing the whole order flips both levels, so ties come out Z to A: Zoya before Arun. Marks alone leaves ties in no promised order."),
+    mcq(f"Sort {GFG_A1} by the order {GFG_A2}, unlisted numbers last and smallest first. What comes right after the two 8s?", "3", ["5", "9", "2"], f"Result: {GFG_OUT}. The listed numbers come in the order 2, 1, 8, 3, then 5, 6, 7, 9."),
+    mcq("Why is <code>return x - y;</code> a risky Java comparator?", "x − y can overflow and flip its sign", ["It sorts big to small", "Java needs a boolean", "It is slower than Integer.compare"], "−2,000,000,000 − 2,000,000,000 overflows to 294,967,296, which says y goes first when x is smaller."),
+   ),
+   {"k": "prompt", "h": "Want more questions?", "blurb": "Copy this prompt into your favourite AI chat to get a fresh set of questions on this topic.", "text": P_QUIZ("sorting ascending, descending and with a custom rule: Python key functions, Java comparators, C++ comparators, tie-breaks, sorting by the order of another array", "Sort ascending, descending and with a custom rule.", "Include questions in Python, Java and C++, and at least two on tie-breaks")},
+   {"k": "link", "label": "Now try it yourself", "href": "#/p/3.2.1"}
+  )])
+part("3.2.1", 3, "Try it: Comparators", "Solve at least one problem on your own, from a blank page.",
+   {"k": "card", "h": "Now try it yourself", "p": ["Reading and playing are not the same as solving a problem on your own. Interviews test whether you can write it, from a blank page, without help.", "Set a timer for 20 to 30 minutes and give the first problem a real try before you look anything up. If you get stuck, read a solution, then close it and write it again from memory the next day. Tick each one you try, and tick Revisit for any you want to come back to.", "On LeetCode: read the constraints, use the hints, and plan in a comment block before you code. Read the top discussions after.", "<b>Best on a laptop:</b> you will be writing code."]},
+   prac(("791. Custom Sort String", "https://leetcode.com/problems/custom-sort-string/", "LeetCode · Try first"), ("Sort an array according to the order defined by another array", g("sort-array-according-order-defined-another-array"), "Target practice: write it without looking at the Code tab")),
+   kind="try")
 
 # ===== Topic 4 =====
 part("4.1", 4, "Input formats and events", "Read the different input formats for intervals.",

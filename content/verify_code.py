@@ -265,6 +265,48 @@ CODE["sortcalls"] = {
 "py": "a = [5, 2, 9, 1]\nb = sorted(a)\na.sort()",
 "java": "int[] a = {5, 2, 9, 1};\nint[] b = a.clone(); Arrays.sort(b);\nArrays.sort(a);",
 "cpp": "vector<int> a{5, 2, 9, 1};\nvector<int> b = a; sort(b.begin(), b.end());\nsort(a.begin(), a.end());"}
+CODE["words"] = {
+"py": """words.sort(key=lambda w: (len(w), w))
+# key: the pair (length, word). Pairs compare
+# by length first, then by the word on a tie.""",
+"java": """Arrays.sort(words, (x, y) -> {
+    if (x.length() != y.length())
+        return Integer.compare(x.length(), y.length());
+    return x.compareTo(y);   // same length: A to Z
+});
+// negative: x first; positive: y first; 0: tie""",
+"cpp": """sort(words.begin(), words.end(),
+     [](const string& x, const string& y) {
+    if (x.size() != y.size())
+        return x.size() < y.size();
+    return x < y;            // same length: A to Z
+});
+// true only when x must go before y"""}
+CODE["relsort"] = {
+"py": """def sort_by_order(a, order):
+    pos = {v: i for i, v in enumerate(order)}   # value -> place in order
+    last = len(order)                           # unlisted go after all
+    a.sort(key=lambda x: (pos.get(x, last), x))""",
+"java": """static void sortByOrder(Integer[] a, int[] order) {
+    Map<Integer, Integer> pos = new HashMap<>();   // value -> place in order
+    for (int i = 0; i < order.length; i++) pos.put(order[i], i);
+    int last = order.length;                       // unlisted go after all
+    Arrays.sort(a, (x, y) -> {
+        int px = pos.getOrDefault(x, last), py = pos.getOrDefault(y, last);
+        if (px != py) return Integer.compare(px, py);
+        return Integer.compare(x, y);              // both unlisted: small first
+    });
+}""",
+"cpp": """void sortByOrder(vector<int>& a, const vector<int>& order) {
+    unordered_map<int, int> pos;                   // value -> place in order
+    for (int i = 0; i < (int)order.size(); i++) pos[order[i]] = i;
+    int last = order.size();                       // unlisted go after all
+    auto p = [&](int x) { return pos.count(x) ? pos[x] : last; };
+    sort(a.begin(), a.end(), [&](int x, int y) {
+        if (p(x) != p(y)) return p(x) < p(y);
+        return x < y;                              // both unlisted: small first
+    });
+}"""}
 def run(cmd, **k): return subprocess.run(cmd, capture_output=True, text=True, **k)
 def verify():
     d = pathlib.Path(tempfile.mkdtemp(prefix="codechk_"))
@@ -365,5 +407,34 @@ int main(){ vector<int> p{7, 3, 2, 4, 9, 12, 56}, q = p; cout << minGap(p, 3) <<
     r = run(["g++", "-std=c++17", "k.cpp", "-o", "k"], cwd=d); assert r.returncode == 0, r.stderr
     r = run(["./k"], cwd=d); assert r.stdout.split("\n")[:3] == ["2 7", "10 9 5", "1 2 5 9 1 2 5 9 "], repr(r.stdout)
     ns = {}; exec(CODE["sortcalls"]["py"], ns); assert ns["a"] == ns["b"] == [1, 2, 5, 9]
+    # ----- 3.2: comparators -----
+    ns = {}; exec(CODE["relsort"]["py"], ns)
+    rnd2 = random.Random(11)
+    for _ in range(300):
+        order = rnd2.sample(range(1, 15), rnd2.randint(0, 6)); a = [rnd2.randint(1, 14) for _ in range(rnd2.randint(0, 12))]
+        exp = [x for v in order for x in a if x == v] + sorted(x for x in a if x not in order)
+        b = a[:]; ns["sort_by_order"](b, order); assert b == exp, (a, order, b)
+    G1, G2 = [2, 1, 2, 5, 7, 1, 9, 3, 6, 8, 8], [2, 1, 8, 3]
+    b = G1[:]; ns["sort_by_order"](b, G2); assert b == [2, 2, 1, 1, 8, 8, 3, 5, 6, 7, 9]
+    W = ["date", "fig", "apple", "kiwi", "pear"]
+    ns = {"words": W[:]}; exec(CODE["words"]["py"], ns); assert ns["words"] == ["fig", "date", "kiwi", "pear", "apple"]
+    (d/"C.java").write_text("import java.util.*;\npublic class C {\n" + textwrap.indent(CODE["relsort"]["java"], "    ") + """
+    public static void main(String[] args) {
+        Integer[] a = {2, 1, 2, 5, 7, 1, 9, 3, 6, 8, 8}; sortByOrder(a, new int[]{2, 1, 8, 3}); System.out.println(Arrays.toString(a));
+        String[] words = {"date", "fig", "apple", "kiwi", "pear"};
+""" + textwrap.indent(CODE["words"]["java"], "        ") + """
+        System.out.println(Arrays.toString(words));
+        int p = -2000000000, q = 2000000000; System.out.println((p - q) + " " + Integer.compare(p, q));
+    }
+}""")
+    r = run(["javac", "C.java"], cwd=d); assert r.returncode == 0, r.stderr
+    r = run(["java", "C"], cwd=d); assert r.stdout.split("\n")[:3] == ["[2, 2, 1, 1, 8, 8, 3, 5, 6, 7, 9]", "[fig, date, kiwi, pear, apple]", "294967296 -1"], r.stdout
+    (d/"c.cpp").write_text("#include <bits/stdc++.h>\nusing namespace std;\n" + CODE["relsort"]["cpp"] + """
+int main(){ vector<int> a{2, 1, 2, 5, 7, 1, 9, 3, 6, 8, 8}; sortByOrder(a, {2, 1, 8, 3}); for (int v : a) cout << v << " "; cout << "\\n";
+  vector<string> words{"date", "fig", "apple", "kiwi", "pear"};
+""" + textwrap.indent(CODE["words"]["cpp"], "  ") + """
+  for (auto& w : words) cout << w << " "; cout << "\\n"; }""")
+    r = run(["g++", "-std=c++17", "c.cpp", "-o", "c"], cwd=d); assert r.returncode == 0, r.stderr
+    r = run(["./c"], cwd=d); assert r.stdout.split("\n")[:2] == ["2 2 1 1 8 8 3 5 6 7 9 ", "fig date kiwi pear apple "], repr(r.stdout)
     return True
 if __name__ == "__main__": print(verify())

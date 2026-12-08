@@ -17,7 +17,7 @@ Module 1 Segment 1, from Sairam's guide doc (`guide_doc_module_1_seg_1.pdf`, whi
 | 2.3 Reverse | Write reverse for an array (Obj 3) | Rebuilt + 2.3.1 |
 | 2.4 Rotate on top of reverse | Build rotate from reverse and give the complexity of both (Obj 4, 5) | Rebuilt + 2.4.1 |
 | 3.1 When sorting is the first move | Spot problems that become easy after a sort, and walk through their solutions (Obj 1, 2). Builds on the sorted-array facts in 2.2 | Rebuilt + 3.1.1 |
-| 3.2 Comparators | Sort ascending, descending and with a custom rule (Obj 3). Builds on sorting in 3.1 | Old shape |
+| 3.2 Comparators | Sort ascending, descending and with a custom rule (Obj 3). Builds on sorting in 3.1 | Rebuilt + 3.2.1 |
 | 4.1 Input formats and events | Read the different input formats for intervals (Obj 1). Builds on choosing a sort key in Topic 3 | Old shape |
 | 4.2 Sorting and traversal | Pick the sort key and the traversal for an interval problem (Obj 2) | Old shape |
 | 5.1 Two sum on a sorted array | Say why sorting helps, which pointer moves for a given sum, and code it (Obj 1 to 3) | Rebuilt + 5.1.1 |
