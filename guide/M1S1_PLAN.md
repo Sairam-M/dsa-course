@@ -66,7 +66,7 @@ How to pick the LeetCode problem for a try part:
 | 7.1 | segregate-even-odd-numbers-set-3 | 905 Sort Array By Parity | Unverified | 905, same task |
 | 7.1 | rearrange-array-such-that-even-positioned-are-greater-than-odd | 280 Wiggle Sort (Premium) | Unverified | 280, same task |
 | 7.1 | rearrange-array-maximum-minimum-form | 280 Wiggle Sort (Premium) | Unverified | Weak. No LeetCode |
-| 7.1 | rearrange-positive-and-negative-numbers-publish | 922 Sort Array By Parity II | Unverified | Close match. Course uses 2149 Rearrange Array Elements by Sign, labelled close match |
+| 7.1 | rearrange-positive-and-negative-numbers-publish | 922 Sort Array By Parity II | Unverified | Close match. Course uses 2149 Rearrange Array Elements by Sign, labelled close match (Sairam, 8 Dec: fine, it blends a few concepts) |
 | 8.1 | (LeetCode link on the sheet) | 11 Container With Most Water | Not Applicable | 11 |
 
 The judgements in the Use column for Unverified rows are mine and need Sairam's check. 1984 and 2149 are not on either sheet.

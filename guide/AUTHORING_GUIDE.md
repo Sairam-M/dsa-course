@@ -228,7 +228,7 @@ New topics usually need one new board, designed from the objective.
 
 - Every M1 S1 part is rebuilt in the new shape: Topic 1 (1.1 to 1.5, plus advanced 1.6), Topic 2 (2.1 to 2.4), 3.1, 3.2, Topic 4 (4.1, 4.2), Topic 5 (5.1, 5.2), 6.1, 7.1, 8.1 (built together on 8 Dec at Sairam's request). Try parts: 2.2.1, 2.3.1, 2.4.1, 3.1.1, 3.2.1, 4.2.1, 5.1.1, 5.2.1, 6.1.1, 7.1.1, 8.1.1. The recap has 20 cards.
 - Topic quizzes and the checkpoint stay plain quizzes. Next: Sairam's review of 6.1 to 8.1, then M1 S4 (needs its guide doc).
-- 6.1 teaches count and replace and the index approach (Sairam's Array deck). The deck's third special-sort approach, the pointer approach for 0s, 1s and 2s, sits in 7.1 as "three groups" because it builds on read and write pointers.
+- 6.1 teaches count and replace and the index approach (Sairam's Array deck). The deck's third special-sort approach, the pointer approach for 0s, 1s and 2s, sits in 7.1 as "three groups" because it builds on read and write pointers (Sairam agreed, 8 Dec).
 - 8.1 is try-first: a Try it first card after the toy sends the learner to 8.1.1 before the walkthrough.
 - 3.1 has five tabs (Learn, Challenge, Compare, Code, Quiz): Compare holds the guide's "second problem, good for trade-off comparison". Five tabs fit at 360px.
 - The app is M1 S1 only. M1 S4 onward is not built.
