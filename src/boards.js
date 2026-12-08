@@ -823,3 +823,31 @@ B.cmpsort=(el,cfg,ctx)=>{
     say(R.start||'The sort starts with the first two items.');draw()};
   if(chal){RS.forEach((c,t)=>tabs.append(h('button',{onclick:()=>play(t)},c.name)));box.append(tabs)}
   box.append(main);play(0)};
+
+/* 3.2 bridge: build the comparator. Fill each blank of the code, run it on the items, compare with the rule's order.
+   cfg.items, cfg.target (rule order, from Python), cfg.order (for place features), cfg.tpl {py,java,cpp} with {0},{1}, cfg.slots=[{label,right,opts:[{id,py,java,cpp,msg}]}] */
+B.cmpbuild=(el,cfg,ctx)=>{
+  const L=cfg.order||[],pos=x=>L.indexOf(x);
+  const FE={lenA:[w=>w.length,1],lenD:[w=>w.length,-1],wordA:[w=>w,1],wordD:[w=>w,-1],first:[w=>w[0],1],
+    placeLast:[x=>pos(x)<0?L.length:pos(x),1],placeZero:[x=>pos(x)<0?0:pos(x),1],placeNeg:[x=>pos(x)<0?-1:pos(x),1],valA:[x=>x,1],valD:[x=>x,-1],none:[x=>0,1]};
+  const box=h('div',{class:'board'},h('div',{class:'cap'},cfg.title||'Build it'),cfg.intro?h('p',{html:cfg.intro}):null);el.append(box);
+  const pick=cfg.slots.map(()=>null);let ran=false,won=false;
+  const pre=h('pre',{class:'buildcode'}),rows=h('div'),runB=h('button',{class:'btn pri'},'Run it on the items'),out=h('div'),tl=h('ul',{class:'tests'}),coach=h('div',{class:'coach'});
+  const say=(t,c)=>{coach.className='coach '+(c||'');coach.innerHTML=t};
+  const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const fmtI=x=>typeof x==='string'?x:String(x);
+  const result=()=>{const lv=pick.map(i=>FE[i]);return cfg.items.slice().sort((a,b)=>{for(const [f,d] of lv){const p=f(a),q=f(b);if(p<q)return -d;if(p>q)return d}return 0})};
+  const draw=()=>{const l=curLang(),t=cfg.tpl[l]||cfg.tpl.py;
+    pre.innerHTML=esc(t).replace(/\{(\d)\}/g,(_,i)=>{const o=pick[i]===null?null:cfg.slots[i].opts.find(o=>o.id===pick[i]);return `<span class="blank${o?' on':''}">${o?esc(o[l]):'  '+(+i+1)+'  '}</span>`});
+    rows.innerHTML='';cfg.slots.forEach((s,i)=>{rows.append(h('p',{class:'small muted',style:'margin:10px 0 4px'},`Blank ${i+1}: ${s.label}`),h('div',{class:'chips'},s.opts.filter(o=>o[l]).map(o=>{const b=h('button',{class:'chip code'+(pick[i]===o.id?' win':''),onclick:()=>{pick[i]=o.id;ran=false;out.innerHTML='';say('Run it to see the order this code gives.');draw()}},o[l]||o.py);return b})))});
+    runB.disabled=pick.some(x=>x===null);
+    testList(tl,['Every blank is filled',"The code’s order matches the rule"],[pick.every(x=>x!==null)?'pass':'wait',ran?(won?'pass':'fail'):'wait'])};
+  runB.onclick=()=>{const r=result(),ok=r.map(fmtI).join()===cfg.target.map(fmtI).join();ran=true;
+    out.innerHTML='';out.append(h('p',{class:'small muted',style:'margin:8px 0 0'},'Your code gives:'),h('div',{class:'cells'},r.map((v,i)=>h('div',{class:'cell wide'+(fmtI(v)===fmtI(cfg.target[i])?' ok':' bad')},fmtI(v)))));
+    if(ok){won=true;say(`It matches the rule: <b>${cfg.target.map(fmtI).join(', ')}</b>. ${cfg.doneMsg||''}`,'good');ctx&&ctx.done&&ctx.done()}
+    else{const i=pick.findIndex((p,k)=>p!==cfg.slots[k].right),o=cfg.slots[i].opts.find(o=>o.id===pick[i]);
+      say(`Not the rule’s order (it is ${cfg.target.map(fmtI).join(', ')}). Blank ${i+1}: ${o.msg}`,'bad')}
+    draw()};
+  onLang(box,()=>{pick.fill(null);ran=false;won=false;out.innerHTML='';say('New language: fill the blanks again.');draw()});
+  box.append(h('p',{class:'small muted'},'Items: '+cfg.items.map(fmtI).join(', ')),pre,rows,h('div',{class:'row',style:'margin-top:10px'},runB),out,h('p',{class:'small muted',style:'margin-top:10px'},'Tests'),tl,coach);
+  say('Tap a choice for each blank, then run the code.');draw()};

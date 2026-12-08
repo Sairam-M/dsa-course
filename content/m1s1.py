@@ -1044,6 +1044,46 @@ QST = [("Lina", 64), ("Arun", 91), ("Zoya", 91), ("Bala", 64)]
 assert sorted(QST, key=lambda s: (-s[1], s[0])) == [("Arun", 91), ("Zoya", 91), ("Bala", 64), ("Lina", 64)]
 assert sorted(QST, key=lambda s: (s[1], s[0]), reverse=True) == [("Zoya", 91), ("Arun", 91), ("Lina", 64), ("Bala", 64)]
 assert (-2_000_000_000 - 2_000_000_000 + 2**31) % 2**32 - 2**31 == 294967296
+BW = ["plum", "fig", "kiwi", "apple", "date"]
+BW_OUT = sorted(BW, key=lambda w: (len(w), w))
+assert BW_OUT == ["fig", "date", "kiwi", "plum", "apple"]
+assert sorted(BW, key=lambda w: (len(w), 0)) != BW_OUT and sorted(BW, key=lambda w: (-len(w), w)) != BW_OUT
+BUILD_WORDS = dict(title="Step 3: from your answers to code", items=BW, target=BW_OUT,
+ intro="Same rule, new words. Your two answers from Step 2 become the two blanks: first the length, then the tie-break. Fill them, then run the code.",
+ tpl={"py": "words.sort(key=lambda w: ({0}, {1}))",
+      "java": "Arrays.sort(words, (x, y) -> {\n    int c = {0};\n    if (c != 0) return c;\n    return {1};\n});",
+      "cpp": "sort(words.begin(), words.end(),\n     [](const string& x, const string& y) {\n    if (x.size() != y.size())\n        return {0};\n    return {1};\n});"},
+ slots=[{"label": "the first level: length", "right": "lenA", "opts": [
+   {"id": "lenA", "py": "len(w)", "java": "Integer.compare(x.length(), y.length())", "cpp": "x.size() < y.size()", "msg": "this puts shorter words first."},
+   {"id": "lenD", "py": "-len(w)", "java": "Integer.compare(y.length(), x.length())", "cpp": "x.size() > y.size()", "msg": "this puts longer words first, but the rule says shorter first."}]},
+  {"label": "the tie-break, used only when the lengths are equal", "right": "wordA", "opts": [
+   {"id": "wordA", "py": "w", "java": "x.compareTo(y)", "cpp": "x < y", "msg": "A to Z."},
+   {"id": "wordD", "java": "y.compareTo(x)", "cpp": "x > y", "msg": "this breaks a tie Z to A; the rule says A to Z."},
+   {"id": "none", "py": "0", "java": "0", "cpp": "false", "msg": "this gives every tie the same answer, so nothing puts plum, kiwi and date A to Z. (Python and Java leave them in the order they came in; C++ promises no order.)"}]}],
+ doneMsg="The first blank is your Step 2 answer when the lengths differ; the second is your answer when they tie.")
+_pa = {v: i for i, v in enumerate(GFG_A2)}
+for d, t in (("last", None), ("zero", 0), ("neg", -1)):
+    pass
+assert sorted(GFG_A1, key=lambda x: (_pa.get(x, 0), x)) != GFG_OUT and sorted(GFG_A1, key=lambda x: (_pa.get(x, -1), x)) != GFG_OUT
+assert sorted(GFG_A1, key=lambda x: (_pa.get(x, len(GFG_A2)), 0)) != GFG_OUT
+BUILD_ORD = dict(title="Build the key", items=GFG_A1, target=GFG_OUT, order=GFG_A2,
+ intro=f"<code>pos</code> maps each number in the order array to its place (2 → 0, 1 → 1, 8 → 2, 3 → 3) and <code>last</code> is {len(GFG_A2)}. Fill the two blanks, then run it.",
+ tpl={"py": "a.sort(key=lambda x: (pos.get(x, {0}), {1}))",
+      "java": "Arrays.sort(a, (x, y) -> {\n    int px = pos.getOrDefault(x, {0});\n    int py = pos.getOrDefault(y, {0});\n    if (px != py) return Integer.compare(px, py);\n    return {1};\n});",
+      "cpp": "auto p = [&](int x) {\n    return pos.count(x) ? pos[x] : {0}; };\nsort(a.begin(), a.end(), [&](int x, int y) {\n    if (p(x) != p(y)) return p(x) < p(y);\n    return {1};\n});"},
+ slots=[{"label": "the place of a number not in the order array", "right": "placeLast", "opts": [
+   {"id": "placeLast", "py": "last", "java": "last", "cpp": "last", "msg": "after every real place."},
+   {"id": "placeZero", "py": "0", "java": "0", "cpp": "0", "msg": "0 is also the place of 2, so unlisted numbers mix in with the 2s instead of going last."},
+   {"id": "placeNeg", "py": "-1", "java": "-1", "cpp": "-1", "msg": "−1 comes before every real place, so unlisted numbers go first; the rule puts them last."}]},
+  {"label": "the tie-break, for two numbers with the same place", "right": "valA", "opts": [
+   {"id": "valA", "py": "x", "java": "Integer.compare(x, y)", "cpp": "x < y", "msg": "smallest first."},
+   {"id": "valD", "py": "-x", "java": "Integer.compare(y, x)", "cpp": "x > y", "msg": "this puts unlisted numbers biggest first; the rule says smallest first."},
+   {"id": "none", "py": "0", "java": "0", "cpp": "false", "msg": "every tie gets the same answer, so nothing puts the unlisted numbers smallest first. (Python and Java leave them as they came: 5, 7, 9, 6; C++ promises no order.)"}]}],
+ doneMsg="That is the whole solution: one key, then the library sort.")
+QREAD = {"py": "words.sort(key=lambda w: (-len(w), w))",
+ "java": "Arrays.sort(words, (x, y) -> {\n    int c = Integer.compare(y.length(), x.length());\n    if (c != 0) return c;\n    return x.compareTo(y);\n});",
+ "cpp": "sort(words.begin(), words.end(),\n     [](const string& x, const string& y) {\n    if (x.size() != y.size())\n        return x.size() > y.size();\n    return x < y;\n});"}
+assert sorted(["kiwi", "banana", "fig", "plum"], key=lambda w: (-len(w), w)) == ["banana", "kiwi", "plum", "fig"]
 CMP_LANG = [
  ["Small to big", "a.sort()", "Arrays.sort(a);", "sort(a.begin(), a.end());"],
  ["Big to small", "a.sort(reverse=True)", "Arrays.sort(b, Collections.reverseOrder());  // b is Integer[]", "sort(a.begin(), a.end(), greater<int>());"],
@@ -1060,7 +1100,7 @@ part("3.2", 3, "Comparators", "Sort ascending, descending and with a custom rule
    card("A rule with two levels", f"Sort these words: <b>{', '.join(CMP_WORDS)}</b>. Rule: <b>shorter word first</b>. When two words have the same length, that level cannot decide, so a second level does: <b>A to Z</b>. The second level is the <b>tie-break</b>."),
    board("cmpsort", title="Step 2: a rule with a tie-break", runs=CMP_WRUN),
    card("Writing the rule in your language", "<b>Python</b> asks <i>what to sort by</i>: a <b>key</b> for each item. The key <code>(len(w), w)</code> is a pair, and pairs compare by the first part, then by the second on a tie.", "<b>Java</b> asks <i>which goes first</i>: <code>compare(x, y)</code> returns a negative number if x goes first, a positive number if y goes first, and 0 for a tie.", "<b>C++</b> asks <i>must x go first?</i>: <code>comp(x, y)</code> returns true only if x must go before y, and false for a tie."),
-   {"k": "code", "langs": CODE["words"], "cap": None},
+   board("cmpbuild", **BUILD_WORDS),
    card("When a problem needs your own rule", "Look for <b>“sort by …”</b> with something other than the value itself, <b>“if equal, then by …”</b>, <b>“in the order given by …”</b>, or records with several fields (name and marks, start and end). Each is a rule you write as a key or a comparator."),
    soft("Say it in an interview", "“The library sort is O(n log n); I just give it the rule. Here the rule is length, then alphabetical, so in Python the key is (len(w), w). In Java I’d return Integer.compare on the lengths and fall back to compareTo; in C++ I’d return true only when x must come first.”"),
    nxt("Try the challenge", "challenge")),
@@ -1071,6 +1111,8 @@ part("3.2", 3, "Comparators", "Sort ascending, descending and with a custom rule
   step("practice", "Code",
    card("The problem: sort by another array’s order", f"You get two arrays. Sort the first so that its numbers follow the order of the second. Numbers not in the second array go at the end, smallest first.", f"Example: <b>{GFG_A1}</b> by the order <b>{GFG_A2}</b> gives <b>{GFG_OUT}</b>."),
    card("Turn the three cases into one key", "Give each number its <b>place</b> in the order array: 2 is place 0, 1 is place 1, and so on. A number not in it gets place <b>len(order)</b>, after every real place. Sort by the pair <b>(place, number)</b>: the place puts listed numbers in order, and the number breaks the tie between unlisted ones.", "Look up the places in a map (value to place) built once, so each comparison is O(1). Total: O(m) to build it and O(n log n) to sort."),
+   board("cmpbuild", **BUILD_ORD),
+   card("The whole solution", "The same key, with the map built first. It sorts the array you pass in."),
    {"k": "code", "langs": CODE["relsort"], "cap": None},
    {"k": "prompt", "h": "Trace the code with an AI tutor", "blurb": "Copy this prompt into your favourite AI chat. It does the first few steps of a trace table for you, then asks you to fill in each next row and checks it by running the code. It uses the language you picked above.", "by": P_WALK("sorting an array by the order of another array, with a key of (place in the order, value)", CODE["relsort"], "the map of places, then for each comparison the two numbers, their places, and which goes first")},
    card("The lines that matter", "<b>The default place.</b> <code>pos.get(x, last)</code> (Java <code>getOrDefault</code>, C++ the <code>count</code> check) gives every unlisted number the same place, after all listed ones. Leave the default out and Python fails on an unlisted number, while C++’s <code>pos[x]</code> would quietly insert it with place 0, putting it first.", "<b>The tie-break.</b> Without the second part, unlisted numbers are not put smallest first. Python and Java keep them in the order they came in (their sorts are stable); C++ <code>sort</code> promises no order at all."),
@@ -1081,6 +1123,7 @@ part("3.2", 3, "Comparators", "Sort ascending, descending and with a custom rule
     order(f"Sort these by length first, and A to Z when the lengths tie: {', '.join(QO)}. Put them in the final order.", QO_OUT, "Length 3: ant, bee (A to Z). Length 4: kiwi, plum. Length 5: grape."),
     mcq("What order does this give for [4, 1, 3, 2]?", "[4, 3, 2, 1]", ["[1, 2, 3, 4]", "[4, 1, 3, 2]"], "The key is the negative value, so larger numbers have smaller keys and come first.", code="sorted(a, key=lambda x: -x)"),
     mcq(f"Which rule gives the order <b>{', '.join(QW_RULE)}</b>?", "Longer words first; same length, A to Z", ["Shorter words first; same length, A to Z", "Longer words first; same length, Z to A", "A to Z only"], "banana (6), apple (5), then kiwi and plum (4) in A to Z order, then fig (3)."),
+    mcq("Which rule does this code sort by?", "Longer words first; same length, A to Z", ["Shorter words first; same length, A to Z", "Longer words first; same length, Z to A", "A to Z only"], "The first level compares lengths the other way round, so longer comes first. The tie-break is plain A to Z.", code=QREAD),
     mcq("A Java comparator returns a <b>negative</b> number for compare(x, y). What does the sort do?", "Puts x before y", ["Puts y before x", "Treats x and y as equal", "Throws an error"], "Negative: x first. Positive: y first. Zero: a tie."),
     mcq("In C++, which comparator sorts big to small?", "return x > y;", ["return x >= y;", "return x < y;", "return x - y;"], "It must be true only when x must go first. >= is also true for equal items, which breaks sort’s rule; x - y is true for any two different numbers."),
     mcq(f"Students {', '.join(f'{n} {m}' for n, m in QST)}. Higher marks first, ties A to Z. Which plan works?", "Sort by the pair (minus marks, name)", ["Sort by the pair (marks, name), then reverse the whole order", "Sort by the pair (marks, name)", "Sort by minus marks only"], "Negating the marks flips only that level. Reversing the whole order flips both levels, so ties come out Z to A: Zoya before Arun. Marks alone leaves ties in no promised order."),

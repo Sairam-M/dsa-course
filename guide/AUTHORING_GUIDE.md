@@ -89,6 +89,8 @@ Learned on 3.1 (Sairam's feedback: the first draft was "force fit, unnecessarily
 2. **Count the work as n grows.** A table of how many cases there are for growing n and how long checking them takes (3.1: triplets for n = 4 to 10⁵, 19 days at 10⁵).
 3. **The insight as a discard rule, made visible.** Show everything the rule throws away, with the answers hidden, so the learner has to use the rule rather than scan numbers (3.1: all 15 triplets that use the smallest packet, gaps hidden; tap the fairest, then watch the other 14 crossed out and drop the packet; 15 + 10 + 6 + 3 + 1 = 35 triplets settled by 5 checks). Same shape as 5.1.
 
+4. **Bridge from play to code.** After the learner has done it by hand, have them build the code from their own answers: fill the blanks of the real code with choices, run it on the same kind of input, and see the order or result it gives (3.2: the two levels of the word rule become the two blanks of the key or comparator). Sairam: the play alone did not carry over to the code.
+
 Every tap in a stage must be a decision with a reason. Pressing "Next" through narration, or tapping every element of every window, is busywork. Tap budget: a challenge tab should pass in about 10 taps or fewer, and a tiny-input stage in about 15.
 
 Small inputs hide the point: with 7 numbers a learner finds the answer by eye, so sorting looks pointless. Use the tiny input to teach the operation and a growth table to make the cost felt.
@@ -199,6 +201,7 @@ Plain words, short sentences, concrete numbers, key terms in bold. Feedback name
 | pairtoy, ptrchallenge, pointer | 5.1 two sum toy and challenge; triplet, container and move-zeros walks |
 | chocpick, chocslide, choc | 3.1 in stages: all triplets of 4 packets listed, the learner types each gap and taps the smallest; sorted: every triplet using the smallest packet with gaps hidden, tap the fairest, the rest are crossed out, drop it; challenge: sort, tap each window's first packet, give out the best |
 | cmpsort | 3.2 "you are the comparator": the sort (insertion sort on neighbours) asks which of two highlighted items goes first; Learn blocks a wrong answer and explains it, the challenge applies it (the sort trusts you) and tests the final order and every answer. Rules: asc, desc, lenalpha, marks, order |
+| cmpbuild | 3.2 bridge from play to code: the code with blanks for each level of the rule (options per language), "Run it" sorts the same kind of items with the chosen code and names the wrong blank. The code wraps here so the blanks stay visible at 360px |
 | timeline, merge, tally, swap, range | Old-shape parts (intervals, counting sort, reverse stepper, range puzzle) |
 
 New topics usually need one new board, designed from the objective.

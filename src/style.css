@@ -185,3 +185,10 @@ pre.stepcode{margin:12px 0 0;padding:8px 10px;font-size:.85rem}
 .cells.lab .cell.tall{margin-bottom:14px}
 .ticks{display:flex;gap:18px;flex-wrap:wrap}
 .cell small{white-space:nowrap}
+pre.buildcode{font-size:.8rem}
+pre.buildcode .blank{border-bottom:2px dashed var(--accent);background:var(--accent-soft);border-radius:4px;padding:0 2px;color:var(--muted)}
+pre.buildcode .blank.on{color:inherit;border-bottom-style:solid}
+.chip.code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.8rem}
+.cell.bad{border-color:#d1242f}
+.chip.code{white-space:normal;text-align:left}
+pre.buildcode{white-space:pre-wrap;overflow-x:visible}
