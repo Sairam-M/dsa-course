@@ -307,6 +307,83 @@ CODE["relsort"] = {
         return x < y;                              // both unlisted: small first
     });
 }"""}
+CODE["merge"] = {
+"py": """def merge(intervals):
+    intervals.sort()                       # by start
+    merged = []
+    for iv in intervals:
+        if not merged or merged[-1][1] < iv[0]:
+            merged.append(iv)              # gap: start a new one
+        else:                              # overlap or touch: extend
+            merged[-1][1] = max(merged[-1][1], iv[1])
+    return merged""",
+"java": """static List<int[]> merge(int[][] intervals) {
+    Arrays.sort(intervals, (a, b) -> Integer.compare(a[0], b[0]));
+    List<int[]> merged = new ArrayList<>();
+    for (int[] iv : intervals) {
+        int n = merged.size();
+        if (n == 0 || merged.get(n - 1)[1] < iv[0])
+            merged.add(iv);                // gap: start a new one
+        else                               // overlap or touch: extend
+            merged.get(n - 1)[1] = Math.max(merged.get(n - 1)[1], iv[1]);
+    }
+    return merged;
+}""",
+"cpp": """vector<vector<int>> merge(vector<vector<int>>& intervals) {
+    sort(intervals.begin(), intervals.end());   // by start
+    vector<vector<int>> merged;
+    for (auto& iv : intervals) {
+        if (merged.empty() || merged.back()[1] < iv[0])
+            merged.push_back(iv);          // gap: start a new one
+        else                               // overlap or touch: extend
+            merged.back()[1] = max(merged.back()[1], iv[1]);
+    }
+    return merged;
+}"""}
+CODE["maxover"] = {
+"py": """def max_overlap(starts, ends):      # [s, e): gone at e
+    events = []
+    for s, e in zip(starts, ends):
+        events.append((s, +1))
+        events.append((e, -1))
+    events.sort()                      # time, then -1 before +1
+    count = best = 0
+    best_t = None
+    for t, d in events:
+        count += d
+        if count > best:
+            best, best_t = count, t
+    return best, best_t""",
+"java": """static int[] maxOverlap(int[] starts, int[] ends) {   // [s, e)
+    List<int[]> ev = new ArrayList<>();
+    for (int i = 0; i < starts.length; i++) {
+        ev.add(new int[]{starts[i], +1});
+        ev.add(new int[]{ends[i], -1});
+    }
+    ev.sort((a, b) -> a[0] != b[0] ? Integer.compare(a[0], b[0])
+                                   : Integer.compare(a[1], b[1]));
+    int count = 0, best = 0, bestT = -1;
+    for (int[] e : ev) {
+        count += e[1];
+        if (count > best) { best = count; bestT = e[0]; }
+    }
+    return new int[]{best, bestT};
+}""",
+"cpp": """pair<int, int> maxOverlap(const vector<int>& starts,
+                          const vector<int>& ends) {   // [s, e)
+    vector<pair<int, int>> ev;
+    for (int i = 0; i < (int)starts.size(); i++) {
+        ev.push_back({starts[i], +1});
+        ev.push_back({ends[i], -1});
+    }
+    sort(ev.begin(), ev.end());        // time, then -1 before +1
+    int count = 0, best = 0, bestT = -1;
+    for (auto [t, d] : ev) {
+        count += d;
+        if (count > best) { best = count; bestT = t; }
+    }
+    return {best, bestT};
+}"""}
 def run(cmd, **k): return subprocess.run(cmd, capture_output=True, text=True, **k)
 def verify():
     d = pathlib.Path(tempfile.mkdtemp(prefix="codechk_"))
@@ -436,5 +513,43 @@ int main(){ vector<int> a{2, 1, 2, 5, 7, 1, 9, 3, 6, 8, 8}; sortByOrder(a, {2, 1
   for (auto& w : words) cout << w << " "; cout << "\\n"; }""")
     r = run(["g++", "-std=c++17", "c.cpp", "-o", "c"], cwd=d); assert r.returncode == 0, r.stderr
     r = run(["./c"], cwd=d); assert r.stdout.split("\n")[:2] == ["2 2 1 1 8 8 3 5 6 7 9 ", "fig date kiwi pear apple "], repr(r.stdout)
+    # ----- Topic 4: merge and max overlap -----
+    ns = {}; exec(CODE["merge"]["py"] + "\n" + CODE["maxover"]["py"], ns)
+    rnd3 = random.Random(5)
+    for _ in range(400):
+        n = rnd3.randint(0, 8); iv = []
+        for _ in range(n):
+            a_ = rnd3.randint(0, 15); iv.append([a_, a_ + rnd3.randint(1, 5)])
+        got = ns["merge"]([x[:] for x in iv])
+        # brute: two intervals belong together iff connected through overlaps/touches
+        comp = []
+        for x in sorted(iv):
+            if comp and comp[-1][1] >= x[0]: comp[-1][1] = max(comp[-1][1], x[1])
+            else: comp.append(x[:])
+        assert got == comp
+        for g in got:
+            assert all(not (g[0] <= x[0] <= g[1]) or x[1] <= g[1] for x in iv)
+        if iv:
+            st = [x for x, _ in iv]; en = [y for _, y in iv]
+            best = max(sum(1 for x, y in iv if x <= t < y) for t in range(0, 25))
+            b, bt = ns["max_overlap"](st, en)
+            assert b == best and sum(1 for x, y in iv if x <= bt < y) == best
+    assert ns["merge"]([[1, 3], [8, 10], [2, 6], [15, 18], [17, 20]]) == [[1, 6], [8, 10], [15, 20]]
+    assert ns["max_overlap"]([1, 2, 4, 7], [5, 6, 8, 9]) == (3, 4)
+    (d/"I.java").write_text("import java.util.*;\npublic class I {\n" + textwrap.indent(CODE["merge"]["java"] + "\n" + CODE["maxover"]["java"], "    ") + """
+    public static void main(String[] args) {
+        List<int[]> m = merge(new int[][]{{1, 3}, {8, 10}, {2, 6}, {15, 18}, {17, 20}});
+        StringBuilder sb = new StringBuilder(); for (int[] x : m) sb.append(Arrays.toString(x)); System.out.println(sb);
+        System.out.println(Arrays.toString(maxOverlap(new int[]{1, 2, 4, 7}, new int[]{5, 6, 8, 9})) + Arrays.toString(maxOverlap(new int[]{3, 1, 4}, new int[]{5, 3, 8})));
+    }
+}""")
+    r = run(["javac", "I.java"], cwd=d); assert r.returncode == 0, r.stderr
+    r = run(["java", "I"], cwd=d); assert r.stdout.split("\n")[:2] == ["[1, 6][8, 10][15, 20]", "[3, 4][2, 4]"], r.stdout
+    (d/"i.cpp").write_text("#include <bits/stdc++.h>\nusing namespace std;\n" + CODE["merge"]["cpp"] + "\n" + CODE["maxover"]["cpp"] + """
+int main(){ vector<vector<int>> iv{{1, 3}, {8, 10}, {2, 6}, {15, 18}, {17, 20}}; for (auto& x : merge(iv)) cout << x[0] << "-" << x[1] << " "; cout << "\\n";
+  auto p = maxOverlap({1, 2, 4, 7}, {5, 6, 8, 9}); auto q = maxOverlap({3, 1, 4}, {5, 3, 8}); cout << p.first << " " << p.second << " " << q.first << " " << q.second << "\\n"; }""")
+    r = run(["g++", "-std=c++17", "i.cpp", "-o", "i"], cwd=d); assert r.returncode == 0, r.stderr
+    r = run(["./i"], cwd=d); assert r.stdout.split("\n")[:2] == ["1-6 8-10 15-20 ", "3 4 2 4"], repr(r.stdout)
+    assert ns["max_overlap"]([3, 1, 4], [5, 3, 8]) == (2, 4)
     return True
 if __name__ == "__main__": print(verify())

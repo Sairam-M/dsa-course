@@ -1139,25 +1139,211 @@ part("3.2.1", 3, "Try it: Comparators", "Solve at least one problem on your own,
    kind="try")
 
 # ===== Topic 4 =====
+def ivs(names, st, en): return [{"n": n, "s": s, "e": e} for n, s, e in zip(names, st, en)]
+def inside(st, en, t, incl=False): return [i for i, (s, e) in enumerate(zip(st, en)) if s <= t and (t <= e if incl else t < e)]
+def events(st, en, incl=False, names="ABCDEFG"):
+    ev = [(s, 1, names[i]) for i, s in enumerate(st)] + [(e, -1, names[i]) for i, e in enumerate(en)]
+    return sorted(ev, key=lambda x: (x[0], -x[1] if incl else x[1], x[2]))
+L41_S, L41_E = [3, 1, 4], [5, 3, 8]
+assert inside(L41_S, L41_E, 3) == [0]
+EV41 = events(L41_S, L41_E)
+assert [(t, d) for t, d, _ in EV41] == [(1, 1), (3, -1), (3, 1), (4, 1), (5, -1), (8, -1)]
+SH41 = [3, 0, 5, 2, 1, 4]                      # shuffled order of the chips (indexes into the sorted events)
+C41_S, C41_E = [6, 2, 4, 9], [8, 4, 6, 10]
+assert inside(C41_S, C41_E, 6, incl=True) == [0, 2] and inside(C41_S, C41_E, 6) == [0]
+EVC = events(C41_S, C41_E, incl=True)
+assert [(t, d, n) for t, d, n in EVC][:3] == [(2, 1, "B"), (4, 1, "C"), (4, -1, "B")]
+SHC = [5, 2, 7, 0, 4, 1, 6, 3]
+# events bridge: run the real Python for every choice of blanks
+EVT = "events = []\nfor s, e in zip(starts, ends):\n    events.append((s, {0}))\n    events.append((e, {1}))\n{2}"
+EV_O = [[("p", "+1"), ("m", "-1")], [("m", "-1"), ("p", "+1")], [("full", "events.sort()"), ("time", "events.sort(key=lambda ev: ev[0])")]]
+def _evrun(a, b, c):
+    ns = {"starts": L41_S, "ends": L41_E}; exec(EVT.format(a, b, c), ns); return [f"({t}, {d:+d})" for t, d in ns["events"]]
+EV_RES = {f"{x}|{y}|{z}": _evrun(a, b, c) for x, a in EV_O[0] for y, b in EV_O[1] for z, c in EV_O[2]}
+EV_TGT = EV_RES["p|m|full"]
+assert EV_TGT == ["(1, +1)", "(3, -1)", "(3, +1)", "(4, +1)", "(5, -1)", "(8, -1)"]
+assert all(v != EV_TGT for k, v in EV_RES.items() if k != "p|m|full")
+assert EV_RES["p|m|time"] == ["(1, +1)", "(3, +1)", "(3, -1)", "(4, +1)", "(5, -1)", "(8, -1)"]
+BUILD_EV = dict(title="Step 4: events in code", items=[], target=EV_TGT, results=EV_RES, outLabel="The events list after the sort:",
+ itemsText=f"starts = {L41_S}, ends = {L41_E}, with [s, e): someone leaving at 3 is gone at 3.",
+ intro="Build the events list from the two arrays, then sort it. Fill the three blanks and run it.",
+ tpl={"py": EVT.format("{0}", "{1}", "{2}"),
+      "java": "List<int[]> ev = new ArrayList<>();\nfor (int i = 0; i < starts.length; i++) {\n    ev.add(new int[]{starts[i], {0}});\n    ev.add(new int[]{ends[i], {1}});\n}\n{2}",
+      "cpp": "vector<pair<int, int>> ev;\nfor (int i = 0; i < (int)starts.size(); i++) {\n    ev.push_back({starts[i], {0}});\n    ev.push_back({ends[i], {1}});\n}\n{2}"},
+ slots=[{"label": "what an arrival does to the count", "right": "p", "opts": [
+   {"id": "p", "py": "+1", "java": "+1", "cpp": "+1", "msg": "+1."},
+   {"id": "m", "py": "-1", "java": "-1", "cpp": "-1", "msg": "an arrival adds a person, so it is +1, not −1."}]},
+  {"label": "what a departure does to the count", "right": "m", "opts": [
+   {"id": "m", "py": "-1", "java": "-1", "cpp": "-1", "msg": "−1."},
+   {"id": "p", "py": "+1", "java": "+1", "cpp": "+1", "msg": "a departure removes a person, so it is −1, not +1."}]},
+  {"label": "how to sort the events", "right": "full", "opts": [
+   {"id": "full", "py": "events.sort()", "java": "ev.sort((a, b) -> a[0] != b[0] ? Integer.compare(a[0], b[0]) : Integer.compare(a[1], b[1]));", "cpp": "sort(ev.begin(), ev.end());", "msg": "by time, then by the ±1."},
+   {"id": "time", "py": "events.sort(key=lambda ev: ev[0])", "java": "ev.sort((a, b) -> Integer.compare(a[0], b[0]));", "cpp": "stable_sort(ev.begin(), ev.end(), [](auto& a, auto& b) { return a.first < b.first; });", "msg": "sorting by time alone leaves the two events at 3 in the order they were added: A’s arrival before B’s departure. With [s, e) the departure must come first."}]}],
+ doneMsg="Sorting the pairs compares the time first, then the ±1, and −1 is smaller than +1: at 3 the departure (3, −1) comes before the arrival (3, +1). That is the [s, e) rule, for free.")
+FMT_LANG = [
+ ["Two arrays to pairs", "pairs = list(zip(starts, ends))", "int[][] pairs = new int[n][];\nfor (int i = 0; i < n; i++) pairs[i] = new int[]{starts[i], ends[i]};", "vector<pair<int,int>> pairs;\nfor (int i = 0; i < n; i++) pairs.push_back({starts[i], ends[i]});"],
+ ["Pairs to two arrays", "starts = [s for s, e in pairs]\nends = [e for s, e in pairs]", "for (int i = 0; i < n; i++) { starts[i] = pairs[i][0]; ends[i] = pairs[i][1]; }", "for (auto [s, e] : pairs) { starts.push_back(s); ends.push_back(e); }"]]
+# 4.1 quiz facts
+Q1S, Q1E = [2, 3, 5], [3, 6, 7]; assert len(inside(Q1S, Q1E, 4)) == 1
+Q2S, Q2E = [2, 4, 5], [6, 7, 9]; assert inside(Q2S, Q2E, 4) == [0, 1] and inside(Q2S, Q2E, 7) == [2]
+Q3S, Q3E = [3, 1, 4], [5, 2, 6]
+Q3_ORD = [f"{t}{'S' if d > 0 else 'E'}" for t, d, _ in events(Q3S, Q3E)]
+assert Q3_ORD == ["1S", "2E", "3S", "4S", "5E", "6E"]
+assert len(inside([1, 3], [3, 5], 3, incl=True)) == 2 and len(inside([1, 3], [3, 5], 3)) == 1
+QP = [[4, 9], [1, 3], [2, 8]]
+# ----- 4.2 data -----
+MH = [[8, 10], [1, 3], [15, 18], [2, 6], [17, 20]]
+MW = [[9, 12], [1, 4], [4, 7], [13, 15], [2, 3], [10, 11]]
+def merge_closed(iv):
+    out = []
+    for s, e in sorted(iv):
+        if out and out[-1][1] >= s: out[-1][1] = max(out[-1][1], e)
+        else: out.append([s, e])
+    return out
+assert merge_closed(MH) == [[1, 6], [8, 10], [15, 20]] and merge_closed(MW) == [[1, 7], [9, 12], [13, 15]]
+MT = "intervals.sort()\nmerged = []\nfor iv in intervals:\n    if not merged or {0}:\n        merged.append(iv)\n    else:\n        merged[-1][1] = {1}"
+MB_IN = [[5, 7], [1, 5], [2, 3], [9, 12]]
+MB_O = [[("lt", "merged[-1][1] < iv[0]"), ("le", "merged[-1][1] <= iv[0]"), ("gt", "merged[-1][1] > iv[0]")], [("max", "max(merged[-1][1], iv[1])"), ("new", "iv[1]"), ("min", "min(merged[-1][1], iv[1])")]]
+def _mrun(a, b):
+    ns = {"intervals": [x[:] for x in MB_IN]}; exec(MT.format(a, b), ns); return [f"[{s}, {e}]" for s, e in ns["merged"]]
+M_RES = {f"{x}|{y}": _mrun(a, b) for x, a in MB_O[0] for y, b in MB_O[1]}
+M_TGT = M_RES["lt|max"]
+assert M_TGT == ["[1, 7]", "[9, 12]"] and all(v != M_TGT for k, v in M_RES.items() if k != "lt|max")
+BUILD_MERGE = dict(title="Step 3: your decisions in code", items=[], target=M_TGT, results=M_RES, outLabel="merged after the loop:",
+ itemsText=f"intervals = {MB_IN}. Touching intervals merge.",
+ intro="The two decisions you made become the two blanks: when to start a new interval, and the new end when you merge. Fill them and run it.",
+ tpl={"py": MT.format("{0}", "{1}"),
+      "java": "Arrays.sort(intervals, Comparator.comparingInt(a -> a[0]));\nList<int[]> merged = new ArrayList<>();\nint[] last = null;          // the block being built\nfor (int[] iv : intervals) {\n    if (last == null || {0}) {\n        last = iv;\n        merged.add(last);\n    } else\n        last[1] = {1};\n}",
+      "cpp": "sort(intervals.begin(), intervals.end());\nvector<vector<int>> merged;\nfor (auto& iv : intervals) {\n    if (merged.empty() || {0})\n        merged.push_back(iv);\n    else\n        merged.back()[1] = {1};\n}"},
+ slots=[{"label": "when does the next interval start a new one?", "right": "lt", "opts": [
+   {"id": "lt", "py": "merged[-1][1] < iv[0]", "java": "last[1] < iv[0]", "cpp": "merged.back()[1] < iv[0]", "msg": "a gap: the merged end is before the next start."},
+   {"id": "le", "py": "merged[-1][1] <= iv[0]", "java": "last[1] <= iv[0]", "cpp": "merged.back()[1] <= iv[0]", "msg": "<= also starts a new interval when they touch ([1, 5] then [5, 7]), but touching intervals merge here."},
+   {"id": "gt", "py": "merged[-1][1] > iv[0]", "java": "last[1] > iv[0]", "cpp": "merged.back()[1] > iv[0]", "msg": "this is the overlap test, so it starts a new interval exactly when it should merge."}]},
+  {"label": "the end of the merged interval", "right": "max", "opts": [
+   {"id": "max", "py": "max(merged[-1][1], iv[1])", "java": "Math.max(last[1], iv[1])", "cpp": "max(merged.back()[1], iv[1])", "msg": "the bigger end."},
+   {"id": "new", "py": "iv[1]", "java": "iv[1]", "cpp": "iv[1]", "msg": "taking the new end shrinks [1, 5] to [1, 3] when [2, 3] sits inside it. Take the bigger end."},
+   {"id": "min", "py": "min(merged[-1][1], iv[1])", "java": "Math.min(last[1], iv[1])", "cpp": "min(merged.back()[1], iv[1])", "msg": "the smaller end cuts the merged interval short. Take the bigger end."}]}],
+ doneMsg="Sort by start, then one walk: O(n log n) time.")
+PK_S, PK_E = [1, 2, 4, 7], [5, 6, 8, 9]
+_c = 0; _cs = []
+for t, d, _ in events(PK_S, PK_E): _c += d; _cs.append(_c)
+PK_I = _cs.index(max(_cs)); assert max(_cs) == 3 and events(PK_S, PK_E)[PK_I][0] == 4
+CL1 = [[9, 13], [1, 3], [15, 16], [4, 8], [12, 14]]
+CL2 = [[6, 8], [1, 2], [8, 10], [3, 6], [11, 14]]
+def clash(iv): return any(a[0] < b[1] and b[0] < a[1] for a, b in itertools.combinations(iv, 2))
+assert clash(CL1) and not clash(CL2)
+_bylen = sorted(CL1, key=lambda x: (x[1] - x[0], x[0]))
+assert not any(a[0] < b[1] and b[0] < a[1] for a, b in zip(_bylen, _bylen[1:]))   # sorting by length hides the clash
+assert all(not (CL1[i][0] < CL1[i + 1][1] and CL1[i + 1][0] < CL1[i][1]) for i in range(len(CL1) - 1))   # and the input order hides it too
+QS = [[2, 5], [1, 4], [3, 6]]; assert sorted(QS, key=lambda x: x[1]) == [[1, 4], [2, 5], [3, 6]]
+QSORT = {"py": "intervals = [[2, 5], [1, 4], [3, 6]]\nintervals.sort(key=lambda x: x[1])",
+ "java": "int[][] intervals = {{2, 5}, {1, 4}, {3, 6}};\nArrays.sort(intervals, (a, b) -> Integer.compare(a[1], b[1]));",
+ "cpp": "vector<vector<int>> intervals{{2, 5}, {1, 4}, {3, 6}};\nsort(intervals.begin(), intervals.end(),\n     [](const vector<int>& a, const vector<int>& b) {\n         return a[1] < b[1];\n     });"}
+assert merge_closed([[1, 3], [3, 4], [6, 8]]) == [[1, 4], [6, 8]]
+QMX = [(1, 5), (2, 6), (4, 8), (10, 12)]
+_cnt = {t: sum(1 for s, e in QMX if s <= t <= e) for t in (1, 2, 4, 10)}
+assert max(_cnt, key=_cnt.get) == 4 and _cnt[4] == 3
+assert max_nonoverlap(NO, lambda x: x[1]) == 3 and max_nonoverlap(NO, lambda x: x[0]) == 2
+
 part("4.1", 4, "Input formats and events", "Read the different input formats for intervals.",
- card("Pairs, two arrays and events", "The same intervals can arrive as a list of (start, end) pairs, as two parallel arrays of starts and ends, or as events: +1 at each start, −1 at each end. Convert in your head before you pick a method."),
- board("timeline", iv=[[1,5],[2,4],[6,9],[3,8]]),
- quiz(
-  mcq("Visitors came at [1,5), [2,4), [6,9), [3,8). A visitor is inside from start up to but not including end. How many were inside at t = 4?", str(cover(VIS,4)), ["1", "3", "4"], "[1,5) and [3,8) contain 4. [2,4) has ended at 4."),
-  mcq("Same visitors, at t = 7?", str(cover(VIS,7)), ["1", "3", "4"], "[6,9) and [3,8) contain 7."),
-  mcq("In an events list, what does a −1 mean?", "An interval ended", ["An interval started", "Two intervals overlap"], "+1 at start, −1 at end. The running total is the number open."),
- ))
+ steps=[
+  step("learn", "Learn",
+   card("A visitor log", "A café writes down when each visitor arrives and leaves. Each visit is an <b>interval</b>: a <b>start</b> and an <b>end</b>. Typical questions: who is inside at 4 o’clock? When is it busiest? Do any two visits overlap?", "Interval problems hand you the same log in different shapes. This part is about reading them; the next one solves the questions."),
+   card("Drawing an interval", "Draw each visit as a bar on a timeline, from its start to its end. One rule must be stated: is someone still inside <b>at</b> the end time?", "Here the answer is no: <b>[s, e)</b> means inside from s up to, but not including, e. The open circle at the end of a bar shows that."),
+   board("ivlab", title="Step 1: pairs", tasks=[{"mode": "draw", "src": "pairs", "iv": ivs("ABC", L41_S, L41_E), "lo": 0, "hi": 10,
+     "q": "The log as a list of <b>pairs</b>, one [start, end] per visitor (A, B, C):", "fmt": "visits = [[3, 5], [1, 3], [4, 8]]",
+     "start": "Draw A first: tap its start on the timeline, then its end.", "doneMsg": "All three drawn. In the pairs format each visitor’s start and end sit together."}]),
+   card("Two arrays", f"The same log can come as <b>two arrays</b>: <code>starts = {L41_S}</code> and <code>ends = {L41_E}</code>. Visitor i is <b>starts[i] to ends[i]</b>: the index pairs them.", "So never sort one array on its own: that breaks the pairs. (Sorting both separately is fine only when you no longer care who is who, as you will see with events.)"),
+   board("ivlab", title="Step 2: who is inside?", tasks=[{"mode": "inside", "bars": True, "iv": ivs("ABC", L41_S, L41_E), "t": 3, "lo": 0, "hi": 10,
+     "q": "Same log, from the two arrays. The red line is t = 3.", "fmt": f"starts = {L41_S}\nends   = {L41_E}",
+     "start": "Tap each visitor inside at t = 3, then Check.", "doneMsg": "B leaves at 3, so with [s, e) B is gone at 3, while A, arriving at 3, is inside."}]),
+   card("Events", "Asking “who is inside?” at every moment is slow. Only two kinds of moment change the answer: an <b>arrival</b> (+1) and a <b>departure</b> (−1). List both for every visitor and sort them by time: these are the <b>events</b>.", "Walk the events in order, add the ±1, and the running count is how many are inside until the next event."),
+   board("ivlab", title="Step 3: put the events in order", tasks=[{"mode": "events", "iv": ivs("ABC", L41_S, L41_E), "lo": 0, "hi": 10, "shuffle": SH41,
+     "q": "Each visitor gives two events. Tap them in the order they happen.", "start": "Find the earliest event.", "doneMsg": "In order, with the count after each. At 3 two things happen; with [s, e) the departure goes first, so the count never wrongly shows B and A together."}]),
+   board("cmpbuild", runLabel="Run it", testLabel="The events come out in the right order", **BUILD_EV),
+   card("Three shapes, one log", "Pairs keep each visitor together; LeetCode usually gives these. Two arrays are pairs split by index; GeeksforGeeks often uses them (entry and exit times). Events you build yourself when you only need counts, not who is who.", "Converting between pairs and two arrays is one loop:"),
+   {"k": "langtable", "rows": FMT_LANG},
+   soft("Say it in an interview", "“First I’ll pin down the input: pairs or two arrays, and whether the end time is included. If someone leaves at 3 and another arrives at 3, are both inside at 3? With an exclusive end I sort departures before arrivals at the same time.”"),
+   nxt("Try the challenge", "challenge")),
+  step("challenge", "Challenge",
+   board("ivlab", chal=True, title="Now the end is included", intro="A new log, and a different rule: <b>[s, e]</b>, so someone is still inside at their end time. Each tab has two tests.", tasks=[
+    {"name": "Who is inside", "mode": "inside", "conv": "incl", "iv": ivs("ABCD", C41_S, C41_E), "t": 6, "lo": 0, "hi": 10,
+     "q": "Read the two arrays (there is no picture this time).", "fmt": f"starts = {C41_S}\nends   = {C41_E}", "goal": "Pick exactly the visitors inside at t = 6",
+     "hint": "The bars are drawn now. Look at who starts or ends exactly at 6.", "start": "Tap each visitor inside at t = 6, then Check."},
+    {"name": "Event order", "mode": "events", "conv": "incl", "iv": ivs("ABCD", C41_S, C41_E), "lo": 0, "hi": 10, "shuffle": SHC,
+     "q": "Same log. Tap the events in the order to process them.", "goal": "Put all 8 events in the right order", "bars": True, "doneMsg": "With [s, e] the arrivals at 4 and 6 come before the departures, so at 4 both B and C count as inside, just as the rule says.",
+     "hint": "Two times have two events each. With [s, e], someone leaving at that time is still inside at that time.", "start": "Find the earliest event."}]),
+   {"k": "prompt", "h": "Want your own logs?", "blurb": "Copy this prompt into your favourite AI chat to get a visualizer for your own intervals.", "text": P_VIZ("interval input formats: pairs, two arrays and events, with a choice of [s, e) or [s, e]", ["The learner types intervals as pairs or as two arrays and picks whether the end is included.", "Draw each interval as a bar on a timeline, with an open or filled circle at the end.", "Show the same log in all three formats side by side, and a slider for t that lists who is inside.", "Build the sorted events list with the running count, ordering ties by the chosen rule."], "intervals and a rule for the end")},
+   nxt("Check yourself", "quiz")),
+  step("quiz", "Quiz",
+   quiz(
+    mcq(f"A visitor log as two arrays: start = {Q1S}, end = {Q1E}, end not included. How many are inside at t = 4?", str(len(inside(Q1S, Q1E, 4))), ["0", "2", "3"], "Visitor 0 [2, 3) has left, visitor 1 [3, 6) is inside, visitor 2 [5, 7) has not arrived."),
+    multi(f"start = {Q2S} (included), end = {Q2E} (not included). Who is inside at t = 4?", ["Person 0", "Person 1"], ["Person 2", "No one"], "Person 0 is [2, 6) and person 1 arrives at 4. Person 2 arrives at 5."),
+    mcq("Same log. Who is inside at t = 7?", "Person 2 only", ["Persons 1 and 2", "Person 1 only", "No one"], "Person 1 is [4, 7): with the end not included, they are gone at 7. Person 2 is [5, 9)."),
+    order(f"starts = {Q3S}, ends = {Q3E}. Put the events in the order a timeline processes them (S = start, E = end).", Q3_ORD, "Sort all six times: 1, 2, 3, 4, 5, 6. Index pairs them: visitor 1 is [1, 2]."),
+    mcq("Do the visits [07:15, 08:00] and [07:45, 08:30] overlap?", "Yes: both cover 07:45 to 08:00", ["No: they start at different times", "Only if the end is included", "No: the second starts after the first one’s start"], "The second starts at 07:45, before the first ends at 08:00, so 07:45 to 08:00 is shared."),
+    mcq(f"The pairs {QP} as two arrays?", "starts = [4, 1, 2], ends = [9, 3, 8]", ["starts = [1, 2, 4], ends = [3, 8, 9]", "starts = [4, 9, 1], ends = [3, 2, 8]"], "Keep the order and split each pair: index i holds the i-th pair. Sorting each array separately breaks the pairs."),
+    mcq("Two visits [1, 3] and [3, 5], ends included. How many are inside at t = 3?", "2", ["1", "0"], "With [s, e], the first visitor is still inside at 3 and the second has arrived. With [s, e) it would be 1."),
+   ),
+   {"k": "prompt", "h": "Want more questions?", "blurb": "Copy this prompt into your favourite AI chat to get a fresh set of questions on this topic.", "text": P_QUIZ("interval input formats: pairs, two parallel arrays, events with +1 and -1, and included versus excluded end times", "Read the different input formats for intervals.", "Always state whether the end time is included")},
+   {"k": "link", "label": "Next: 4.2 Sorting and traversal", "href": "#/p/4.2"}
+  )])
+
 part("4.2", 4, "Sorting and traversal", "Pick the sort key and the traversal for an interval problem.",
- card("Which key?", "Merge intervals: sort by start, then walk once, extending the current interval. Most non-overlapping intervals: sort by end. Maximum overlap at a point: use events, sort by time, keep a running count."),
- board("timeline", iv=OV, T=10),
- board("merge", iv=[[1,3],[2,6],[8,10],[15,18],[18,20]]),
- prac(("Point where maximum intervals overlap (watch your video)", g("find-the-point-where-maximum-intervals-overlap"), "Practice"), ("Check if any two intervals overlap", g("check-if-any-two-intervals-overlap-among-a-given-set-of-intervals"), "Practice"), ("Merge intervals (LeetCode)", "https://leetcode.com/problems/merge-intervals/", "Target practice: one problem"), ("253. Meeting Rooms II (Premium)", "https://leetcode.com/problems/meeting-rooms-ii/", "LeetCode"), ("252. Meeting Rooms (Premium)", "https://leetcode.com/problems/meeting-rooms/", "LeetCode")),
- quiz(
-  mcq("Intervals [1,3] [2,6] [8,10] [15,18] [18,20] are merged. Touching intervals (end equals next start) merge. Result?", "[1,6] [8,10] [15,20]", ["[1,6] [8,10] [15,18] [18,20]", "[1,3] [2,6] [8,20]", "[1,20]"], "Sorted by start, [2,6] overlaps [1,3] and [18,20] touches [15,18]."),
-  mcq("Which sort key do you use for merge intervals?", "Start", ["End", "Length"], "With start order, an interval can only overlap the current merged one, never one earlier."),
-  mcq("What is the maximum number of intervals open together in [1,5) [2,6) [4,8) [7,9)?", "3", ["2", "4"], f"At t = 4, three are open: [1,5), [2,6) and [4,8)."),
-  mcq("Given intervals as events, you process them in time order. At which point do you record the maximum?", "After each +1", ["After each −1", "Only at the end"], "The count can only reach a new high right after an interval opens."),
- ))
+ steps=[
+  step("learn", "Learn",
+   card("From reading to solving", "In 4.1 you read intervals in three shapes. Most interval problems are solved the same way: <b>sort</b> them, then <b>walk</b> them once. The skill is picking the order and what to keep while walking."),
+   card("The problem: merge meetings", f"A calendar has meetings {', '.join(f'[{s}, {e}]' for s, e in MH)}. Merge every group that overlaps into one block. Here meetings that only touch ([4, 7] after [1, 4]) also merge.", "Do it by hand first."),
+   board("ivmerge", mode="hand", iv=MH, lo=0, hi=20, title="Step 1: merge by hand"),
+   card("Sort by start", "By hand you hunted across all pairs. Sort by <b>start</b> and the hunt disappears: a meeting can only overlap the block you are building, because every block before it ended before this block began.", "So walk once: each next meeting either <b>merges</b> into the current block or <b>starts a new one</b>."),
+   board("ivmerge", mode="walk", iv=MW, lo=0, hi=16, title="Step 2: one walk, one decision per meeting"),
+   board("cmpbuild", runLabel="Run it", testLabel="The code gives the right merged list", **BUILD_MERGE),
+   card("A second walk: the busiest moment", "“At most how many meetings at once?” needs no merging. Use the events from 4.1: sort them, walk them, keep the running count, and remember the highest.", "The count goes up only at an arrival, so the peak is always right after one."),
+   board("ivlab", title="Step 4: find the peak", tasks=[{"mode": "peak", "iv": ivs("ABCD", PK_S, PK_E), "lo": 0, "hi": 10, "peak": PK_I,
+     "q": f"starts = {PK_S}, ends = {PK_E}, with [s, e).", "start": "The counts are hidden. Tap the event you think leaves the most inside.", "doneMsg": "One sort of 2n events and one walk: O(n log n)."}]),
+   card("One more key: by end", f"To keep the <b>most meetings with no overlap</b>, sort by <b>end</b> and take each meeting that starts at or after the end of the last one you kept (with [s, e), touching is fine). Finishing early leaves the most room. For {', '.join(map(str, NO))}: by end you keep {max_nonoverlap(NO, lambda x: x[1])}, by start only {max_nonoverlap(NO, lambda x: x[0])}, because (1, 4) blocks two shorter ones."),
+   {"k": "table", "plain": True, "head": ["Question", "Sort by", "Walk"], "rows": [
+     ["Merge overlapping intervals", "start", "extend the last block or start a new one"],
+     ["Do any two overlap?", "start", "check each neighbouring pair"],
+     ["Most at once", "events by time", "running count, keep the highest"],
+     ["Most that do not overlap", "end", "keep one if it starts at or after the last kept end"]]},
+   card("Signals", "Words like <b>meetings, bookings, time slots, ranges, schedules</b> mean intervals. “Merge”, “overlap”, “conflict”, “rooms needed”, “busiest” tell you which row of the table above to use. Ask whether touching intervals overlap before you write the comparison."),
+   soft("Say it in an interview", "“I’ll sort by start, so a new interval can only overlap the last merged one. Then one pass: if it starts after the merged end I start a new block, otherwise I extend the end to the bigger of the two. That’s O(n log n) for the sort and O(n) for the walk.”"),
+   nxt("Try the challenge", "challenge")),
+  step("challenge", "Challenge",
+   board("clash", title="Any clash?", intro="Meetings are [s, e): one that ends at 3 and one that starts at 3 do not clash. Choose how to sort, then check pairs. Each tab has two tests.", scen=[
+    {"name": "Clash?", "iv": CL1, "lo": 0, "hi": 17, "goal": "Do any two of these meetings clash?"},
+    {"name": "Another day", "iv": CL2, "lo": 0, "hi": 15, "goal": "And these?"}]),
+   {"k": "prompt", "h": "Want other meetings?", "blurb": "Copy this prompt into your favourite AI chat to get a visualizer for your own intervals.", "text": P_VIZ("interval problems solved by sorting and one walk: merge intervals, any two overlap, and the most intervals open at once", ["The learner types intervals and picks a problem.", "Show the intervals as bars, sort them by the right key, then step through the walk one interval or event at a time, with a one-line reason for each step.", "Let the learner pick the sort key first and show what goes wrong with a bad key."], "intervals")},
+   nxt("Code", "practice")),
+  step("practice", "Code",
+   card("Merge intervals", "Sort by start, then one walk. It sorts the list you pass in."),
+   {"k": "code", "langs": CODE["merge"], "cap": None},
+   {"k": "prompt", "h": "Trace the code with an AI tutor", "blurb": "Copy this prompt into your favourite AI chat. It does the first few steps of a trace table for you, then asks you to fill in each next row and checks it by running the code. It uses the language you picked above.", "by": P_WALK("merging overlapping intervals: sort by start, then extend or start a new block", CODE["merge"], "the current interval, the merged list, and whether the step merged or started a new block")},
+   card("The lines that matter", "<b>&lt; or &lt;=.</b> The test “last merged end &lt; next start” starts a new block only when there is a gap, so touching intervals merge. If the problem says touching ones stay apart, it becomes &lt;=.", "<b>max.</b> The new end is the bigger of the two ends: a short interval inside a long one must not shrink it."),
+   card("Most at once", "Build the events, sort them (time, then −1 before +1 for [s, e)), and keep the running count."),
+   {"k": "code", "langs": CODE["maxover"], "cap": None},
+   {"k": "prompt", "h": "Trace this one too", "blurb": "The same tutor prompt, for the events walk.", "by": P_WALK("the most intervals open at once, with sorted +1 and -1 events", CODE["maxover"], "the event, count and best")},
+   nxt("Check yourself", "quiz")),
+  step("quiz", "Quiz",
+   quiz(
+    mcq("Intervals [5, 10], [1, 3], [2, 6] are to be merged. Which sort first?", "By start", ["By end", "By length", "Sort the starts and the ends separately"], "By start, each interval can only overlap the block being built. By end, [1, 10] would come after [5, 6] although it starts first, so a block you closed could still need it. Sorting starts and ends separately loses which end belongs to which start."),
+    mcq("What order does this give?", "[[1, 4], [2, 5], [3, 6]]", ["[[3, 6], [2, 5], [1, 4]]", "[[1, 4], [3, 6], [2, 5]]", "[[2, 5], [1, 4], [3, 6]]"], "The key is the end, x[1]: 4, 5, 6.", code=QSORT),
+    mcq("Match each problem to its sort: merge intervals, most non-overlapping intervals, most open at once.", "start; end; events by time", ["end; start; events by time", "start; events by time; end", "events by time; end; start"], "Merge walks by start, keeping the most uses earliest end, and the count walks the events."),
+    mcq("Merge [[1, 3], [3, 4], [6, 8]], where touching intervals merge. What is merged after each interval?", "[1, 3] → [1, 4] → [1, 4], [6, 8]", ["[1, 3] → [1, 3], [3, 4] → [1, 3], [3, 4], [6, 8]", "[1, 3] → [1, 3] → [1, 3], [6, 8]"], "[3, 4] touches [1, 3], so the end grows to 4. [6, 8] starts after 4: a new block."),
+    mcq("Intervals with both ends included: [1, 5], [2, 6], [4, 8], [10, 12]. At which of these times are the most people present?", "4", ["1", "2", "10"], f"At 4, three intervals cover it: [1, 5], [2, 6], [4, 8]. At 1 only one, at 2 two, at 10 one."),
+    mcq("At most how many of [1, 5), [2, 6), [4, 8), [7, 9) are open together?", "3", ["2", "4"], "At t = 4: [1, 5), [2, 6) and [4, 8). [1, 5) has closed by 7."),
+    mcq("After sorting meetings by start, which pairs must you check to know whether any two clash?", "Only each neighbouring pair", ["Every pair", "Only the first and last", "Only pairs with the same length"], "If any two clash, then some neighbouring pair clashes too: n − 1 checks after an O(n log n) sort."),
+    mcq("Meetings [1, 3) and [3, 5). Do they clash?", "No", ["Yes"], "The first ends at 3, exactly when the second starts. With [s, e) nobody is in both at once."),
+    mcq(f"Which key lets you keep the most meetings with no overlap from {', '.join(map(str, NO))}?", "End", ["Start", "Length"], f"By end: (2, 3), (3, 5), (5, 7) keeps {max_nonoverlap(NO, lambda x: x[1])}. By start, (1, 4) comes first and blocks two others: {max_nonoverlap(NO, lambda x: x[0])}."),
+   ),
+   {"k": "prompt", "h": "Want more questions?", "blurb": "Copy this prompt into your favourite AI chat to get a fresh set of questions on this topic.", "text": P_QUIZ("choosing the sort key and the traversal for interval problems: merge intervals, any two overlap, the most intervals at once, the most non-overlapping intervals", "Pick the sort key and the traversal for an interval problem.", "Always state whether touching intervals overlap")},
+   {"k": "link", "label": "Now try it yourself", "href": "#/p/4.2.1"}
+  )])
+part("4.2.1", 4, "Try it: Intervals", "Solve at least one problem on your own, from a blank page.",
+   {"k": "card", "h": "Now try it yourself", "p": ["Reading and playing are not the same as solving a problem on your own. Interviews test whether you can write it, from a blank page, without help.", "Set a timer for 20 to 30 minutes and give a problem a real try before you look anything up. If you get stuck, read a solution, then close it and write it again from memory the next day. Tick each one you try, and tick Revisit for any you want to come back to.", "On LeetCode: read the constraints, use the hints, and plan in a comment block before you code. Read the top discussions after.", "<b>Best on a laptop:</b> you will be writing code."]},
+   prac(("Find the point where maximum intervals overlap", g("find-the-point-where-maximum-intervals-overlap"), "Try first"), ("Check if any two intervals overlap", g("check-if-any-two-intervals-overlap-among-a-given-set-of-intervals"), "Try first"), ("56. Merge Intervals", "https://leetcode.com/problems/merge-intervals/", "LeetCode · Target practice: write it without looking at the Code tab"), ("252. Meeting Rooms (Premium)", "https://leetcode.com/problems/meeting-rooms/", "LeetCode Premium · Try first"), ("253. Meeting Rooms II (Premium)", "https://leetcode.com/problems/meeting-rooms-ii/", "LeetCode Premium · Try first")),
+   kind="try")
 
 # ===== Topic 5 =====
 def _tp(a, t):

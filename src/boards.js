@@ -832,22 +832,164 @@ B.cmpbuild=(el,cfg,ctx)=>{
     placeLast:[x=>pos(x)<0?L.length:pos(x),1],placeZero:[x=>pos(x)<0?0:pos(x),1],placeNeg:[x=>pos(x)<0?-1:pos(x),1],valA:[x=>x,1],valD:[x=>x,-1],none:[x=>0,1]};
   const box=h('div',{class:'board'},h('div',{class:'cap'},cfg.title||'Build it'),cfg.intro?h('p',{html:cfg.intro}):null);el.append(box);
   const pick=cfg.slots.map(()=>null);let ran=false,won=false;
-  const pre=h('pre',{class:'buildcode'}),rows=h('div'),runB=h('button',{class:'btn pri'},'Run it on the items'),out=h('div'),tl=h('ul',{class:'tests'}),coach=h('div',{class:'coach'});
+  const pre=h('pre',{class:'buildcode'}),rows=h('div'),runB=h('button',{class:'btn pri'},cfg.runLabel||'Run it on the items'),out=h('div'),tl=h('ul',{class:'tests'}),coach=h('div',{class:'coach'});
   const say=(t,c)=>{coach.className='coach '+(c||'');coach.innerHTML=t};
   const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
   const fmtI=x=>typeof x==='string'?x:String(x);
-  const result=()=>{const lv=pick.map(i=>FE[i]);return cfg.items.slice().sort((a,b)=>{for(const [f,d] of lv){const p=f(a),q=f(b);if(p<q)return -d;if(p>q)return d}return 0})};
+  const result=()=>{if(cfg.results)return cfg.results[pick.join('|')];const lv=pick.map(i=>FE[i]);return cfg.items.slice().sort((a,b)=>{for(const [f,d] of lv){const p=f(a),q=f(b);if(p<q)return -d;if(p>q)return d}return 0})};
   const draw=()=>{const l=curLang(),t=cfg.tpl[l]||cfg.tpl.py;
     pre.innerHTML=esc(t).replace(/\{(\d)\}/g,(_,i)=>{const o=pick[i]===null?null:cfg.slots[i].opts.find(o=>o.id===pick[i]);return `<span class="blank${o?' on':''}">${o?esc(o[l]):'  '+(+i+1)+'  '}</span>`});
     rows.innerHTML='';cfg.slots.forEach((s,i)=>{rows.append(h('p',{class:'small muted',style:'margin:10px 0 4px'},`Blank ${i+1}: ${s.label}`),h('div',{class:'chips'},s.opts.filter(o=>o[l]).map(o=>{const b=h('button',{class:'chip code'+(pick[i]===o.id?' win':''),onclick:()=>{pick[i]=o.id;ran=false;out.innerHTML='';say('Run it to see the order this code gives.');draw()}},o[l]||o.py);return b})))});
     runB.disabled=pick.some(x=>x===null);
-    testList(tl,['Every blank is filled',"The code’s order matches the rule"],[pick.every(x=>x!==null)?'pass':'wait',ran?(won?'pass':'fail'):'wait'])};
+    testList(tl,['Every blank is filled',cfg.testLabel||"The code’s order matches the rule"],[pick.every(x=>x!==null)?'pass':'wait',ran?(won?'pass':'fail'):'wait'])};
   runB.onclick=()=>{const r=result(),ok=r.map(fmtI).join()===cfg.target.map(fmtI).join();ran=true;
-    out.innerHTML='';out.append(h('p',{class:'small muted',style:'margin:8px 0 0'},'Your code gives:'),h('div',{class:'cells'},r.map((v,i)=>h('div',{class:'cell wide'+(fmtI(v)===fmtI(cfg.target[i])?' ok':' bad')},fmtI(v)))));
+    out.innerHTML='';out.append(h('p',{class:'small muted',style:'margin:8px 0 0'},cfg.outLabel||'Your code gives:'),h('div',{class:'cells'},r.map((v,i)=>h('div',{class:'cell wide'+(fmtI(v)===fmtI(cfg.target[i])?' ok':' bad')},fmtI(v)))));
     if(ok){won=true;say(`It matches the rule: <b>${cfg.target.map(fmtI).join(', ')}</b>. ${cfg.doneMsg||''}`,'good');ctx&&ctx.done&&ctx.done()}
     else{const i=pick.findIndex((p,k)=>p!==cfg.slots[k].right),o=cfg.slots[i].opts.find(o=>o.id===pick[i]);
-      say(`Not the rule’s order (it is ${cfg.target.map(fmtI).join(', ')}). Blank ${i+1}: ${o.msg}`,'bad')}
+      say(`Not what the rule gives (that is ${cfg.target.map(fmtI).join(', ')}). Blank ${i+1}: ${o.msg}`,'bad')}
     draw()};
   onLang(box,()=>{pick.fill(null);ran=false;won=false;out.innerHTML='';say('New language: fill the blanks again.');draw()});
-  box.append(h('p',{class:'small muted'},'Items: '+cfg.items.map(fmtI).join(', ')),pre,rows,h('div',{class:'row',style:'margin-top:10px'},runB),out,h('p',{class:'small muted',style:'margin-top:10px'},'Tests'),tl,coach);
+  box.append(h('p',{class:'small muted',html:cfg.itemsText||('Items: '+cfg.items.map(fmtI).join(', '))}),pre,rows,h('div',{class:'row',style:'margin-top:10px'},runB),out,h('p',{class:'small muted',style:'margin-top:10px'},'Tests'),tl,coach);
   say('Tap a choice for each blank, then run the code.');draw()};
+
+/* ===== Topic 4: intervals ===== */
+/* shared timeline: rows of bars on an axis lo..hi. I=[{n,s,e}], o={lo,hi,t,hl:Set,ticks:fn(row)->bool, conv} */
+const ivAxis=(lo,hi)=>{const st=hi-lo>10?2:1;return h('div',{class:'ivrow ivaxis'},h('span',{class:'ivn'},''),h('div',{class:'ivtrack'},Array.from({length:hi-lo+1},(_,k)=>k%st?null:h('b',{style:`left:${k/(hi-lo)*100}%`},lo+k))))};
+const ivBar=(x,lo,hi,cls,conv)=>h('i',{class:'ivbar '+(cls||'')+(conv==='incl'?' incl':''),style:`left:${(x.s-lo)/(hi-lo)*100}%;width:${(x.e-x.s)/(hi-lo)*100}%`});
+const ivConvTxt=c=>c==='incl'?'[s, e]: inside from s to e, both included':'[s, e): inside from s up to, but not including, e';
+const ivIn=(x,t,c)=>c==='incl'?x.s<=t&&t<=x.e:x.s<=t&&t<x.e;
+/* event order: by time; at a tie, [s,e) puts ends first, [s,e] puts starts first */
+const ivEvents=(I,c)=>{const ev=[];I.forEach(x=>{ev.push({t:x.s,d:1,n:x.n});ev.push({t:x.e,d:-1,n:x.n})});return ev.sort((a,b)=>a.t-b.t||(c==='incl'?b.d-a.d:a.d-b.d)||(a.n<b.n?-1:1))};
+const evLab=e=>`${e.t} · ${e.n} ${e.d>0?'in':'out'}`;
+
+B.ivlab=(el,cfg,ctx)=>{
+  const TK=cfg.tasks,chal=!!cfg.chal,box=h('div',{class:'board'},h('div',{class:'cap'},cfg.title||'Try it'),cfg.intro?h('p',{html:cfg.intro}):null);el.append(box);
+  const tabs=h('div',{class:'tabs'}),main=h('div'),passed={};
+  const play=k=>{const T=TK[k],I=T.iv,c=T.conv||'excl',lo=T.lo??0,hi=T.hi??10;let slips=0,fin=false,hintOn=false;
+    if(chal)tabs.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',i===k));main.innerHTML='';
+    const view=h('div'),acts=h('div',{class:'row'}),coach=h('div',{class:'coach'}),tl=h('ul',{class:'tests'}),info=h('p',{class:'small muted'});
+    const say=(t,cl)=>{coach.className='coach '+(cl||'');coach.innerHTML=t};
+    const fmt=h('pre',{class:'ivfmt'},T.fmt||'');
+    // state per mode
+    let row=0,tapS=null,drawn=I.map(()=>null);            // draw
+    let sel=new Set();                                     // inside
+    const EV=ivEvents(I,c);let done=[];const pool=(T.shuffle||EV.map((_,i)=>i)).map(i=>EV[i]); // events
+    let peakPick=null;
+    const finish=(msg)=>{fin=true;say(msg,'good');if(!chal){ctx&&ctx.done&&ctx.done();return}
+      if(!slips){passed[k]=true;if(TK.every((_,i)=>passed[i])&&ctx&&ctx.done)ctx.done()}else coach.innerHTML+=' <br>One test needs a clean run: press Start over and do it with no slips.'};
+    const slip=(t)=>{slips++;say(t,'bad');draw()};
+    const draw=()=>{view.innerHTML='';
+      const showBars=T.mode==='events'||T.mode==='draw'||T.bars||hintOn;
+      const tr=h('div',{class:'ivtl'});tr.append(ivAxis(lo,hi));
+      I.forEach((x,i)=>{const track=h('div',{class:'ivtrack'});
+        if(T.mode==='draw'){const d=drawn[i];if(d)track.append(ivBar(d,lo,hi,'',c));else if(i===row&&tapS!==null)track.append(h('i',{class:'ivdot',style:`left:${(tapS-lo)/(hi-lo)*100}%`}));
+          if(i===row&&!fin)for(let t=lo;t<=hi;t++)track.append(h('button',{class:'ivtick',style:`left:${(t-lo)/(hi-lo)*100}%`,'aria-label':'time '+t,onclick:()=>tapT(t)}))}
+        else if(showBars)track.append(ivBar(x,lo,hi,(T.mode==='inside'&&fin&&ivIn(x,T.t,c))?'in':'',c));
+        if(T.mode==='inside'&&(showBars))track.append(h('div',{class:'ivline',style:`left:${(T.t-lo)/(hi-lo)*100}%`}));
+        const lab=T.mode==='inside'?h('button',{class:'ivn btn sm'+(sel.has(i)?' pri':''),onclick:()=>tog(i)},x.n):h('span',{class:'ivn'+(T.mode==='draw'&&i===row&&!fin?' cur':'')},x.n);
+        if(T.mode==='inside'&&fin)lab.disabled=true;
+        tr.append(h('div',{class:'ivrow'},lab,track))});
+      if(showBars)view.append(tr);
+      else if(T.mode==='inside')view.append(h('div',{class:'row'},I.map((x,i)=>{const b=h('button',{class:'btn sm'+(sel.has(i)?' pri':''),onclick:()=>tog(i)},`${x.n} (index ${i})`);if(fin)b.disabled=true;return b})));
+      if(T.mode==='events'||T.mode==='peak'){const ord=T.mode==='peak'?EV:done;let cnt=0;
+        view.append(h('p',{class:'small muted',style:'margin:8px 0 2px'},T.mode==='peak'?'Events in order, with the count after each:':'Your order so far, with the count inside after each event:'));
+        view.append(h('div',{class:'chips evs'},ord.map((e,j)=>{cnt+=e.d;const show=T.mode==='events'||fin||peakPick===j;const b=h(T.mode==='peak'?'button':'span',{class:'chip'+(T.mode==='peak'&&fin&&j===T.peak?' win':''),onclick:T.mode==='peak'?()=>peak(j):null},evLab(e),show?h('b',{},' → '+cnt):null);if(T.mode==='peak'&&fin)b.disabled=true;return b})));
+        if(T.mode==='events'&&!fin){view.append(h('p',{class:'small muted',style:'margin:8px 0 2px'},'Tap the next event:'),h('div',{class:'chips'},pool.filter(e=>!done.includes(e)).map(e=>h('button',{class:'chip',onclick:()=>pickE(e)},evLab(e)))))}}
+      if(T.mode==='inside'&&!fin){acts.innerHTML='';acts.append(h('button',{class:'btn pri',onclick:check},`Check who is inside at t = ${T.t}`))}else acts.innerHTML='';
+      info.innerHTML=T.mode==='draw'?(fin?'':`Draw <b>${I[row].n}</b>: tap its start, then its end.`):T.mode==='inside'?`Tap everyone inside at <b>t = ${T.t}</b>, then Check.`:T.mode==='events'?(fin?'':`Process the events in time order.`):(fin?'':'Tap the event right after which the most people are inside.');
+      if(chal)testList(tl,[T.goal,'Done with no slips'],fin?['pass',slips?'fail':'pass']:['wait',slips?'fail':'wait'])};
+    const tapT=t=>{const x=I[row];
+      if(tapS===null){if(t!==x.s){slip(T.src==='arrays'?`${x.n} is index ${row}: its start is starts[${row}] = ${x.s}, not ${t}.`+(I.some((y,j)=>j!==row&&y.s===t)?` ${t} is someone else’s start.`:''):`${x.n} is the pair [${x.s}, ${x.e}]: it starts at ${x.s}, not ${t}.`);return}tapS=t;say(`Start ${t}. Now tap where ${x.n} ends.`);draw();return}
+      if(t!==x.e){slip(T.src==='arrays'?`${x.n} ends at ends[${row}] = ${x.e}, not ${t}. Index ${row} pairs starts[${row}] with ends[${row}].`+(I.some((y,j)=>j!==row&&y.e===t)?` ${t} is the end of someone else.`:''):`${x.n} ends at ${x.e}, not ${t}.`);return}
+      drawn[row]={s:x.s,e:x.e};tapS=null;row++;
+      if(row===I.length){finish(T.doneMsg||'All drawn.');draw();return}
+      say(`${x.n} is drawn: ${x.s} to ${x.e}. Next: ${I[row].n}.`,'good');draw()};
+    const tog=i=>{if(fin)return;sel.has(i)?sel.delete(i):sel.add(i);draw()};
+    const check=()=>{const want=new Set(I.map((x,i)=>ivIn(x,T.t,c)?i:-1).filter(i=>i>=0));
+      const miss=[...want].filter(i=>!sel.has(i)),extra=[...sel].filter(i=>!want.has(i));
+      if(!miss.length&&!extra.length){draw();finish(`Right: ${want.size?[...want].map(i=>I[i].n).join(' and '):'nobody'} ${want.size===1?'is':'are'} inside at t = ${T.t}. `+(T.doneMsg||''));draw();return}
+      const p=[];const why=(x,inside)=>{if(x.e===T.t)return c==='incl'?`${x.n} leaves at ${x.e}, and with [s, e] the end counts, so ${x.n} is still inside.`:`${x.n} leaves at ${x.e}, and with [s, e) the end is not included, so ${x.n} is already gone.`;
+        if(x.s===T.t)return `${x.n} arrives at ${x.s}, and the start always counts, so ${x.n} is inside.`;return inside?`${x.n} is there from ${x.s} to ${x.e}, which covers ${T.t}.`:`${x.n} is there from ${x.s} to ${x.e}, which does not cover ${T.t}.`};
+      miss.forEach(i=>p.push(why(I[i],true)));extra.forEach(i=>p.push(why(I[i],false)));slip(p.join(' '))};
+    const pickE=e=>{const nx=EV[done.length];if(e===nx){done.push(e);
+        if(done.length===EV.length){draw();finish(T.doneMsg||'All events in order.');draw();return}
+        const tie=EV.filter(z=>z.t===e.t).length>1;say(tie?`Yes. Two events at ${e.t}: `+(c==='incl'?`with [s, e] someone leaving at ${e.t} is still inside at ${e.t}, so the arrival comes first.`:`with [s, e) someone leaving at ${e.t} is gone at ${e.t}, so the departure comes first.`):`Yes: ${evLab(e)} is next.`,'good');draw();return}
+      if(e.t>nx.t){slip(`${evLab(nx)} happens earlier, at ${nx.t}.`);return}
+      slip(c==='incl'?`At ${e.t} two things happen. With [s, e], ${nx.n} is inside at ${e.t} too, so process the arrival before the departure. Otherwise the count drops too early.`:`At ${e.t} two things happen. With [s, e), whoever leaves at ${e.t} is already gone at ${e.t}, so process the departure first. Otherwise the count is one too high at ${e.t}.`)};
+    const peak=j=>{if(fin)return;peakPick=j;const cs=[];let q=0;EV.forEach(e=>{q+=e.d;cs.push(q)});const mx=Math.max(...cs);
+      if(cs[j]===mx){draw();finish(`Yes: ${cs[j]} inside right after ${evLab(EV[j])}. `+(T.doneMsg||''));draw();return}
+      slip(`After ${evLab(EV[j])} the count is ${cs[j]}. `+(EV[j].d<0?'A departure can only lower the count, so a peak always comes right after an arrival. ':'')+`Look for a higher one.`)};
+    const hint=h('button',{class:'btn ghost small',onclick:()=>{hintOn=true;say(T.hint||'Draw the intervals on the timeline and look at the edges.');draw()}},'Hint');
+    main.append(...[h('p',{html:T.q||''}),T.fmt?fmt:null,h('p',{class:'small muted'},'Rule: '+ivConvTxt(c)),view,info,acts].filter(Boolean));
+    if(chal)main.append(h('p',{class:'small muted',style:'margin-top:10px'},'Tests'),tl);
+    main.append(coach,h('div',{class:'row',style:'margin-top:8px'},T.hint?hint:null,h('button',{class:'btn ghost small',onclick:()=>play(k)},'Start over')));
+    say(T.start||'Go.');draw()};
+  if(chal){TK.forEach((t,i)=>tabs.append(h('button',{onclick:()=>play(i)},t.name)));box.append(tabs)}
+  box.append(main);play(0)};
+
+/* merge by hand (unsorted, tap two overlapping bars) or walk (sorted, Merge / New per interval). cfg.iv=[[s,e]], cfg.mode, touching intervals merge */
+B.ivmerge=(el,cfg,ctx)=>{
+  const hand=cfg.mode==='hand',lo=cfg.lo??0,hi=cfg.hi??20;
+  const box=h('div',{class:'board'},h('div',{class:'cap'},cfg.title||'Merge'),cfg.intro?h('p',{html:cfg.intro}):null);el.append(box);
+  const view=h('div'),acts=h('div',{class:'row'}),info=h('p',{class:'small muted'}),coach=h('div',{class:'coach'});
+  const say=(t,c)=>{coach.className='coach '+(c||'');coach.innerHTML=t};
+  const ov=(a,b)=>a[0]<=b[1]&&b[0]<=a[1];
+  let L,sel,checks,res,cur,k,fin;
+  const reset=()=>{L=cfg.iv.map(x=>x.slice());sel=null;checks=0;res=[];k=1;fin=false;if(!hand){L.sort((a,b)=>a[0]-b[0]);cur=L[0].slice()}};
+  const lab=x=>`[${x[0]}, ${x[1]}]`;
+  const draw=()=>{view.innerHTML='';const tr=h('div',{class:'ivtl'});tr.append(ivAxis(lo,hi));
+    if(hand)L.forEach((x,i)=>tr.append(h('div',{class:'ivrow'},h('button',{class:'ivn btn sm'+(sel===i?' pri':''),'data-iv':x.join(','),onclick:()=>tap(i)},lab(x)),h('div',{class:'ivtrack'},ivBar({s:x[0],e:x[1]},lo,hi,sel===i?'in':'')))));
+    else{L.forEach((x,i)=>tr.append(h('div',{class:'ivrow'},h('span',{class:'ivn'+(i===k&&!fin?' cur':'')},lab(x)),h('div',{class:'ivtrack'},ivBar({s:x[0],e:x[1]},lo,hi,i<k?'dim':i===k&&!fin?'in':'')))));
+      tr.append(h('div',{class:'ivrow res'},h('span',{class:'ivn'},'merged'),h('div',{class:'ivtrack'},res.concat(fin?[]:[cur]).map((x,j)=>ivBar({s:x[0],e:x[1]},lo,hi,j===res.length?'cur':'done')))))}
+    view.append(tr);
+    if(hand)info.innerHTML=`Intervals left: <b>${L.length}</b> · pairs you compared: <b>${checks}</b>`;
+    else info.innerHTML=fin?`Result: <b>${res.map(lab).join(' ')}</b>`:`Merged so far: <b>${res.concat([cur]).map(lab).join(' ')}</b> · next: <b>${lab(L[k])}</b>`;
+    acts.innerHTML='';
+    if(hand&&!fin)acts.append(h('button',{class:'btn',onclick:noneLeft},'No two overlap now'));
+    if(!hand&&!fin)acts.append(h('button',{class:'btn',onclick:()=>dec(true)},'Merge into it'),h('button',{class:'btn',onclick:()=>dec(false)},'Start a new one'))};
+  const tap=i=>{if(fin)return;if(sel===null){sel=i;say(`${lab(L[i])} picked. Tap another interval to compare.`);draw();return}
+    if(sel===i){sel=null;say('Unpicked.');draw();return}
+    checks++;const a=L[sel],b=L[i];
+    if(!ov(a,b)){say(`${lab(a)} and ${lab(b)} do not overlap: one ends before the other starts.`,'bad');sel=null;draw();return}
+    const m=[Math.min(a[0],b[0]),Math.max(a[1],b[1])];L=L.filter((_,j)=>j!==sel&&j!==i);L.push(m);sel=null;
+    say(`They overlap${a[1]===b[0]||b[1]===a[0]?' (they touch, and touching counts)':''}: merged into ${lab(m)}.`,'good');draw()};
+  const noneLeft=()=>{for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++)if(ov(L[i],L[j])){say(`Not yet: ${lab(L[i])} and ${lab(L[j])} still overlap.`,'bad');return}
+    fin=true;const n=cfg.iv.length;say(`Done: ${L.slice().sort((a,b)=>a[0]-b[0]).map(lab).join(' ')}. You compared ${checks} pairs. To be sure nothing overlaps you have to look across every pair: ${n} intervals have ${n*(n-1)/2} pairs, and 10⁵ intervals have 5×10⁹.`,'good');ctx&&ctx.done&&ctx.done();draw()};
+  const dec=m=>{const x=L[k],truth=x[0]<=cur[1];
+    if(m!==truth){say(truth?`${lab(x)} starts at ${x[0]}, which is not after the merged end ${cur[1]}, so it overlaps${x[0]===cur[1]?' (it touches, and touching merges)':''}.`:`${lab(x)} starts at ${x[0]}, after the merged end ${cur[1]}. Nothing later can reach back to ${lab(cur)}: every later interval starts even later.`,'bad');return}
+    if(truth){const old=cur[1];cur[1]=Math.max(cur[1],x[1]);say(x[1]<=old?`Merged. ${lab(x)} sits inside ${lab([cur[0],old])}, so the end stays ${old}: take the bigger end, not the newer one.`:`Merged: the end grows to ${cur[1]}.`,'good')}
+    else{res.push(cur);cur=x.slice();say(`New one. ${lab(res[res.length-1])} is finished: sorted by start, no later interval can overlap it.`,'good')}
+    k++;if(k===L.length){res.push(cur);fin=true;say(coach.innerHTML+` That was ${L.length-1} decisions, one per interval after the first.`,'good');ctx&&ctx.done&&ctx.done()}draw()};
+  box.append(view,info,acts,coach,h('div',{class:'row',style:'margin-top:8px'},h('button',{class:'btn ghost small',onclick:()=>{reset();say('Start again.');draw()}},'Start over')));
+  reset();say(hand?'Tap two intervals that overlap to merge them. Keep going until no two overlap.':`Sorted by start. The first interval, ${lab(L[0])}, is the merged one so far. Decide for each next interval.`);draw()};
+
+/* 4.2 challenge: does any pair clash? cfg.scen=[{name,iv:[[s,e]],goal}], touching does not clash */
+B.clash=(el,cfg,ctx)=>{
+  const SC=cfg.scen,box=h('div',{class:'board'},h('div',{class:'cap'},cfg.title||'Challenge'),cfg.intro?h('p',{html:cfg.intro}):null);el.append(box);
+  const tabs=h('div',{class:'tabs'}),main=h('div'),passed={};
+  const play=k=>{const C=SC[k],lo=C.lo??0,hi=C.hi??20;let L=C.iv.map(x=>x.slice()),key=null,seen=new Set(),fin=false,verdict=null,hintOn=false;
+    tabs.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',i===k));main.innerHTML='';
+    const view=h('div'),keys=h('div',{class:'row'}),acts=h('div',{class:'row'}),info=h('p',{class:'small muted'}),tl=h('ul',{class:'tests'}),coach=h('div',{class:'coach'});
+    const say=(t,c)=>{coach.className='coach '+(c||'');coach.innerHTML=t};
+    const lab=x=>`[${x[0]}, ${x[1]})`,cl=(a,b)=>a[0]<b[1]&&b[0]<a[1];
+    const S=C.iv.slice().sort((a,b)=>a[0]-b[0]),clashIdx=S.findIndex((x,i)=>i>0&&cl(S[i-1],x)),has=clashIdx>0;
+    const draw=()=>{view.innerHTML='';const tr=h('div',{class:'ivtl'});tr.append(ivAxis(lo,hi));
+      L.forEach((x,i)=>tr.append(h('div',{class:'ivrow'},h('span',{class:'ivn'},lab(x)),h('div',{class:'ivtrack'},ivBar({s:x[0],e:x[1]},lo,hi,(fin&&has&&key&&i>0&&cl(L[i-1],x))||(fin&&has&&key&&i+1<L.length&&cl(x,L[i+1]))?'in':'')))));
+      if(key&&!fin){const pr=h('div',{class:'chips'});for(let i=1;i<L.length;i++){const s=seen.has(i);pr.append(h('button',{class:'chip'+(s?' out':'')+(hintOn&&!s&&[...Array(i).keys()].every(j=>j===0||seen.has(j))?' win':''),onclick:()=>chk(i)},`${L[i-1][0]}–${L[i-1][1]} vs ${L[i][0]}–${L[i][1]}`))}view.append(tr,h('p',{class:'small muted',style:'margin:8px 0 2px'},'Check a neighbouring pair:'),pr)}else view.append(tr);
+      keys.innerHTML='';if(!key)keys.append(h('span',{class:'small muted'},'Sort by:'),...['start','end','length'].map(kk=>h('button',{class:'btn sm',onclick:()=>sortBy(kk)},kk)));
+      acts.innerHTML='';if(key&&!fin)acts.append(h('button',{class:'btn',onclick:()=>say_(true)},'Clash found'),h('button',{class:'btn',onclick:()=>say_(false)},'No clash'));
+      info.innerHTML=`Pairs checked: <b>${seen.size}</b>`+(key?` (neighbours only, at most ${L.length-1})`:'');
+      testList(tl,['Give the right answer','Check only neighbours after a useful sort, and all of them before saying “No clash”'],fin?[verdict===has?'pass':'fail',key!=='length'&&(has||seen.size===L.length-1)?'pass':'fail']:['wait','wait'])};
+    const sortBy=kk=>{key=kk;const f={start:x=>x[0],end:x=>x[1],length:x=>x[1]-x[0]}[kk];L.sort((a,b)=>f(a)-f(b)||a[0]-b[0]);
+      say(kk==='length'?`Sorted by length. Careful: two intervals of similar length can be far apart in time, and a clash can hide between non-neighbours.`:`Sorted by ${kk}. Now neighbours in the list are neighbours in time, so a clash, if there is one, shows up between two neighbours.`,kk==='length'?'bad':'good');draw()};
+    const chk=i=>{seen.add(i);const a=L[i-1],b=L[i];say(cl(a,b)?`${lab(a)} and ${lab(b)} clash: ${b[0]} is before ${a[1]}.`:`${lab(a)} and ${lab(b)} do not clash${b[0]===a[1]?' (one ends exactly when the other starts, which is fine)':''}.`,cl(a,b)?'good':'');draw()};
+    const say_=v=>{verdict=v;fin=true;const ok1=v===has,ok2=key!=='length'&&(has||seen.size===L.length-1);
+      let t=ok1&&ok2?`<b>All tests pass.</b> One sort, then at most ${L.length-1} neighbour checks instead of ${L.length*(L.length-1)/2} pairs.`:'';
+      if(!ok1)t+=has?`There is a clash: ${lab(S[clashIdx-1])} and ${lab(S[clashIdx])}. `:`No pair clashes. `;
+      if(!ok2)t+=key==='length'?'Sorting by length does not put clashing meetings next to each other. ':`You said “No clash” after checking ${seen.size} of ${L.length-1} neighbour pairs; an unchecked pair could clash. `;
+      if(!(ok1&&ok2))t+='Press Start over.';else{passed[k]=true;if(SC.every((_,j)=>passed[j])&&ctx&&ctx.done)ctx.done()}
+      say(t,ok1&&ok2?'good':'bad');draw()};
+    const hint=h('button',{class:'btn ghost small',onclick:()=>{hintOn=true;say(key?'Check the neighbouring pairs left to right; the outlined one is next.':'Sort by start (or end) first: then only neighbours can clash.');draw()}},'Hint');
+    main.append(h('p',{html:C.goal}),view,keys,info,acts,h('p',{class:'small muted',style:'margin-top:10px'},'Tests'),tl,coach,h('div',{class:'row',style:'margin-top:8px'},hint,h('button',{class:'btn ghost small',onclick:()=>play(k)},'Start over')));
+    say('Pick a sort key first.');draw()};
+  SC.forEach((c,i)=>tabs.append(h('button',{onclick:()=>play(i)},c.name)));box.append(tabs,main);play(0)};
