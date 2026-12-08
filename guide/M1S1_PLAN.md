@@ -30,27 +30,45 @@ Topic quizzes (1.q, 2.q) and the segment checkpoint (S.q) stay plain quizzes; mi
 
 ## LeetCode mapping
 
-Source: the master sheet ([Google Sheet](https://docs.google.com/spreadsheets/d/14f0kmwQZmQFHQ6DqPFS0DvkFbxTvX8le/edit), also `Leetcode_Equivalent_Copy.xlsx`), 6 tabs, one per module. Map by the GFG link the course uses (looked up in the sheet's Original Links column, plus continuation rows with the same title), never by problem name. "Verified" is copied from the sheet.
+**Source (from Dec 2026):** `gfg_lc_guide_verified_for_topmate.xlsx` (project files). One tab per module; one row per source link with columns Pattern Title, Segment, Link Type (gfg_problem, gfg_topical, leetcode_problem, leetcode_list), Source URL, LC Title, LC Link, Difficulty, Acceptance Rate, Topics, Pattern, Core Constraint, Why it Matches, Key Difference, Confidence and **Verified** (Verified - Correct, Verified - Incorrect, Unverified, Not Applicable). It covers every GFG link this segment uses, but gives only one LeetCode problem per link, and the matches were suggested by an LLM. M1 S1 is the Module 1 tab, Segment 1 (33 rows).
 
-| Part | GFG link used | LeetCode on that row | Verified |
-| --- | --- | --- | --- |
-| 2.2 | search-insert-and-delete-in-an-unsorted-array | 27 Remove Element; 35 Search Insert Position; 704 Binary Search | 27 yes; 35 and 704 no |
-| 2.3 | write-a-program-to-reverse-an-array-or-string | 344 Reverse String | yes |
-| 2.4 | array-rotation | 189 Rotate Array | yes |
-| 3.1 | chocolate-distribution-problem | 455 Assign Cookies (closest) | no |
-| 3.1 | k-th-smallest-element-removing-integers-natural-numbers | 215 Kth Largest Element | no |
-| 3.2 | sort-array-according-order-defined-another-array | 791 Custom Sort String | yes |
-| 4.2 | find-the-point-where-maximum-intervals-overlap | 253 Meeting Rooms II (Premium) | yes |
-| 4.2 | check-if-any-two-intervals-overlap-among-a-given-set-of-intervals | 252 Meeting Rooms (Premium) | yes |
-| 4.2 | (LeetCode link on the sheet) | 56 Merge Intervals | yes |
-| 5.1 | two-pointers-technique | 167 Two Sum II; 125 Valid Palindrome; 344 Reverse String | yes |
-| 5.2 | find-a-triplet-that-sum-to-a-given-value | 15 3Sum; 259 3Sum Smaller (Premium); 611 Valid Triangle Number | 15 yes; 259 and 611 no |
-| 6.1 | sort-an-array-of-0s-1s-and-2s | 75 Sort Colors; 41 First Missing Positive | 75 yes; 41 no |
-| 7.1 | move-zeroes-end-array | 283 Move Zeroes; 324 Wiggle Sort II; 75 Sort Colors | 283 yes; 324 and 75 no |
-| 8.1 | (LeetCode link on the sheet) | 11 Container With Most Water | yes |
+The older sheet (`Leetcode_Equivalent_Copy.xlsx`, [Google Sheet](https://docs.google.com/spreadsheets/d/14f0kmwQZmQFHQ6DqPFS0DvkFbxTvX8le/edit)) is the fallback. It lists several hand-picked problems on some rows, and its Verified column is a plain yes or no.
 
-Gaps to settle with Sairam:
+How to pick the LeetCode problem for a try part:
 
-- GFG links the course uses that are not on the sheet (no LeetCode mapping): search-insert-and-delete-in-a-sorted-array (2.2), print-array-after-it-is-right-rotated-k-times and the reversal algorithm (2.4), find-number-of-triangles-possible, two-elements-whose-sum-is-closest-to-zero, smallest-difference-triplet-from-three-arrays (5.2), sort-array-contain-1-n-values (6.1), segregate-even-odd-numbers-set-3, rearrange-array-such-that-even-positioned-are-greater-than-odd, rearrange-array-maximum-minimum-form, rearrange-positive-and-negative-numbers-publish (7.1), analysis-of-algorithms (1.1; the sheet has fundamentals-of-algorithms).
-- 35 and 704 sit on the sheet row "Sorted array - TODO: check if geeks link is there", which has no GFG link; the course shows them in 2.2.1.
-- Sheet links for this segment the course does not use: fundamentals-of-algorithms, searching-algorithms, the LeetCode top interview array list.
+1. Look up the GFG link the course uses in the new sheet's Source URL column (by link, never by problem name).
+2. **Verified - Correct:** use it.
+3. **Verified - Incorrect:** do not use it. Use the old sheet's problem for that link if the old sheet marks it verified. Otherwise there is no LeetCode problem.
+4. **Unverified:** read both problems and judge the match yourself. Use the match only if the core task is the same, and label it "close match" when it differs. Record the judgement in the table below and flag it to Sairam.
+5. Mark Premium problems. The try part can show Difficulty and Acceptance from the sheet.
+
+| Part | GFG link used | New sheet | Verified | Use |
+| --- | --- | --- | --- | --- |
+| 2.2 | search-insert-and-delete-in-an-unsorted-array | Search a 2D Matrix | Incorrect | 27 Remove Element (old sheet, yes) |
+| 2.2 | search-insert-and-delete-in-a-sorted-array | 702 Search in a Sorted Array of Unknown Size (Premium) | Unverified | Weak: it is only binary search. Keep 35 and 704 (old sheet, not verified) |
+| 2.3 | write-a-program-to-reverse-an-array-or-string | Pancake Sorting | Incorrect | 344 Reverse String (old sheet, yes) |
+| 2.4 | array-rotation | 189 Rotate Array | Correct | 189 |
+| 2.4 | print-array-after-it-is-right-rotated-k-times; reversal algorithm | 189 Rotate Array | Unverified | 189, same task |
+| 3.1 | chocolate-distribution-problem | 1681 Minimum Incompatibility (Hard) | Unverified | Wrong match. Proposed: 1984 Minimum Difference Between Highest and Lowest of K Scores (the same problem). Course now shows 455 |
+| 3.1 | k-th-smallest-element-removing-integers-natural-numbers | 1539 Kth Missing Positive Number | Unverified | Good match (k-th number missing from a sorted array). Course now shows 215 |
+| 3.2 | sort-array-according-order-defined-another-array | 1122 Relative Sort Array | Incorrect | 791 Custom Sort String (old sheet, yes) |
+| 4.2 | find-the-point-where-maximum-intervals-overlap | Maximum Number of Events That Can Be Attended | Incorrect | 253 Meeting Rooms II (Premium, old sheet, yes) |
+| 4.2 | check-if-any-two-intervals-overlap-among-a-given-set-of-intervals | Interval List Intersections | Incorrect | 252 Meeting Rooms (Premium, old sheet, yes) |
+| 4.2 | (LeetCode link on the sheet) | 56 Merge Intervals | Not Applicable | 56 |
+| 5.1 | two-pointers-technique | Fixed Point | Incorrect | 167 Two Sum II; 125; 344 (old sheet, yes) |
+| 5.2 | find-a-triplet-that-sum-to-a-given-value | 4Sum | Incorrect | 15 3Sum (old sheet, yes) |
+| 5.2 | find-number-of-triangles-possible | 611 Valid Triangle Number | Unverified | 611, same task |
+| 5.2 | two-elements-whose-sum-is-closest-to-zero | 1200 Minimum Absolute Difference | Unverified | Weak: it compares neighbours, not pair sums. No LeetCode |
+| 5.2 | smallest-difference-triplet-from-three-arrays | Count Good Triplets | Unverified | Wrong match. No LeetCode |
+| 6.1 | sort-an-array-of-0s-1s-and-2s | Relative Sort Array | Incorrect | 75 Sort Colors (old sheet, yes) |
+| 6.1 | sort-array-contain-1-n-values | 581 Shortest Unsorted Continuous Subarray | Unverified | Wrong match. No LeetCode |
+| 7.1 | move-zeroes-end-array | 283 Move Zeroes | Correct | 283 |
+| 7.1 | segregate-even-odd-numbers-set-3 | 905 Sort Array By Parity | Unverified | 905, same task |
+| 7.1 | rearrange-array-such-that-even-positioned-are-greater-than-odd | 280 Wiggle Sort (Premium) | Unverified | 280, same task |
+| 7.1 | rearrange-array-maximum-minimum-form | 280 Wiggle Sort (Premium) | Unverified | Weak. No LeetCode |
+| 7.1 | rearrange-positive-and-negative-numbers-publish | 922 Sort Array By Parity II | Unverified | Close match. 2149 Rearrange Array Elements by Sign is nearer |
+| 8.1 | (LeetCode link on the sheet) | 11 Container With Most Water | Not Applicable | 11 |
+
+The judgements in the Use column for Unverified rows are mine and need Sairam's check. 1984 and 2149 are not on either sheet.
+
+Topical and list links on the new sheet (not problems): fundamentals-of-algorithms, divide and conquer intro, LeetCode recursion II card (1.1); array-data-structure, searching-algorithms, LeetCode top interview array list (Topic 2); LeetCode top interview two-pointers list (Topic 5). The course does not use them yet.
