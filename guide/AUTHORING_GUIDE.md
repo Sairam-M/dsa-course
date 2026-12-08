@@ -10,6 +10,8 @@ The rules for writing a lesson part so it comes out the way Sairam expects. Buil
 4. **Publish** by committing and pushing to `main`. GitHub Pages serves `docs/index.html` at **https://sairam-m.github.io/dsa-course/** within about a minute. Commit and push after each finished part. (The old claude.ai artifact page is retired and points to the Pages link.)
 5. **Source material from Sairam.** Ask for what the segment needs: the guide doc PDF for the segment (`guide_doc_module_1_seg_1.pdf`, `Guidance_doc_Module_1_Segment_4.pdf`), the Notion exports (the M1 S1 quiz bank `ExportBlock-cfe528c2…`: existing quiz questions per objective for Topics 1, 2, 4 and 5, to reuse after checking against the [E]/[F] tags in the plan; and the roadmap and DSA DB pages per topic `ExportBlock-ad2059fb…`), `Resource_Links….md`, `Leetcode_Equivalent_Copy.xlsx` (master problem sheet, also a [Google Sheet](https://docs.google.com/spreadsheets/d/14f0kmwQZmQFHQ6DqPFS0DvkFbxTvX8le/edit)), topic notes from his Drive (for Topic 1: Growth variable, Deceptive loops, Hidden costs PDFs), and the system design app spec for look and feel. Ask for a topic's notes before writing examples from scratch.
 
+   Sairam's teaching decks (project files) show how he breaks a topic down; ask for the deck that matches a topic before writing it: `DSA Round Prep - Big picture` (his overall approach, the phases, try-first vs see-first), `Array`, `Hashmap _ Hashset - Intro`, `Hashmap _ HashSet - Problem patterns`, `Heap`, `Bit manipulation`, and `DP_-_Overview.pdf` (fixed solution structure for DP).
+
 **Student-tester review.** A separate agent plays a first-time learner and reports bugs and confusions. It takes real time, so run it once per finished segment, and always before showing Sairam a new kind of board (3.1's first version skipped this and he found the problems himself). Review this policy after two or three runs.
 
 **Working style.** One part at a time; wait for Sairam's reaction. Flag decisions that are his; fix clear bugs yourself. Sairam does not edit these files himself except on the GitHub site, so keep them current.
@@ -19,6 +21,25 @@ The rules for writing a lesson part so it comes out the way Sairam expects. Buil
 Help a learner meet the part's objective. Assessment is a means to that, not the goal. Teach first, then let the learner play, then check only what is worth checking. Every part is built from objectives (Step 1: objectives and content design), then sequenced into topic parts (Step 2: sequencing).
 
 Reference parts to copy from: **5.1 Two sum on a sorted array** (pattern), **1.1 Order of growth** and **2.1 Array basics** (concepts), **2.2** (process shown step by step), **1.3 / 1.4** (simple examples, advanced material split off to 1.6).
+
+## Who this is for
+
+Learners in Phase 1 of Sairam's prep plan (Learn, Block, Relearn): learning each topic for the first time and getting to the point where they can solve the standard problems. The interview bar they are heading for is working, optimal code for two medium problems in 30 to 45 minutes, explained aloud. Phase 2 work (connecting topics, optimising, mock rounds) is outside the app. The learner does not see the phase name.
+
+## Principles
+
+Sairam's teaching principles, seen in his decks and his feedback on 3.1. Every rule below traces back to one of these.
+
+1. **Understand the problem before the solution.** Early steps help the learner understand the problem itself and the manual way of solving it, not just the final answer. Break the process into small, palatable steps.
+2. **Build a proper mental model** of what we are doing, not a recipe to memorise.
+3. **Build on what the learner knows.** The arc is: what we know, what the problem is, how it is solved. A new idea is motivated by the patterns and clues hidden in the problem.
+4. **Active, not passive.** The learner does the thinking at each step: work it by hand, guess, decide, play. Introducing play is key. Every tap is a decision with a reason.
+5. **By hand before code.**
+6. **See the pattern under the surface.** Recognise a problem by its structure and the clues in its statement; see a variation as a change to a known technique.
+7. **Struggle, but not for hours.** A real timed attempt, then the solution, then come back to it. Some topics are better learned by seeing the solution first.
+8. **Stick to a template; make a new one when the old one does not fit.**
+9. **Practical and honest about the goal:** the interview, corner cases, library quirks, common mistakes.
+10. **Learn what is needed.** Mark material as later or skippable rather than teaching it all now.
 
 ## Devices
 
@@ -35,9 +56,17 @@ A part has up to four tabs with a progress bar and a tick on each finished tab. 
 | Reference or Code | Reference: material that extends Learn (tables, links). Code: the code in three languages, the trace prompt, a card on the line that matters, reading links. Use Code only when the objective includes the code |
 | Quiz | Questions that deepen understanding, then a copy-prompt card for more |
 
-**Try it parts.** Every part with practice problems is followed by its own try part, numbered `.1` (2.3 then 2.3.1 "Try it: Reverse"). It is indented under its parent on the home list with a dashed outline. It holds a card on why trying matters (a real 20-minute attempt before looking anything up; if stuck, read a solution, then rewrite it from memory the next day; best on a laptop), then the GFG and LeetCode links with their tiers (read, walkthrough, try, target practice, LeetCode), each with a saved "I tried it" tick. It counts as finished once one problem is ticked, so progress and Continue push learners into it. The parent's Quiz ends with a "Now try it yourself" link to it. Problems never sit inside Code or Reference tabs. Parts with no problems have no try part (Topic 1).
+**Try it parts.** Every part with practice problems is followed by its own try part, numbered `.1` (2.3 then 2.3.1 "Try it: Reverse"). It is indented under its parent on the home list with a dashed outline. It holds a card on why trying matters (a real 20-minute attempt before looking anything up; if stuck, read a solution, then rewrite it from memory the next day; best on a laptop), then the GFG and LeetCode links with their tiers (read, walkthrough, try, target practice, LeetCode), each with a saved "I tried it" tick. Mark each problem **Try first** or **See the solution first**, following the segment's guide doc (topics such as slow-fast pointers, binary search, monotonic stack and union-find are usually see-first). Keep LeetCode help light: a 20 to 30 minute timer cue, a "revisit" tick next to "I tried it", and one habit line (read the constraints, use the hints, brainstorm in a comment block before coding, read the top discussions after). It counts as finished once one problem is ticked, so progress and Continue push learners into it. The parent's Quiz ends with a "Now try it yourself" link to it. Problems never sit inside Code or Reference tabs. Parts with no problems have no try part (Topic 1).
 
 **Advanced parts.** Material that needs later tools gets its own part at the end of the topic, tagged `advanced: come back later`, with the prerequisites in its first card (1.6 needs a set, a stack, a heap, counting sort, lists of lists). The main part links to it. Continue on the home page skips advanced parts.
+
+**Templates.** Use the template that fits the part; when none fits, make a new one and add it here.
+
+- *Data structure:* what we already know and what problem it leaves; the concept; operations and their cost; implementation and the library calls in three languages; textbook problems; problem patterns; where it is used.
+- *Pattern or algorithm:* the problem and a tiny example; solve it by hand; build the idea in stages (below); signals; code; variations ("what change to the known technique does this need? try the simpler version first").
+- *DP problem (from DP_-_Overview):* the subproblem and its states; the recursive relation with the recursion tree; the overlapping subproblems; base case; memoised top-down code; tabulation; space optimisation.
+
+**Dependency line.** The first card of a part (or topic) says which earlier parts it needs, as links, and only the pieces needed ("needs reverse from 2.3"). Never link forward.
 
 **Simple examples in the main part.** Each idea gets the simplest example that meets the objective (1.3: two inputs, values not length, a condition, a fixed 26; 1.4: one loop that is O(n²), runs of equal values and a fixed outer loop that are O(n), one line that hides a loop). Harder examples move to the advanced part.
 
@@ -65,6 +94,13 @@ Every tap in a stage must be a decision with a reason. Pressing "Next" through n
 Small inputs hide the point: with 7 numbers a learner finds the answer by eye, so sorting looks pointless. Use the tiny input to teach the operation and a growth table to make the cost felt.
 
 
+**Activities to consider.** Play is key; pick what fits the objective, do not force one in.
+
+- *X or not X:* a classification game (Sairam's "Heap or not heap, let's play"). Quick taps, good on a phone.
+- *Guess the output, then find the pattern:* show worked examples, have the learner predict the next, then name what the solutions share.
+- *Make one:* a build task with several valid answers ("make a heap of [...]"); the board checks the property, not one fixed answer.
+- *How would you do it by hand?* before any code.
+
 A **toy** is free play with instant feedback (5.1: tap any two numbers, see their sum, see a number crossed out only when the check proves it useless).
 
 A **challenge** has a goal, two or three tests that show pass, fail or pending, a Hint button, and one coaching sentence after every move. The learner reaches the goal by manipulating something, not by answering a question. If a task is really a question with a fixed answer, it belongs in the Quiz.
@@ -88,6 +124,15 @@ Rules learned so far:
 - **Ask the question the tab is about.** "Tap the line that keeps this O(n)" when the key line itself costs nothing (1.4).
 - **Never mutate course data in a board.** Copy arrays per render (2.1 once kept a sixth box after leaving the tab).
 - **Never render an optional attribute as null** (`disabled:null` disables the element for good). Set the property in code only when true.
+
+## Cards for patterns
+
+- **Signals card** for each problem pattern: the words or features in a problem statement that point to it (from Sairam's keyword lists in the Hashmap patterns deck).
+- **Contrast card** only when two patterns are easy to confuse and the difference is worth it (pair sum stores the value; subarray sum stores the running sum).
+- **Common errors and library gotchas** where they really bite: loop start and end, `abs` in a comparison, Python heaps are min heaps and C++ `priority_queue` is a max heap.
+- **Define terms that sound alike** the first time they appear (subarray, subsequence, subset).
+
+Decided against: a recall or summary card in every part (it would make the course heavy).
 
 ## Predict then play
 
@@ -167,6 +212,7 @@ New topics usually need one new board, designed from the objective.
 
 ## Open items
 
+- New rules from the teaching decks (templates, dependency line, signals cards, try-first/see-first tags, timer cue and revisit tick in try parts) apply from 3.2 on. Built parts get them in a later sweep; the revisit tick needs app support.
 - Sairam's list of common comparator mistakes per language, needed for 3.2.
 - Not seen: the guidance videos, and the Stack, Queue, Deque, crossover and KMP quiz forms.
 - Old M1 S1 quiz fixes were not carried over; the new quizzes were written fresh.
