@@ -728,3 +728,44 @@ B.choc=(el,cfg,ctx)=>{
     say('Sort the packets, then check windows.');draw()};
   SC.forEach((c,i)=>tabs.append(h('button',{onclick:()=>play(i)},c.name)));box.append(tabs,main);play(0);
 };
+
+/* 3.1 Compare: the number line. cfg.rem (removed numbers, as given), cfg.k, cfg.N (line length), cfg.mode 'hand' | 'sorted' */
+B.numline=(el,cfg,ctx)=>{
+  const R=cfg.rem,K=cfg.k,N=cfg.N,S=R.slice().sort((a,b)=>a-b),hand=cfg.mode==='hand';
+  const ord=n=>n+(n%10===1&&n!==11?'st':n%10===2&&n!==12?'nd':n%10===3&&n!==13?'rd':'th');
+  let crossed=new Set(),phase=hand?'cross':'ask',idx=0,ans=K,done=false,counted=[];
+  const box=h('div',{class:'board'},h('div',{class:'cap'},cfg.title||'Try it'));el.append(box);
+  const chips=h('div',{class:'chips'}),prompt=h('p'),line=h('div'),acts=h('div',{class:'row'}),info=h('p',{class:'small muted'}),coach=h('div',{class:'coach'});
+  const say=(t,c)=>{coach.className='coach '+(c||'');coach.innerHTML=t};
+  const rank=x=>{let r=0;for(let v=1;v<=x;v++)if(!crossed.has(v))r++;return r};
+  const kth=()=>{let r=0;for(let v=1;v<=N;v++)if(!crossed.has(v)&&++r===K)return v;return null};
+  const draw=()=>{chips.innerHTML='';(hand?R:S).forEach((x,i)=>chips.append(h('span',{class:'chip'+(crossed.has(x)?' out':'')+(!hand&&i===idx&&!done?' win':'')},String(x))));
+    line.innerHTML='';const showRank=!hand;
+    line.append(h('div',{class:'cells lab'},Array.from({length:N},(_,i)=>i+1).map(v=>{const x=crossed.has(v),isA=!hand&&v===ans;
+      const b=h('button',{class:'cell'+(x?' dim strike':'')+(isA?' hi':'')+(done&&v===kth()?' ba':''),onclick:()=>tap(v)},v,h('small',{},x?'✗':showRank||counted.includes(v)?ord(rank(v)):''));if(done||!hand)b.disabled=true;return b})));
+    acts.innerHTML='';
+    if(!hand&&!done){const x=S[idx];
+      acts.append(h('button',{class:'btn',onclick:()=>decide(true)},'Yes, it moves'),h('button',{class:'btn',onclick:()=>decide(false)},'No, it stays'))}
+    prompt.innerHTML=hand?(phase==='cross'?`Cross out the numbers in the array: tap each one on the line.`:done?'':`Now count along the line: tap the numbers still standing, in order, until you reach the <b>${ord(K)}</b>.`)
+      :done?'':`The <b>${ord(K)}</b> number standing is marked: <b>${ans}</b>. Next removed number: <b>${S[idx]}</b>. If you cross it out, does the ${ord(K)} number move?`;
+    info.innerHTML=hand?`Crossed out: ${crossed.size} of ${R.length}`:`Removed numbers looked at: ${Math.min(idx,S.length)} of ${S.length}`};
+  const tap=v=>{if(done)return;
+    if(phase==='cross'){if(!R.includes(v)){say(`${v} is not in the array, so it stays.`,'bad');return}if(crossed.has(v)){say(`${v} is already crossed out.`);return}
+      crossed.add(v);if(crossed.size===R.length){phase='count';say(`All ${R.length} crossed out. Now count the numbers still standing, from 1.`,'good')}else say(`${v} is gone. ${R.length-crossed.size} more.`);draw();return}
+    if(crossed.has(v)){say(`${v} was crossed out, so it does not count.`,'bad');return}
+    if(counted.includes(v)){say(`${v} is already counted.`);return}
+    let nx=1;while(crossed.has(nx)||counted.includes(nx))nx++;
+    if(v!==nx){say(`Count in order. The next number still standing is ${nx}.`,'bad');return}
+    counted.push(v);if(counted.length<K){say(`${v} is the ${ord(counted.length)}. Keep counting.`);draw();return}
+    done=true;say(`<b>${v}</b> is the ${ord(K)} number still standing. To find it you walked 1, 2, 3, … up to ${v}, and for each number asked: was it crossed out? That is about k + n numbers, and k can be a billion.`,'good');ctx&&ctx.done&&ctx.done();draw()};
+  const decide=yes=>{const x=S[idx],moves=x<=ans;
+    if(yes!==moves){say(moves?`${x} is at or before ${ans}. Crossing it out removes one of the numbers counted up to ${ans}, so the ${ord(K)} number is one further on.`:`${x} is after ${ans}. Crossing it out removes nothing at or before ${ans}, so the ${ord(K)} number stays at ${ans}.`,'bad');return}
+    crossed.add(x);idx++;
+    if(moves){ans++;while(crossed.has(ans))ans++;
+      say(`Crossed out ${x}. One fewer number at or before the old answer, so the ${ord(K)} number moves one right: <b>${ans}</b>.`+(idx===S.length?` No removed numbers left.`:''),'good');if(idx===S.length){done=true;finish()}}
+    else{done=true;say(`Right. ${x} is after ${ans}, and the array is sorted, so every later removed number (${S.slice(idx).join(', ')||'none'}) is after it too. <b>Stop.</b>`,'good');finish()}
+    draw()};
+  const finish=()=>{coach.innerHTML+=` The answer is <b>${ans}</b>, found after looking at ${idx} removed number${idx===1?'':'s'}, not by walking the whole line. The work depends on n, not on k.`;ctx&&ctx.done&&ctx.done()};
+  if(!hand)crossed=new Set();
+  box.append(h('p',{class:'small muted'},hand?'Array (numbers to remove):':'Removed numbers, sorted:'),chips,prompt,line,info,acts,coach,h('div',{class:'row',style:'margin-top:8px'},h('button',{class:'btn ghost small',onclick:()=>{crossed=new Set();phase=hand?'cross':'ask';idx=0;ans=K;done=false;say(hand?'Tap each array number on the line.':'Answer for the first removed number.');draw()}},'Start over')));
+  say(hand?'Tap each array number on the line.':`If nothing were removed, the ${ord(K)} number would be ${K} itself. Start there.`);draw()};

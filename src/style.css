@@ -176,3 +176,6 @@ pre.stepcode{margin:12px 0 0;padding:8px 10px;font-size:.85rem}
 .chip.win{border-color:var(--accent);background:var(--accent-soft)}
 .chip.out{opacity:.4;text-decoration:line-through}
 .chip:disabled{cursor:default}
+.cell.strike{text-decoration:line-through}
+.steps{gap:4px;flex-wrap:wrap}
+.steps button{min-width:0;flex:1 1 auto;padding:8px 6px;font-size:.85rem}

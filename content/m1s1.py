@@ -907,6 +907,8 @@ def _kth_scen(rem0, k):
     assert ans == _kth_brute(rem0, k) == left[k - 1]
     return [{"name": "Sort, then walk", "steps": st}]
 KTH_SCEN = _kth_scen(KTH_R, KTH_K)
+NL_R = [1, 9, 5, 15, 2, 12]   # number-line boards: 12 > 10 stops the walk with 15 still to come
+assert _kth(NL_R, KTH_K) == _kth_brute(NL_R, KTH_K) == 10
 assert _kth(KTH_R, KTH_K) == 10 and _kth([1, 2, 3, 4], 1) == 5 and _kth([2, 5, 6], 3) == kth_missing({2, 5, 6}, 3)
 CHOCCH = [{"name": "4 students", "arr": [43, 12, 58, 38, 27, 20, 45, 40], "m": 4},
           {"name": "Closest pair", "arr": [90, 15, 61, 47, 8, 55, 30, 76], "m": 2, "doneNote": "With 2 students this is the <b>closest pair</b> problem: after sorting, the two closest values are always neighbours."}]
@@ -915,9 +917,9 @@ for c in CHOCCH:
     assert sum(1 for _, g in W if g == best) == 1 and best == _choc_brute(c["arr"], c["m"])   # one best window, checked by brute force
     c["goal"] = f"{len(c['arr'])} packets, <b>{c['m']} students</b>. Find the fairest window and check them all so you know nothing beats it."
 _N, _K1, _K2 = 10**5, 10, 10**9
-KTH_TBL = [["Scan the array for each number", "O(n × k)", "O(1)", _c(_N * _K1), _c(_N * _K2)],
-           ["Hash set, then count up", "O(n + k)", "O(n)", _c(_N + _K1), _c(_N + _K2)],
-           ["Sort, then walk", "O(n log n)", "O(1)", _c(_N * math.log2(_N)), _c(_N * math.log2(_N))]]
+KTH_TBL = [["Scan the array for each number", "O(n × k)", "O(1)", _c(_N * _K1), _c(_N * _K2)],
+           ["Hash set, then count up", "O(n + k)", "O(n)", _c(_N + _K1), _c(_N + _K2)],
+           ["Sort, then walk", "O(n log n)", "O(1)", _c(_N * math.log2(_N)), _c(_N * math.log2(_N))]]
 assert [r[3] for r in KTH_TBL] == ["10⁶", "10⁵", "1.7×10⁶"] and [r[4] for r in KTH_TBL] == ["10¹⁴", "10⁹", "1.7×10⁶"]
 CHOC_ALL = math.comb(100, 50)
 assert 10**29 < CHOC_ALL < 2 * 10**29 and math.comb(7, 3) == 35
@@ -946,10 +948,11 @@ part("3.1", 3, "When sorting is the first move", "Spot problems that become easy
    {"k": "prompt", "h": "Want other packets?", "blurb": "Copy this prompt into your favourite AI chat to get a visualizer for your own packets.", "text": P_VIZ("the chocolate distribution problem: give one packet to each of m students so the gap between the largest and smallest packet is as small as possible, by sorting and sliding a window of m neighbours", ["The learner types the packet sizes and m.", "Show the packets unsorted first, then a Sort button. After sorting, outline the current window of m neighbours and show its gap as last minus first.", "A Next step button moves the window one place right and keeps the best gap so far. Count windows checked against n − m + 1.", "Let the learner also pick any m packets by hand; if the group skips a packet in sorted order, say which window beats or ties it."], "the packet sizes and m")},
    nxt("Compare with a second problem", "compare")),
   step("compare", "Compare",
-   card("A second problem", "Take the numbers 1, 2, 3, 4, … and remove the ones in an array. What is the <b>k-th smallest number left</b>? The removed numbers are all different.", f"Example: remove <b>{', '.join(map(str, KTH_R))}</b> and take <b>k = {KTH_K}</b>. Left: {', '.join(str(x) for x in range(1, 12) if x not in KTH_R)}, … so the answer is {_kth(KTH_R, KTH_K)}.", "This problem has a good answer with sorting and a good answer without. Comparing them is the point."),
-   think("Before reading on: how would you solve it without sorting? What does it cost when k is a billion?", "Walk 1, 2, 3, … and count the numbers that are not removed until the count reaches k. If you check “was it removed?” by scanning the array, each check is n steps: <b>O(n × k)</b>. Put the removed numbers in a hash set first and each check is O(1): <b>O(n + k)</b> time, but <b>O(n)</b> extra memory. Either way you walk about k numbers, and k can be 10⁹."),
-   card("With sorting: jump over the removed numbers", f"If nothing were removed, the answer would be k. Each removed number at or below the answer pushes the answer up by one.", "So sort the removed numbers and start with ans = k. Walk them in order: if x ≤ ans, add one to ans. As soon as x > ans, stop: every later number is bigger still. The walk depends on n, not on k."),
-   board("steps", title="Watch it: sort, then walk", scen=KTH_SCEN),
+   card("A second problem", "Write the natural numbers in a line: 1, 2, 3, 4, 5, … and so on, without end. You are given an array of numbers to <b>remove</b> from the line (all different, all positive) and a number <b>k</b>. Cross out every number that is in the array. Which number is the <b>k-th one still standing</b>?", f"Example: remove <b>{', '.join(map(str, NL_R))}</b>, k = <b>{KTH_K}</b>. Find the {KTH_K}th number left."),
+   board("numline", mode="hand", rem=NL_R, k=KTH_K, N=16, title="Step 1: cross out, then count"),
+   card("Without sorting", "That is the obvious method: walk 1, 2, 3, … and count the numbers that are not crossed out until the count reaches k. You walk about <b>k + n</b> numbers.", "For each one you ask “is it in the array?”. Scanning the array costs n each time: <b>O(n × k)</b>. Putting the array in a hash set first makes each question O(1): <b>O(n + k)</b> time, but <b>O(n)</b> extra memory. Either way, if k is a billion you walk a billion numbers."),
+   card("With sorting: only the removed numbers matter", f"If nothing were removed, the {KTH_K}th number would be {KTH_K} itself. Each removed number <b>at or before</b> the answer pushes it one place right. A removed number after the answer changes nothing.", "Sort the removed numbers and look at them in order. Once one is after the answer, every later one is too, so you can stop."),
+   board("numline", mode="sorted", rem=NL_R, k=KTH_K, N=16, title="Step 2: sorted, one removed number at a time"),
    {"k": "table", "plain": True, "head": ["Method", "Time", "Space", "k = 10", "k = 10⁹"], "note": "Rough step counts for n = 10⁵ removed numbers. 10⁸ steps is about one second.", "rows": KTH_TBL},
    card("The trade-off", "No method wins everywhere. For a small k, the hash set is fastest. For a huge k, only sorting finishes, and it needs no extra memory. In an interview, describe both and ask about the limits on k and on memory before you choose."),
    soft("Say it in an interview", "“Without sorting I’d walk 1, 2, 3, … and check each number against a hash set of the removed ones: O(n + k) time and O(n) space, fine if k is small. If k can be 10⁹, I sort the removed numbers, start at k and add one for each removed number at or below the answer. That is O(n log n) whatever k is, with O(1) extra space.”"),
