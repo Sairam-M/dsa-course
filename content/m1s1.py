@@ -880,6 +880,7 @@ def _t(sec):
     if sec < 3600: return f"{sec:.0f} seconds" if sec < 120 else f"{sec/60:.0f} minutes"
     if sec < 86400 * 365: return f"{sec/86400:.0f} days" if sec >= 86400 else f"{sec/3600:.0f} hours"
     return "longer than the age of the universe" if sec / (86400 * 365) > 1.4e10 else f"{sec/(86400*365):,.0f} years"
+_tsec, _cc = _t, _c
 TRIP_ROWS = [[f"{n:,}" if n < 10**4 else _c(n), (f"{math.comb(n, 3):,}" if math.comb(n, 3) < 10**7 else _c(math.comb(n, 3))), _t(math.comb(n, 3) / 10**8)] for n in [4, 5, 7, 10, 100, 1000, 10**4, 10**5]]
 assert [r[1] for r in TRIP_ROWS][:5] == ["4", "10", "35", "120", "161,700"] and sum(math.comb(7 - 1 - s_, 2) for s_ in range(5)) == 35
 GROW_ROWS = [[str(n), str(m), (f"{math.comb(n, m):,}" if math.comb(n, m) < 10**7 else _c(math.comb(n, m))), _t(math.comb(n, m) / 10**8)] for n, m in [(4, 3), (7, 3), (20, 10), (40, 20), (60, 30), (100, 50)]]
@@ -1392,17 +1393,116 @@ part("5.1.1", 5, "Try it: Two sum on a sorted array", "Solve at least one proble
    {"k": "card", "h": "Now try it yourself", "p": ["Reading and playing are not the same as solving a problem on your own. Interviews test whether you can write it, from a blank page, without help.", "Pick the first problem below and give it a real try before you look anything up: about 20 minutes. If you get stuck, read a solution, then close it and write it again from memory the next day. Tick each one you try.", "<b>Best on a laptop:</b> you will be writing code."]},
    prac(("Two pointers technique: the problem and solution on GeeksforGeeks", g("two-pointers-technique"), "Read, then code it yourself"), ("Two Sum II, sorted input (LeetCode)", "https://leetcode.com/problems/two-sum-ii-input-array-is-sorted/", "Target practice"), ("125. Valid Palindrome", "https://leetcode.com/problems/valid-palindrome/", "LeetCode"), ("344. Reverse String", "https://leetcode.com/problems/reverse-string/", "LeetCode")),
    kind="try")
+# ----- 5.2 data -----
+TS_IN, TS_T = [12, 3, 4, 1, 6, 9], 24
+TS_A = sorted(TS_IN)
+assert [c for c in itertools.combinations(TS_IN, 3) if sum(c) == TS_T] == [(12, 3, 9)]
+def _walk1(a, t):   # find-one walk: returns (triplet, checks incl. the found check)
+    n, ch = len(a), 0
+    for i in range(n - 2):
+        l, r = i + 1, n - 1
+        while l < r:
+            ch += 1; s = a[l] + a[r]
+            if s == t - a[i]: return (a[i], a[l], a[r]), ch
+            if s < t - a[i]: l += 1
+            else: r -= 1
+assert _walk1(TS_A, TS_T) == ((3, 9, 12), 7) and math.comb(6, 3) == 20 and math.comb(5, 2) == 10
+def _tfix(sec): return "instant" if sec < 0.01 else f"{sec:.1f} seconds" if sec < 1 else _tsec(sec)
+CMP_FIX = [[f"{n:,}" if n < 10**4 else _cc(n), (f"{math.comb(n, 3):,}" if math.comb(n, 3) < 10**7 else _cc(math.comb(n, 3))), _tfix(math.comb(n, 3) / 10**8),
+            (f"{(n - 1) * (n - 2) // 2:,}" if n < 10**4 else _cc((n - 1) * (n - 2) // 2)), _tfix((n - 1) * (n - 2) / 2 / 10**8)] for n in [6, 100, 1000, 10**4, 10**5]]
+assert CMP_FIX[3][4] == "0.5 seconds" and CMP_FIX[2][4] == "instant"
+assert sum(6 - 2 - i_ for i_ in range(6 - 2)) == (6 - 1) * (6 - 2) // 2 == 10
+# bridge: the two decisions become the two blanks
+TS_TPL = "a.sort()\nfor i in range(len(a) - 2):\n    l, r = {0}, len(a) - 1\n    need = {1}\n    while l < r:\n        s = a[l] + a[r]\n        if s == need:\n            res = [a[i], a[l], a[r]]\n            break\n        elif s < need:\n            l += 1\n        else:\n            r -= 1\n    if res: break"
+TB_IN, TB_T = [5, 2, 13, 10, 3, 6], 19
+TB_O = [[("i1", "i + 1"), ("zero", "0"), ("i", "i")], [("diff", "target - a[i]"), ("tgt", "target"), ("neg", "a[i] - target")]]
+def _tbrun(x, y):
+    ns = {"a": TB_IN[:], "target": TB_T, "res": None}; exec(TS_TPL.format(x, y), ns)
+    return [str(v) for v in ns["res"]] if ns["res"] else ["no triplet"]
+TB_RES = {f"{xi}|{yi}": _tbrun(x, y) for xi, x in TB_O[0] for yi, y in TB_O[1]}
+TB_TGT = TB_RES["i1|diff"]
+assert TB_TGT == ["3", "6", "10"] and all(v != TB_TGT for k, v in TB_RES.items() if k != "i1|diff")
+assert TB_RES["zero|diff"] == ["3", "3", "13"] and TB_RES["i1|tgt"] == ["2", "6", "13"] and TB_RES["i1|neg"] == ["no triplet"]
+assert [c for c in itertools.combinations(TB_IN, 3) if sum(c) == TB_T] == [(10, 3, 6)]
+BUILD_TS = dict(title="Step 3: your two decisions in code", items=[], target=TB_TGT, results=TB_RES, outLabel="The triplet it returns:",
+ itemsText=f"a = {TB_IN}, target = {TB_T}.",
+ intro="When you fixed a number, you decided two things: where the pair search starts, and what the pair must add up to. Those are the two blanks. Fill them and run it.",
+ tpl={"py": TS_TPL.format("{0}", "{1}").replace("res = [a[i], a[l], a[r]]\n            break", "return a[i], a[l], a[r]").replace("\n    if res: break", "\nreturn None"),
+      "java": "Arrays.sort(a);\nfor (int i = 0; i < a.length - 2; i++) {\n    int l = {0}, r = a.length - 1;\n    int need = {1};\n    while (l < r) {\n        int s = a[l] + a[r];\n        if (s == need)\n            return new int[]{a[i], a[l], a[r]};\n        else if (s < need) l++;\n        else r--;\n    }\n}\nreturn null;",
+      "cpp": "sort(a.begin(), a.end());\nfor (int i = 0; i + 2 < (int)a.size(); i++) {\n    int l = {0}, r = a.size() - 1;\n    int need = {1};\n    while (l < r) {\n        int s = a[l] + a[r];\n        if (s == need)\n            return {a[i], a[l], a[r]};\n        else if (s < need) l++;\n        else r--;\n    }\n}\nreturn {};"},
+ slots=[{"label": "where the pair search starts", "right": "i1", "opts": [
+   {"id": "i1", "py": "i + 1", "java": "i + 1", "cpp": "i + 1", "msg": "right after the fixed number."},
+   {"id": "zero", "py": "0", "java": "0", "cpp": "0", "msg": "starting at 0 lets the pair use the fixed number itself: 3 + 3 + 13 counts the 3 twice. Start right after i."},
+   {"id": "i", "py": "i", "java": "i", "cpp": "i", "msg": "starting at i lets L sit on the fixed number, so 3 + 3 + 13 counts the 3 twice. Start at i + 1."}]},
+  {"label": "what the pair must add up to", "right": "diff", "opts": [
+   {"id": "diff", "py": "target - a[i]", "java": "target - a[i]", "cpp": "target - a[i]", "msg": "what is left after the fixed number."},
+   {"id": "tgt", "py": "target", "java": "target", "cpp": "target", "msg": "the pair alone adds up to 19 (6 + 13), so with the fixed 2 the triplet makes 21. The pair needs target − a[i]."},
+   {"id": "neg", "py": "a[i] - target", "java": "a[i] - target", "cpp": "a[i] - target", "msg": "that is negative here, so no pair ever matches. The pair needs target − a[i]."}]}],
+ doneMsg="Fix a number, then two sum on the numbers after it, with the target reduced by the fixed number.")
+TC1 = [-4, -1, -1, 0, 1, 2]; TC2 = [-2, 0, 0, 2, 2]
+assert TC1 == sorted([-1, 0, 1, 2, -1, -4]) and triplets(TC1, 0, True) == [(-1, -1, 2), (-1, 0, 1)] and triplets(TC2, 0, True) == [(-2, 0, 2)]
+assert len(triplets(TC2, 0, False)) == 2   # without skipping, (-2, 0, 2) comes out twice
+# 4 sum: fix two, then two sum
+assert sum(1 for _ in itertools.combinations(range(8), 2)) == 28
+# count triangles: fix the largest side c = a[k]; if a[l] + a[r] > c then every l' in [l, r) works with r
+def _tri_count(a):
+    a = sorted(a); n = len(a); c = 0
+    for k in range(n - 1, 1, -1):
+        l, r = 0, k - 1
+        while l < r:
+            if a[l] + a[r] > a[k]: c += r - l; r -= 1
+            else: l += 1
+    return c
+import random as _rnd
+_rt = _rnd.Random(3)
+for _ in range(300):
+    _a = [_rt.randint(1, 12) for _ in range(_rt.randint(0, 8))]
+    assert _tri_count(_a) == sum(1 for x, y, z in itertools.combinations(sorted(_a), 3) if x + y > z)
 part("5.2", 5, "Triplets as two sum", "Reduce a bigger problem to two sum.",
- card("Fix one, solve the rest", "To find a triplet with a given sum, fix the first element and look for a pair that makes up the difference in the part that remains. Sort once, then run two sum for each fixed element: O(n²) in total."),
- board("pointer", mode="triplet", arr=sortedA, target=16),
- card("Duplicates", "If the array has repeated values you can report the same triplet more than once. Skip a fixed element if it equals the previous one, and skip repeated values after a find."),
- prac(("Find a triplet that sums to a given value (walkthrough)", g("find-a-triplet-that-sum-to-a-given-value"), "Walkthrough"), ("Count triangles", g("find-number-of-triangles-possible"), "Try yourself"), ("Two elements whose sum is closest to zero", g("two-elements-whose-sum-is-closest-to-zero"), "Try yourself"), ("Smallest difference triplet from three arrays", g("smallest-difference-triplet-from-three-arrays"), "Try yourself"), ("15. 3Sum", "https://leetcode.com/problems/3sum/", "LeetCode"), ("259. 3Sum Smaller (Premium)", "https://leetcode.com/problems/3sum-smaller/", "LeetCode"), ("611. Valid Triangle Number", "https://leetcode.com/problems/valid-triangle-number/", "LeetCode")),
- quiz(
-  mcq("After you fix the first element x in a sorted array, what is the subproblem?", "Two sum on the rest, with target − x", ["Sort the rest again", "Binary search for x"], "A triplet with x needs two more values that add to target − x."),
-  mcq("Total time for the triplet method (sort once, then two sum per fixed element)?", "O(n²)", ["O(n)", "O(n³)", "O(n log n)"], "n fixed elements, each with an O(n) two pointer pass."),
-  mcq("Array [−1, 0, 1, 2, −1, −4], target 0. Without skipping duplicates the method reports how many triplets?", str(len(triplets(Z,0,False))), ["2", "4", "6"], f"It reports {triplets(Z,0,False)}, which has one repeat."),
-  mcq("Same array with duplicates skipped. How many distinct triplets?", str(len(triplets(Z,0,True))), ["1", "3", "4"], "Distinct: (−1, −1, 2) and (−1, 0, 1)."),
- ))
+ steps=[
+  step("learn", "Learn",
+   card("The problem", "In <a href=\"#/p/5.1\">5.1</a> you found <b>two</b> numbers that add up to a target. Now find <b>three</b>.", f"Example: <code>{TS_IN}</code> with target <b>{TS_T}</b>. The answer is 12 + 3 + 9."),
+   board("tripick", arr=TS_IN, target=TS_T, title="Step 1: find it by hand", intro=f"Target <b>{TS_T}</b>. Tap any three numbers to see their sum."),
+   card("Count the work", f"A program cannot see the answer at a glance. To be sure, it tries triplets one by one: {math.comb(6, 3)} of them for 6 numbers. That is the same count you met with the chocolate packets in 3.1, and it grows like <b>n³</b>."),
+   {"k": "table", "plain": True, "head": ["Numbers n", "Triplets", "Time to check them all"], "note": "Triplets = n × (n − 1) × (n − 2) / 6, at 10⁸ checks a second.", "rows": TRIP_ROWS[3:]},
+   card("Fix one number", f"Suppose the answer uses 1. Then the other two must add up to {TS_T} − 1 = <b>{TS_T - 1}</b>. That is two sum, and you can do two sum in one pass on a sorted array.", f"So sort first: <b>{', '.join(map(str, TS_A))}</b>. Fix each number in turn, from the left, and run two sum on the numbers <b>after</b> it."),
+   board("tripwalk", arr=TS_A, target=TS_T, title="Step 2: fix one, then two sum"),
+   card("What one pass settles", f"While 1 was fixed, four checks ruled out every pair after it. That settled all {math.comb(5, 2)} triplets that use 1. So when 3 is fixed, its partners only come from the numbers after it: any triplet with 1 is already done.", "Each fixed number costs one two sum pass, at most n checks. n fixed numbers make about <b>n² / 2</b> checks: <b>O(n²)</b>, plus O(n log n) for the sort."),
+   {"k": "table", "plain": True, "head": ["n", "Every triplet", "Time", "Fix one + two sum", "Time"], "note": "Fix one + two sum: at most (n − 1)(n − 2) / 2 checks, at 10⁸ a second.", "rows": CMP_FIX},
+   board("cmpbuild", runLabel="Run it", testLabel="The code returns the right triplet", **BUILD_TS),
+   card("Signals", "The problem asks for <b>three (or four) numbers</b> with a condition on their <b>sum</b>: a triplet that adds up to a target, the triplet closest to a target, how many triplets make a triangle. Fix one, and the rest is a pair problem you know."),
+   card("Variations: what changes?", "<b>Four numbers:</b> fix two with two loops, then two sum on the rest: O(n³).", "<b>Closest to a target:</b> the same walk, but keep the closest sum seen instead of stopping at an exact match. Closest pair to zero is the two sum version of this.", "<b>Count triangles</b> (a + b &gt; c): fix the <b>largest</b> side c. If a[l] + a[r] &gt; c, then every number from l up to r − 1 also works with a[r], so count r − l pairs at once and move R. Otherwise move L.", "<b>Every different triplet</b> (LeetCode 3Sum): the same walk, but keep going after a find, and skip repeated values so no triplet comes out twice. The challenge is this one."),
+   soft("Say it in an interview", "“I’ll sort, then fix each number in turn. For a fixed a[i], the other two must add up to target − a[i], which is two sum on the part after i, so I use two pointers. That is O(n) per fixed number, O(n²) in all, with O(1) extra space besides the sort.”"),
+   nxt("Try the challenge", "challenge")),
+  step("challenge", "Challenge",
+   board("tripwalk", mode="chal", title="Every different triplet", intro="Now find <b>every</b> triplet that adds up to 0, the way LeetCode 3Sum asks. Two triplets with the same values count once. Each tab has three tests.", scen=[
+     {"name": "3Sum example", "arr": TC1, "target": 0},
+     {"name": "More repeats", "arr": TC2, "target": 0}]),
+   {"k": "prompt", "h": "Want other arrays?", "blurb": "Copy this prompt into your favourite AI chat to get a visualizer for your own numbers.", "text": P_VIZ("three sum: sort, fix each number in turn, then run two sum with two pointers on the numbers after it", ["The learner types an array and a target.", "Show the sorted array with the fixed number, L and R marked, the needed pair sum (target minus the fixed number), and one sentence for each move saying why it is safe.", "A mode that lists every different triplet, showing when a repeated fixed number or a repeated pair is skipped.", "A counter of checks next to the number of triplets a brute-force search would try."], "the array and target")},
+   nxt("Code", "practice")),
+  step("practice", "Code",
+   card("Every different triplet", "This is the version LeetCode 3Sum asks for (there the target is 0). It sorts the array you pass in."),
+   {"k": "code", "langs": CODE["three_sum"], "cap": None},
+   {"k": "prompt", "h": "Trace the code with an AI tutor", "blurb": "Copy this prompt into your favourite AI chat. It does the first few steps of a trace table for you, then asks you to fill in each next row and checks it by running the code. It uses the language you picked above.", "by": P_WALK("three sum: fix one number, then two sum with two pointers on the rest, skipping repeated values", CODE["three_sum"], "the fixed index i, the pointers l and r, the pair sum s against need, and the triplets found so far")},
+   card("The lines that matter", "<b>need = target − a[i]</b> turns the triplet into a pair problem. <b>l = i + 1</b> keeps the fixed number out of the pair and skips pairs already settled.", "<b>The two skips.</b> If a[i] equals the number before it, every triplet it could make was already found: <code>continue</code>. That is the Skip button in the challenge.", "After a find, the inner <code>while</code> moves l past copies of the value just used. In the challenge you did this by hand: when the same triplet came up again, you moved on without recording it."),
+   nxt("Check yourself", "quiz")),
+  step("quiz", "Quiz",
+   quiz(
+    mcq("In 3Sum (target 0), after you fix x = a[i] in the sorted array, what is the next subproblem?", "Find two numbers after index i that add up to −x", ["Find a subarray before index i that adds up to x", "Count how many times x appears", "Try all combinations of three numbers"], "The other two must make up what is left: 0 − x. Pairs with numbers before i were settled when those numbers were fixed."),
+    mcq("What is the main reason to sort before the two-pointer search?", "So a too-small or too-big sum tells you which pointer to move", ["So repeated values sit side by side", "So the triplets come out in order", "So binary search works"], "Without order a check proves nothing about either number. Repeats sitting together is a real bonus that makes skipping them easy, but the pointers need the order first."),
+    mcq("Why does the pair search start at i + 1 and not at 0?", "Triplets using an earlier number were all checked when that number was fixed", ["Starting at 0 would be O(n³)", "The numbers before i are always negative", "It is only to save memory"], "Each earlier fixed number settled every triplet it is in. Starting at 0 would also let the pair use a[i] itself."),
+    mcq("Total time for fix one + two sum (sort once, then one two-pointer pass per fixed number)?", "O(n²)", ["O(n)", "O(n³)", "O(n log n)"], "n fixed numbers, each with an O(n) pass. The O(n log n) sort is smaller."),
+    mcq("How would you find four numbers that add up to a target?", "Fix two numbers with two loops, then two sum on the rest: O(n³)", ["Fix one number, then two sum on the rest: O(n²)", "Two pointers on the whole array: O(n)", "Sort, then binary search four times: O(log n)"], "Each extra number adds one more loop around the two sum: about n² pairs fixed, an O(n) pass each. Fixing one number leaves three to find, not two. (Fixing one and running 3Sum on the rest is the same method, O(n) × O(n²) = O(n³).)"),
+    mcq("Array [−1, 0, 1, 2, −1, −4], target 0. Without skipping repeats, how many triplets does the method report?", str(len(triplets(Z, 0, False))), ["2", "4", "6"], f"It reports {', '.join(str(t) for t in triplets(Z, 0, False))}: (−1, 0, 1) comes out twice, once for each −1."),
+    mcq("Same array with repeats skipped. How many different triplets?", str(len(triplets(Z, 0, True))), ["1", "3", "4"], "(−1, −1, 2) and (−1, 0, 1)."),
+   ),
+   {"k": "prompt", "h": "Want more questions?", "blurb": "Copy this prompt into your favourite AI chat to get a fresh set of questions on this topic.", "text": P_QUIZ("reducing three sum and four sum to two sum: sort, fix one number, then two pointers on the rest", "Reduce a bigger problem to two sum.", "Include one question on skipping repeated values and one on the closest-sum variation.")},
+   {"k": "link", "label": "Now try it yourself", "href": "#/p/5.2.1"}
+  )])
+part("5.2.1", 5, "Try it: Pairs and triplets", "Solve at least one problem on your own, from a blank page.",
+   {"k": "card", "h": "Now try it yourself", "p": ["Reading and playing are not the same as solving a problem on your own. Interviews test whether you can write it, from a blank page, without help.", "Walk through the first one, then set a timer for 20 to 30 minutes and give the others a real try before you look anything up. If you get stuck, read a solution, then close it and write it again from memory the next day. Tick each one you try, and tick Revisit for any you want to come back to.", "On LeetCode: read the constraints, use the hints, and plan in a comment block before you code. Read the top discussions after.", "<b>Best on a laptop:</b> you will be writing code."]},
+   prac(("Find a triplet that sums to a given value", g("find-a-triplet-that-sum-to-a-given-value"), "See the solution first: walk through it"), ("15. 3Sum", "https://leetcode.com/problems/3sum/", "LeetCode · Medium · Target practice: write it without looking at the Code tab"), ("Count triangles", g("find-number-of-triangles-possible"), "Try first"), ("611. Valid Triangle Number", "https://leetcode.com/problems/valid-triangle-number/", "LeetCode · Medium · Try first"), ("Two elements whose sum is closest to zero", g("two-elements-whose-sum-is-closest-to-zero"), "Try first"), ("Smallest difference triplet from three arrays", g("smallest-difference-triplet-from-three-arrays"), "Stretch: three sorted arrays, one pointer in each. Try first")),
+   kind="try")
 
 # ===== Topic 6 =====
 part("6.1", 6, "Special sort", "Use extra information about the data to avoid a general sort.",

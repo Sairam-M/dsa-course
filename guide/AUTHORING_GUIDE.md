@@ -203,19 +203,21 @@ Plain words, short sentences, concrete numbers, key terms in bold. Feedback name
 | pairtoy, ptrchallenge, pointer | 5.1 two sum toy and challenge; triplet, container and move-zeros walks |
 | chocpick, chocslide, choc | 3.1 in stages: all triplets of 4 packets listed, the learner types each gap and taps the smallest; sorted: every triplet using the smallest packet with gaps hidden, tap the fairest, the rest are crossed out, drop it; challenge: sort, tap each window's first packet, give out the best |
 | cmpsort | 3.2 "you are the comparator": the sort (insertion sort on neighbours) asks which of two highlighted items goes first; Learn blocks a wrong answer and explains it, the challenge applies it (the sort trusts you) and tests the final order and every answer. Rules: asc, desc, lenalpha, marks, order |
-| cmpbuild | 3.2 bridge from play to code: the code with blanks for each level of the rule (options per language), "Run it" sorts the same kind of items with the chosen code and names the wrong blank. The code wraps here so the blanks stay visible at 360px |
+| cmpbuild | 3.2 bridge from play to code: the code with blanks for each level of the rule (options per language), "Run it" sorts the same kind of items with the chosen code and names the wrong blank (or says which blanks are off when more than one is). Choices stay when the language changes. The code wraps here so the blanks stay visible at 360px |
 | ivlab | 4.1 interval timeline tasks: draw [s, e) or [s, e] pairs, who is inside at time t, event order, busiest moment (bars hidden so the learner uses events). cfg.chal gives challenge tabs with tests |
 | ivmerge | 4.2 merge: hand mode (tap two overlapping intervals, buttons labelled by values) and walk mode ("Merge into it" or "Start a new one" after sorting by start) |
 | clash | 4.2 challenge from a program's view: no picture, only the list of 8 meetings. Sort by start, end or length, compare neighbours (budget n − 1 checks), then "Clash found" (needs a checked clashing pair) or "No clash" (needs every neighbour checked after a sort by start or end). The timeline shows only at the end |
 | cmpbuild (results mode) | cfg.results keyed by the chosen option ids gives the output for non-sort code (4.1 events, 4.2 merge) |
+| tripick | 5.2 stage 1: tap any three numbers, see their sum, count triplets tried |
+| tripwalk | 5.2 fix one, then two sum: the fixed number, L and R on the numbers after it, the needed pair sum. Learn mode blocks a wrong move and explains it, finds one triplet and counts triplets settled. Challenge mode (cfg.scen tabs): record every different triplet; tests: all found, no repeats, every move has a reason (including Skip for a repeated fixed number) |
 | timeline, merge, tally, swap, range | Old-shape parts (counting sort, reverse stepper, range puzzle) |
 
 New topics usually need one new board, designed from the objective.
 
 ## Status
 
-- Rebuilt in the new shape: Topic 1 (1.1 to 1.5, plus advanced 1.6), Topic 2 (2.1 to 2.4), 3.1, 3.2, Topic 4 (4.1, 4.2), 5.1. Try parts: 2.2.1, 2.3.1, 2.4.1, 3.1.1, 3.2.1, 4.2.1, 5.1.1.
-- Still in the old shape: 5.2, 6.1, 7.1, 8.1. Topic quizzes and the checkpoint stay plain quizzes. Next: 5.2.
+- Rebuilt in the new shape: Topic 1 (1.1 to 1.5, plus advanced 1.6), Topic 2 (2.1 to 2.4), 3.1, 3.2, Topic 4 (4.1, 4.2), Topic 5 (5.1, 5.2). Try parts: 2.2.1, 2.3.1, 2.4.1, 3.1.1, 3.2.1, 4.2.1, 5.1.1, 5.2.1.
+- Still in the old shape: 6.1, 7.1, 8.1. Topic quizzes and the checkpoint stay plain quizzes. Next: 6.1.
 - 3.1 has five tabs (Learn, Challenge, Compare, Code, Quiz): Compare holds the guide's "second problem, good for trade-off comparison". Five tabs fit at 360px.
 - The app is M1 S1 only. M1 S4 onward is not built.
 - Live site: https://sairam-m.github.io/dsa-course/ (GitHub Pages from `docs/`).

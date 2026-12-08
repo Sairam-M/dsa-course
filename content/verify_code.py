@@ -307,6 +307,81 @@ CODE["relsort"] = {
         return x < y;                              // both unlisted: small first
     });
 }"""}
+CODE["three_sum"] = {
+"py": """def three_sum(a, target):
+    a.sort()
+    out = []
+    n = len(a)
+    for i in range(n - 2):
+        if i > 0 and a[i] == a[i - 1]:
+            continue                   # same fixed value: same triplets
+        need = target - a[i]           # two sum on the rest
+        l, r = i + 1, n - 1
+        while l < r:
+            s = a[l] + a[r]
+            if s == need:
+                out.append([a[i], a[l], a[r]])
+                l += 1
+                r -= 1
+                while l < r and a[l] == a[l - 1]:
+                    l += 1             # skip a repeat of a[l]
+            elif s < need:
+                l += 1
+            else:
+                r -= 1
+    return out""",
+"java": """static List<List<Integer>> threeSum(int[] a, int target) {
+    Arrays.sort(a);
+    List<List<Integer>> out = new ArrayList<>();
+    int n = a.length;
+    for (int i = 0; i < n - 2; i++) {
+        if (i > 0 && a[i] == a[i - 1])
+            continue;                  // same fixed value: same triplets
+        int need = target - a[i];      // two sum on the rest
+        int l = i + 1, r = n - 1;
+        while (l < r) {
+            int s = a[l] + a[r];
+            if (s == need) {
+                out.add(List.of(a[i], a[l], a[r]));
+                l++;
+                r--;
+                while (l < r && a[l] == a[l - 1])
+                    l++;               // skip a repeat of a[l]
+            } else if (s < need) {
+                l++;
+            } else {
+                r--;
+            }
+        }
+    }
+    return out;
+}""",
+"cpp": """vector<vector<int>> threeSum(vector<int> a, int target) {
+    sort(a.begin(), a.end());
+    vector<vector<int>> out;
+    int n = a.size();
+    for (int i = 0; i + 2 < n; i++) {
+        if (i > 0 && a[i] == a[i - 1])
+            continue;                  // same fixed value: same triplets
+        int need = target - a[i];      // two sum on the rest
+        int l = i + 1, r = n - 1;
+        while (l < r) {
+            int s = a[l] + a[r];
+            if (s == need) {
+                out.push_back({a[i], a[l], a[r]});
+                l++;
+                r--;
+                while (l < r && a[l] == a[l - 1])
+                    l++;               // skip a repeat of a[l]
+            } else if (s < need) {
+                l++;
+            } else {
+                r--;
+            }
+        }
+    }
+    return out;
+}"""}
 CODE["merge"] = {
 "py": """def merge(intervals):
     intervals.sort()                       # by start
@@ -551,5 +626,28 @@ int main(){ vector<vector<int>> iv{{1, 3}, {8, 10}, {2, 6}, {15, 18}, {17, 20}};
     r = run(["g++", "-std=c++17", "i.cpp", "-o", "i"], cwd=d); assert r.returncode == 0, r.stderr
     r = run(["./i"], cwd=d); assert r.stdout.split("\n")[:2] == ["1-6 8-10 15-20 ", "3 4 2 4"], repr(r.stdout)
     assert ns["max_overlap"]([3, 1, 4], [5, 3, 8]) == (2, 4)
+    # ----- 5.2: three sum with duplicates skipped -----
+    ns = {}; exec(CODE["three_sum"]["py"], ns)
+    rnd4 = random.Random(7)
+    for _ in range(600):
+        a_ = [rnd4.randint(-5, 5) for _ in range(rnd4.randint(0, 9))]; t_ = rnd4.randint(-4, 4)
+        want = sorted({tuple(sorted(c)) for c in itertools.combinations(a_, 3) if sum(c) == t_})
+        got = ns["three_sum"](a_[:], t_)
+        assert sorted(map(tuple, got)) == want and len(got) == len(want), (a_, t_, got)
+    assert ns["three_sum"]([-1, 0, 1, 2, -1, -4], 0) == [[-1, -1, 2], [-1, 0, 1]]
+    (d/"T.java").write_text("import java.util.*;\npublic class T {\n" + textwrap.indent(CODE["three_sum"]["java"], "    ") + """
+    public static void main(String[] args) {
+        System.out.println(threeSum(new int[]{-1, 0, 1, 2, -1, -4}, 0));
+        System.out.println(threeSum(new int[]{-2, 0, 0, 2, 2}, 0));
+        System.out.println(threeSum(new int[]{12, 3, 4, 1, 6, 9}, 24));
+    }
+}""")
+    r = run(["javac", "T.java"], cwd=d); assert r.returncode == 0, r.stderr
+    r = run(["java", "T"], cwd=d); assert r.stdout.split("\n")[:3] == ["[[-1, -1, 2], [-1, 0, 1]]", "[[-2, 0, 2]]", "[[3, 9, 12]]"], r.stdout
+    (d/"t.cpp").write_text("#include <bits/stdc++.h>\nusing namespace std;\n" + CODE["three_sum"]["cpp"] + """
+int main(){ for (auto [a, t] : vector<pair<vector<int>, int>>{{{-1, 0, 1, 2, -1, -4}, 0}, {{-2, 0, 0, 2, 2}, 0}, {{12, 3, 4, 1, 6, 9}, 24}}) {
+  for (auto& x : threeSum(a, t)) cout << x[0] << "," << x[1] << "," << x[2] << " "; cout << "\\n"; } }""")
+    r = run(["g++", "-std=c++17", "t.cpp", "-o", "t"], cwd=d); assert r.returncode == 0, r.stderr
+    r = run(["./t"], cwd=d); assert r.stdout.split("\n")[:3] == ["-1,-1,2 -1,0,1 ", "-2,0,2 ", "3,9,12 "], repr(r.stdout)
     return True
 if __name__ == "__main__": print(verify())

@@ -21,7 +21,7 @@ Module 1 Segment 1, from Sairam's guide doc (`guide_doc_module_1_seg_1.pdf`, whi
 | 4.1 Input formats and events | Read the different input formats for intervals (Obj 1). Builds on choosing a sort key in Topic 3 | Rebuilt |
 | 4.2 Sorting and traversal | Pick the sort key and the traversal for an interval problem (Obj 2) | Rebuilt + 4.2.1 |
 | 5.1 Two sum on a sorted array | Say why sorting helps, which pointer moves for a given sum, and code it (Obj 1 to 3) | Rebuilt + 5.1.1 |
-| 5.2 Triplets as two sum | Reduce a bigger problem to two sum (Obj 4) | Old shape |
+| 5.2 Triplets as two sum | Reduce a bigger problem to two sum (Obj 4) | Rebuilt + 5.2.1 |
 | 6.1 Special sort | Use extra information about the data to avoid a general sort (Obj 1). Builds on the "facts about your data" card in 2.2 | Old shape |
 | 7.1 Rearrange | Use extra information to rearrange in place, and come up with the visual logic yourself (Obj 1). Builds on the pointer board from Topic 5 | Old shape |
 | 8.1 Container with most water | Capstone: try first; if stuck, read the solution and walk through it; mark for revisit (the guide's wording). Builds on the decision rule from Topic 5 | Old shape |

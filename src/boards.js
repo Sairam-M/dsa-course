@@ -252,6 +252,80 @@ B.ptrchallenge=(el,cfg,ctx)=>{
   gate(box,cfg.predict,[tabs,main],()=>play(0));
 };
 
+
+/* 5.2: three sum as "fix one, then two sum". mode learn: find one triplet, wrong moves blocked and explained.
+   mode chal (cfg.scen tabs): record every distinct triplet; tests: all found, no repeats, every move has a reason (incl. skipping a repeated fixed value). */
+const C2=k=>k<2?0:k*(k-1)/2,C3=k=>k<3?0:k*(k-1)*(k-2)/6;
+B.tripwalk=(el,cfg,ctx)=>{
+  const chal=cfg.mode==='chal',SC=chal?cfg.scen:[{arr:cfg.arr,target:cfg.target}];
+  const box=h('div',{class:'board'},h('div',{class:'cap'},cfg.title||'Fix one, then two sum'),cfg.intro?h('p',{html:cfg.intro}):null);el.append(box);
+  const tabs=h('div',{class:'tabs'}),main=h('div'),passed={};
+  const play=k=>{const A=SC[k].arr.slice(),T=SC[k].target,n=A.length;
+    let i=0,L=1,R=n-1,checks=0,settled=0,fin=false,unjust=0,repeats=0,rec=[],acted=false,hintOn=false,ans=null;
+    if(chal)tabs.querySelectorAll('button').forEach((b,x)=>b.classList.toggle('on',x===k));main.innerHTML='';
+    const all=[];for(let a=0;a<n;a++)for(let b=a+1;b<n;b++)for(let c=b+1;c<n;c++)if(A[a]+A[b]+A[c]===T){const t=[A[a],A[b],A[c]].join(', ');if(!all.includes(t))all.push(t)}
+    const view=h('div'),line=h('p'),acts=h('div',{class:'row'}),info=h('p',{class:'small muted'}),recd=h('p',{class:'small'}),tl=h('ul',{class:'tests'}),coach=h('div',{class:'coach'});
+    const say=(t,c)=>{coach.className='coach '+(c||'');coach.innerHTML=t};
+    const need=()=>T-A[i],sum=()=>A[L]+A[R],trip=()=>[A[i],A[L],A[R]].join(', '),dup=()=>i>0&&A[i]===A[i-1];
+    const draw=()=>{view.innerHTML='';
+      view.append(h('div',{class:'cells lab ptrs'},A.map((v,j)=>h('div',{class:'cell'+(ans?(ans.includes(j)?' hi':' dim'):(j===i&&!fin?' ba':'')+((j===L||j===R)&&!fin?' hi':'')+(fin||j<i||(j>i&&(j<L||j>R))?' dim':''))},
+        (j===i&&!fin)?h('span',{class:'pt'},'fixed'):null,v,h('small',{},fin?'':j===L?'L':j===R?'R':'')))));
+      line.innerHTML=fin?(ans?`<code>${ans.map(j=>A[j]).join(' + ')} = ${T}</code>`:''):`Fixed <b>${A[i]}</b>: the other two must add up to <b>${T} − ${A[i]<0?'('+A[i]+')':A[i]} = ${need()}</b>.<br><code>${A[L]} + ${A[R]} = ${sum()}</code> ${sum()<need()?'&lt;':sum()>need()?'&gt;':'='} ${need()}`;
+      acts.innerHTML='';if(!fin){acts.append(h('button',{class:'btn',onclick:()=>mv('L')},'Move L →'),h('button',{class:'btn',onclick:()=>mv('R')},'← Move R'),h('button',{class:'btn',onclick:found},chal?'Record triplet':'Found it'));if(chal)acts.append(h('button',{class:'btn',onclick:skip},'Skip this fixed number'))}
+      info.innerHTML=`Checks: <b>${checks}</b>`+(chal?'':` · Triplets settled: <b>${settled}</b> of ${C3(n)}`)+` · Checking every triplet would take ${C3(n)}.`;
+      if(chal){recd.innerHTML=rec.length?'Recorded: '+rec.map(t=>`(${t})`).join(' '):'';
+        testList(tl,['Record every different triplet that adds up to '+T,'Never record the same triplet twice','Every move has a reason: follow the sum, and skip a fixed number equal to the one before'],
+          fin?[all.every(t=>rec.includes(t))?'pass':'fail',repeats||!rec.length?'fail':'pass',unjust?'fail':'pass']:['wait',repeats?'fail':'wait',unjust?'fail':'wait'])}};
+    const finish=t=>{fin=true;if(!chal){say(t,'good');ctx&&ctx.done&&ctx.done();draw();return}
+      const miss=all.filter(x=>!rec.includes(x)),ok=!miss.length&&!repeats&&!unjust;
+      if(ok){passed[k]=true;if(SC.every((_,j)=>passed[j])&&ctx&&ctx.done)ctx.done()}
+      say(t+' '+(ok?`<b>All tests pass.</b> ${checks} checks instead of ${C3(n)} triplets.`:(miss.length?`Missed: ${miss.map(x=>`(${x})`).join(' ')}. `:'')+'Press Start over and try again.'),ok?'good':'bad');draw()};
+    const next=t=>{settled+=C2(n-1-i);i++;L=i+1;R=n-1;acted=false;
+      if(i>n-3){finish(t+` Fewer than three numbers are left after it, so the search is over.`);return}
+      say(t+` Next fixed number: <b>${A[i]}</b>`+(chal&&dup()?'.':`, so the pair must add up to ${need()}.`),'');draw()};
+    const pairDone=t=>{if(L>=R)next(t+` L and R have met: every pair with ${A[i]} is settled.`);else{say(t,'');draw()}};
+    const dupWarn=()=>{if(chal&&dup()&&!acted){unjust++;acted=true;return ` (This fixed number is ${A[i]} again: every triplet it can make was found when the first ${A[i]} was fixed. Skip it.)`}acted=true;return ''};
+    const mv=d=>{const s=sum(),nd=need();
+      if(!chal&&((d==='L'&&s>nd)||(d==='R'&&s<nd)||s===nd)){say(s===nd?`${A[L]} + ${A[R]} = ${nd}: that is the pair you need. Press Found it.`:d==='L'?`${A[L]} + ${A[R]} = ${s} is too big. Moving L right only makes the sum bigger. The big one, ${A[R]}, is too big for any partner left: move R.`:`${A[L]} + ${A[R]} = ${s} is too small. Moving R left only makes the sum smaller. The small one, ${A[L]}, cannot reach ${nd} even with the biggest partner: move L.`,'bad');return}
+      checks++;let w=dupWarn(),t;
+      if(s===nd)t=rec.includes(trip())?`(${trip()}) is already recorded, so moving on is right.`:`(${trip()}) adds up to ${T} and was not recorded. Moving on loses it.`;
+      else if(d==='L'&&s>nd){unjust++;t=`${A[L]} + ${A[R]} = ${s} is too big, so the proof is about ${A[R]}, not ${A[L]}. Moving L was a guess.`}
+      else if(d==='R'&&s<nd){unjust++;t=`${A[L]} + ${A[R]} = ${s} is too small, so the proof is about ${A[L]}, not ${A[R]}. Moving R was a guess.`}
+      else t=d==='L'?`${A[L]} + ${A[R]} = ${s} is too small, and ${A[R]} is the biggest partner left, so ${A[L]} is out.`:`${A[L]} + ${A[R]} = ${s} is too big, and ${A[L]} is the smallest partner left, so ${A[R]} is out.`;
+      d==='L'?L++:R--;pairDone(t+w)};
+    const found=()=>{const s=sum(),nd=need();
+      if(!chal){if(s!==nd){say(`${A[L]} + ${A[R]} = ${s}, not ${nd}. Move a pointer.`,'bad');return}checks++;ans=[i,L,R];
+        finish(`${A[i]} + ${A[L]} + ${A[R]} = ${T}. Found with ${checks} checks. Each fixed number was one two sum pass, and a failed pass settled every triplet that uses that number.`);return}
+      let w=dupWarn();
+      if(s!==nd){unjust++;say(`${A[L]} + ${A[R]} = ${s}, not ${nd}, so (${trip()}) does not add up to ${T}. Not recorded.`+w,'bad');draw();return}
+      checks++;
+      if(rec.includes(trip())){repeats++;say(`(${trip()}) is already recorded. Same values, same triplet.`+w,'bad');draw();return}
+      rec.push(trip());say(`Recorded (${trip()}). Now move a pointer: this pair is used up, and either side can move.`+w,'good');draw()};
+    const skip=()=>{if(!dup()){unjust++;next(`${A[i]} is a new value. Skipping it could miss a triplet that uses it.`);return}
+      next(`Skipped the second ${A[i]}: every triplet it could make was found with the first one.`)};
+    const hint=h('button',{class:'btn ghost small',onclick:()=>{if(fin)return;const s=sum(),nd=need();
+      say(chal&&dup()&&!acted?`${A[i]} is the same as the number before it.`:s<nd?`The sum is below ${nd}. Which of the two can never reach it?`:s>nd?`The sum is above ${nd}. Which of the two is too big for every partner left?`:chal&&rec.includes(trip())?'You have this triplet already.':'The sum is exactly what you need.','');}},'Hint');
+    main.append(view,line,acts,info);if(chal)main.append(recd,h('p',{class:'small muted',style:'margin-top:10px'},'Tests'),tl);
+    main.append(coach,h('div',{class:'row',style:'margin-top:8px'},hint,h('button',{class:'btn ghost small',onclick:()=>play(k)},'Start over')));
+    say(chal?`Fix each number in turn and run two sum on the numbers after it. Record every triplet that adds up to ${T}.`:`Fixed ${A[0]}. Run two sum on the numbers after it: move L or R, or press Found it.`);draw()};
+  if(chal){SC.forEach((c,x)=>tabs.append(h('button',{onclick:()=>play(x)},c.name)));box.append(tabs)}
+  box.append(main);play(0)};
+
+/* 5.2 stage 1: pick any three numbers and see their sum */
+B.tripick=(el,cfg,ctx)=>{
+  const A=cfg.arr,T=cfg.target,n=A.length;let sel=[],tries=0,done=false,seen=new Set();
+  const box=h('div',{class:'board'},h('div',{class:'cap'},cfg.title||'Try it'),h('p',{html:cfg.intro||`Target <b>${T}</b>. Tap three numbers.`}));
+  const view=h('div'),info=h('p',{class:'small muted'}),coach=h('div',{class:'coach'});
+  box.append(view,info,coach,h('div',{class:'row',style:'margin-top:8px'},h('button',{class:'btn ghost small',onclick:()=>{sel=[];tries=0;done=false;seen=new Set();coach.innerHTML='';draw()}},'Start over')));el.append(box);
+  const draw=()=>{view.innerHTML='';view.append(h('div',{class:'cells'},A.map((v,j)=>{const b=h('button',{class:'cell'+(sel.includes(j)?' sel':''),onclick:()=>tap(j)},v);return b})));
+    info.textContent=`Triplets tried: ${tries} of ${C3(n)}.`};
+  const tap=j=>{if(done)return;sel.includes(j)?sel=sel.filter(x=>x!==j):sel.push(j);if(sel.length<3){draw();return}
+    const t=sel.slice().sort((a,b)=>a-b),key=t.join(),s=t.reduce((q,x)=>q+A[x],0),txt=t.map(x=>A[x]).join(' + ');sel=[];
+    if(!seen.has(key)){seen.add(key);tries++}
+    if(s===T){done=true;coach.className='coach good';coach.innerHTML=`${txt} = ${T}. Found after ${tries} triplet${tries>1?'s':''}. With ${n} numbers there are ${C3(n)} triplets to try in the worst case.`;ctx&&ctx.done&&ctx.done()}
+    else{coach.className='coach';coach.innerHTML=`${txt} = ${s}, ${s<T?'too small':'too big'}. Try another three.`}draw()};
+  draw()};
+
 /* shared: board is shown but locked until the prediction is answered (or skipped) */
 function gate(box,predict,targets,init){
   if(!predict){box.append(...targets);init();return}
@@ -838,17 +912,17 @@ B.cmpbuild=(el,cfg,ctx)=>{
   const fmtI=x=>typeof x==='string'?x:String(x);
   const result=()=>{if(cfg.results)return cfg.results[pick.join('|')];const lv=pick.map(i=>FE[i]);return cfg.items.slice().sort((a,b)=>{for(const [f,d] of lv){const p=f(a),q=f(b);if(p<q)return -d;if(p>q)return d}return 0})};
   const draw=()=>{const l=curLang(),t=cfg.tpl[l]||cfg.tpl.py;
-    pre.innerHTML=esc(t).replace(/\{(\d)\}/g,(_,i)=>{const o=pick[i]===null?null:cfg.slots[i].opts.find(o=>o.id===pick[i]);return `<span class="blank${o?' on':''}">${o?esc(o[l]):'  '+(+i+1)+'  '}</span>`});
+    pre.innerHTML=esc(t).replace(/\{(\d)\}/g,(_,i)=>{const o=pick[i]===null?null:cfg.slots[i].opts.find(o=>o.id===pick[i]);return `<span class="blank${o?' on':''}">${o?esc(o[l]):' blank '+'①②③④'[i]+' '}</span>`});
     rows.innerHTML='';cfg.slots.forEach((s,i)=>{rows.append(h('p',{class:'small muted',style:'margin:10px 0 4px'},`Blank ${i+1}: ${s.label}`),h('div',{class:'chips'},s.opts.filter(o=>o[l]).map(o=>{const b=h('button',{class:'chip code'+(pick[i]===o.id?' win':''),onclick:()=>{pick[i]=o.id;ran=false;out.innerHTML='';say('Run it to see the order this code gives.');draw()}},o[l]||o.py);return b})))});
     runB.disabled=pick.some(x=>x===null);
     testList(tl,['Every blank is filled',cfg.testLabel||"The code’s order matches the rule"],[pick.every(x=>x!==null)?'pass':'wait',ran?(won?'pass':'fail'):'wait'])};
   runB.onclick=()=>{const r=result(),ok=r.map(fmtI).join()===cfg.target.map(fmtI).join();ran=true;
     out.innerHTML='';out.append(h('p',{class:'small muted',style:'margin:8px 0 0'},cfg.outLabel||'Your code gives:'),h('div',{class:'cells'},r.map((v,i)=>h('div',{class:'cell wide'+(fmtI(v)===fmtI(cfg.target[i])?' ok':' bad')},fmtI(v)))));
     if(ok){won=true;say(`It matches the rule: <b>${cfg.target.map(fmtI).join(', ')}</b>. ${cfg.doneMsg||''}`,'good');ctx&&ctx.done&&ctx.done()}
-    else{const i=pick.findIndex((p,k)=>p!==cfg.slots[k].right),o=cfg.slots[i].opts.find(o=>o.id===pick[i]);
-      say(`Not what the rule gives (that is ${cfg.target.map(fmtI).join(', ')}). Blank ${i+1}: ${o.msg}`,'bad')}
+    else{const wr=pick.map((p,k)=>p!==cfg.slots[k].right?k:-1).filter(k=>k>=0),i=wr[0],o=cfg.slots[i].opts.find(o=>o.id===pick[i]);
+      say(wr.length>1?`Not what the rule gives (that is ${cfg.target.map(fmtI).join(', ')}). Blanks ${wr.map(k=>k+1).join(' and ')} are both off. Change one at a time and run again to see what each one does.`:`Not what the rule gives (that is ${cfg.target.map(fmtI).join(', ')}). Blank ${i+1}: ${o.msg}`,'bad')}
     draw()};
-  onLang(box,()=>{pick.fill(null);ran=false;won=false;out.innerHTML='';say('New language: fill the blanks again.');draw()});
+  onLang(box,()=>{const l=curLang();if(pick.some((p,i)=>p!==null&&!cfg.slots[i].opts.find(o=>o.id===p)[l])){pick.fill(null);ran=false;won=false;out.innerHTML='';say('New language: fill the blanks again.')}draw()});
   box.append(h('p',{class:'small muted',html:cfg.itemsText||('Items: '+cfg.items.map(fmtI).join(', '))}),pre,rows,h('div',{class:'row',style:'margin-top:10px'},runB),out,h('p',{class:'small muted',style:'margin-top:10px'},'Tests'),tl,coach);
   say('Tap a choice for each blank, then run the code.');draw()};
 
