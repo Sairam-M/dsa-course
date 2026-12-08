@@ -459,6 +459,174 @@ CODE["maxover"] = {
     }
     return {best, bestT};
 }"""}
+CODE["sort012"] = {
+"py": """def sort012(a):
+    count = [0, 0, 0]
+    for x in a:                 # pass 1: count
+        count[x] += 1
+    i = 0
+    for v in range(3):          # pass 2: write back
+        for _ in range(count[v]):
+            a[i] = v
+            i += 1""",
+"java": """static void sort012(int[] a) {
+    int[] count = new int[3];
+    for (int x : a)             // pass 1: count
+        count[x]++;
+    int i = 0;
+    for (int v = 0; v < 3; v++) // pass 2: write back
+        for (int c = 0; c < count[v]; c++)
+            a[i++] = v;
+}""",
+"cpp": """void sort012(vector<int>& a) {
+    int count[3] = {0, 0, 0};
+    for (int x : a)             // pass 1: count
+        count[x]++;
+    int i = 0;
+    for (int v = 0; v < 3; v++) // pass 2: write back
+        for (int c = 0; c < count[v]; c++)
+            a[i++] = v;
+}"""}
+CODE["place_home"] = {
+"py": """def sort_1_to_n(a):
+    i = 0
+    while i < len(a):
+        home = a[i] - 1          # value v lives at index v - 1
+        if a[i] != a[home]:
+            a[i], a[home] = a[home], a[i]   # send it home
+        else:
+            i += 1               # a[i] is home: move on""",
+"java": """static void sort1toN(int[] a) {
+    int i = 0;
+    while (i < a.length) {
+        int home = a[i] - 1;     // value v lives at index v - 1
+        if (a[i] != a[home]) {
+            int t = a[i];        // send it home
+            a[i] = a[home];
+            a[home] = t;
+        } else {
+            i++;                 // a[i] is home: move on
+        }
+    }
+}""",
+"cpp": """void sort1toN(vector<int>& a) {
+    int i = 0;
+    while (i < (int)a.size()) {
+        int home = a[i] - 1;     // value v lives at index v - 1
+        if (a[i] != a[home])
+            swap(a[i], a[home]); // send it home
+        else
+            i++;                 // a[i] is home: move on
+    }
+}"""}
+CODE["move_zeros"] = {
+"py": """def move_zeros(a):
+    w = 0                        # where the next non-zero goes
+    for r in range(len(a)):      # r reads every number once
+        if a[r] != 0:
+            a[w], a[r] = a[r], a[w]
+            w += 1""",
+"java": """static void moveZeros(int[] a) {
+    int w = 0;                   // where the next non-zero goes
+    for (int r = 0; r < a.length; r++) {
+        if (a[r] != 0) {
+            int t = a[w];
+            a[w] = a[r];
+            a[r] = t;
+            w++;
+        }
+    }
+}""",
+"cpp": """void moveZeros(vector<int>& a) {
+    int w = 0;                   // where the next non-zero goes
+    for (int r = 0; r < (int)a.size(); r++) {
+        if (a[r] != 0) {
+            swap(a[w], a[r]);
+            w++;
+        }
+    }
+}"""}
+CODE["three_way"] = {
+"py": """def sort012_one_pass(a):
+    lo, mid, hi = 0, 0, len(a) - 1
+    while mid <= hi:
+        if a[mid] == 0:
+            a[lo], a[mid] = a[mid], a[lo]
+            lo += 1
+            mid += 1
+        elif a[mid] == 1:
+            mid += 1
+        else:                    # a 2: send it to hi
+            a[mid], a[hi] = a[hi], a[mid]
+            hi -= 1              # mid stays: read the new a[mid]""",
+"java": """static void sort012OnePass(int[] a) {
+    int lo = 0, mid = 0, hi = a.length - 1;
+    while (mid <= hi) {
+        if (a[mid] == 0) {
+            int t = a[lo]; a[lo] = a[mid]; a[mid] = t;
+            lo++;
+            mid++;
+        } else if (a[mid] == 1) {
+            mid++;
+        } else {                 // a 2: send it to hi
+            int t = a[hi]; a[hi] = a[mid]; a[mid] = t;
+            hi--;                // mid stays: read the new a[mid]
+        }
+    }
+}""",
+"cpp": """void sort012OnePass(vector<int>& a) {
+    int lo = 0, mid = 0, hi = (int)a.size() - 1;
+    while (mid <= hi) {
+        if (a[mid] == 0) {
+            swap(a[lo], a[mid]);
+            lo++;
+            mid++;
+        } else if (a[mid] == 1) {
+            mid++;
+        } else {                 // a 2: send it to hi
+            swap(a[mid], a[hi]);
+            hi--;                // mid stays: read the new a[mid]
+        }
+    }
+}"""}
+CODE["container"] = {
+"py": """def max_area(h):
+    l, r = 0, len(h) - 1
+    best = 0
+    while l < r:
+        area = (r - l) * min(h[l], h[r])
+        best = max(best, area)
+        if h[l] < h[r]:          # drop the shorter wall
+            l += 1
+        else:
+            r -= 1
+    return best""",
+"java": """static int maxArea(int[] h) {
+    int l = 0, r = h.length - 1;
+    int best = 0;
+    while (l < r) {
+        int area = (r - l) * Math.min(h[l], h[r]);
+        best = Math.max(best, area);
+        if (h[l] < h[r])         // drop the shorter wall
+            l++;
+        else
+            r--;
+    }
+    return best;
+}""",
+"cpp": """int maxArea(vector<int>& h) {
+    int l = 0, r = (int)h.size() - 1;
+    int best = 0;
+    while (l < r) {
+        int area = (r - l) * min(h[l], h[r]);
+        best = max(best, area);
+        if (h[l] < h[r])         // drop the shorter wall
+            l++;
+        else
+            r--;
+    }
+    return best;
+}"""}
 def run(cmd, **k): return subprocess.run(cmd, capture_output=True, text=True, **k)
 def verify():
     d = pathlib.Path(tempfile.mkdtemp(prefix="codechk_"))
@@ -649,5 +817,42 @@ int main(){ for (auto [a, t] : vector<pair<vector<int>, int>>{{{-1, 0, 1, 2, -1,
   for (auto& x : threeSum(a, t)) cout << x[0] << "," << x[1] << "," << x[2] << " "; cout << "\\n"; } }""")
     r = run(["g++", "-std=c++17", "t.cpp", "-o", "t"], cwd=d); assert r.returncode == 0, r.stderr
     r = run(["./t"], cwd=d); assert r.stdout.split("\n")[:3] == ["-1,-1,2 -1,0,1 ", "-2,0,2 ", "3,9,12 "], repr(r.stdout)
+    # ---- Topics 6 to 8 ----
+    ns = {}
+    for k in ("sort012", "place_home", "move_zeros", "three_way", "container"): exec(CODE[k]["py"], ns)
+    rnd6 = random.Random(11)
+    for _ in range(400):
+        n_ = rnd6.randint(0, 12)
+        a_ = [rnd6.randint(0, 2) for _ in range(n_)]; b_ = a_[:]; ns["sort012"](b_); assert b_ == sorted(a_)
+        b_ = a_[:]; ns["sort012_one_pass"](b_); assert b_ == sorted(a_), (a_, b_)
+        p_ = list(range(1, n_ + 1)); rnd6.shuffle(p_); q_ = p_[:]; ns["sort_1_to_n"](q_); assert q_ == sorted(p_)
+        z_ = [rnd6.choice([0, 0, 1, 2, 3, 5]) for _ in range(n_)]; y_ = z_[:]; ns["move_zeros"](y_)
+        assert y_ == [x for x in z_ if x] + [0] * z_.count(0)
+        h_ = [rnd6.randint(0, 9) for _ in range(rnd6.randint(2, 10))]
+        assert ns["max_area"](h_) == max((j - i) * min(h_[i], h_[j]) for i, j in itertools.combinations(range(len(h_)), 2))
+    assert ns["max_area"]([1, 8, 6, 2, 5, 4, 8, 3, 7]) == 49
+    J = "import java.util.*;\npublic class T {\n" + "".join(textwrap.indent(CODE[k]["java"], "    ") + "\n" for k in ("sort012", "place_home", "move_zeros", "three_way", "container")) + """
+    public static void main(String[] args) {
+        int[] a = {2, 0, 1, 2, 0, 1, 1}; sort012(a); System.out.println(Arrays.toString(a));
+        int[] b = {2, 0, 2, 1, 1, 0, 2}; sort012OnePass(b); System.out.println(Arrays.toString(b));
+        int[] c = {4, 7, 1, 6, 2, 5, 3}; sort1toN(c); System.out.println(Arrays.toString(c));
+        int[] d = {0, 3, 0, 5, 8, 0, 2}; moveZeros(d); System.out.println(Arrays.toString(d));
+        System.out.println(maxArea(new int[]{1, 8, 6, 2, 5, 4, 8, 3, 7}));
+    }
+}"""
+    (d/"T.java").write_text(J)
+    r = run(["javac", "T.java"], cwd=d); assert r.returncode == 0, r.stderr
+    r = run(["java", "T"], cwd=d)
+    assert r.stdout.split("\n")[:5] == ["[0, 0, 1, 1, 1, 2, 2]", "[0, 0, 1, 1, 2, 2, 2]", "[1, 2, 3, 4, 5, 6, 7]", "[3, 5, 8, 2, 0, 0, 0]", "49"], r.stdout
+    (d/"t.cpp").write_text("#include <bits/stdc++.h>\nusing namespace std;\n" + "\n".join(CODE[k]["cpp"] for k in ("sort012", "place_home", "move_zeros", "three_way", "container")) + """
+void pr(const vector<int>& v){ for (int x : v) cout << x << " "; cout << "\\n"; }
+int main(){ vector<int> a{2, 0, 1, 2, 0, 1, 1}; sort012(a); pr(a);
+  vector<int> b{2, 0, 2, 1, 1, 0, 2}; sort012OnePass(b); pr(b);
+  vector<int> c{4, 7, 1, 6, 2, 5, 3}; sort1toN(c); pr(c);
+  vector<int> e{0, 3, 0, 5, 8, 0, 2}; moveZeros(e); pr(e);
+  vector<int> h{1, 8, 6, 2, 5, 4, 8, 3, 7}; cout << maxArea(h) << "\\n"; }""")
+    r = run(["g++", "-std=c++17", "t.cpp", "-o", "t"], cwd=d); assert r.returncode == 0, r.stderr
+    r = run(["./t"], cwd=d)
+    assert r.stdout.split("\n")[:5] == ["0 0 1 1 1 2 2 ", "0 0 1 1 2 2 2 ", "1 2 3 4 5 6 7 ", "3 5 8 2 0 0 0 ", "49"], repr(r.stdout)
     return True
 if __name__ == "__main__": print(verify())

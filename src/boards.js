@@ -327,6 +327,183 @@ B.tripick=(el,cfg,ctx)=>{
   draw()};
 
 
+/* ===== Topic 6: special sort ===== */
+/* 6.1 count and replace: type how many of each value, then write them back */
+B.countfill=(el,cfg,ctx)=>{
+  const A=cfg.arr,V=cfg.vals||[0,1,2],n=A.length;let fin=false;
+  const box=h('div',{class:'board'},h('div',{class:'cap'},cfg.title||'Count, then write back'),cfg.intro?h('p',{html:cfg.intro}):null);el.append(box);
+  const ins=V.map(v=>h('input',{type:'number',min:'0',max:String(n),inputmode:'numeric',class:'cfin','aria-label':`How many ${v}s`}));
+  const out=h('div'),coach=h('div',{class:'coach'});const say=(t,c)=>{coach.className='coach '+(c||'');coach.innerHTML=t};
+  const go=h('button',{class:'btn pri',onclick:()=>{if(fin)return;const c=V.map(v=>A.filter(x=>x===v).length),g=ins.map(x=>x.value===''?null:+x.value);
+    if(g.some(x=>x===null)){say('Type a count for every value first.','bad');return}
+    const bad=V.filter((v,k)=>g[k]!==c[k]);
+    if(bad.length){const s=g.reduce((p,q)=>p+q,0);say((s!==n?`Your counts add up to ${s}, but there are ${n} numbers. `:'')+`Count the ${bad.map(v=>v+'s').join(' and the ')} again.`,'bad');return}
+    fin=true;const r=[];V.forEach((v,k)=>{for(let j=0;j<c[k];j++)r.push(v)});out.innerHTML='';
+    out.append(h('p',{class:'small muted',style:'margin:8px 0 0'},'Written back, value by value:'),cells(r));
+    say(cfg.doneMsg||`One pass to count and one pass to write: about ${2*n} steps for ${n} numbers, so O(n).`,'good');ctx&&ctx.done&&ctx.done()}},'Write them back');
+  box.append(cells(A),h('div',{class:'row cfrow'},V.map((v,k)=>h('label',{class:'cfl'},h('span',{},`${v}s:`),ins[k]))),h('div',{class:'row',style:'margin-top:8px'},go),out,coach);
+  say('Count each value and type the counts.')};
+
+/* 6.1 X or not X: pick the trick that fits each situation. cfg.opts=[labels], cfg.items=[{t, a, why, no:{opt:msg}}] */
+B.classify=(el,cfg,ctx)=>{
+  const box=h('div',{class:'board'},h('div',{class:'cap'},cfg.title||'Which one fits?'),cfg.intro?h('p',{html:cfg.intro}):null);el.append(box);
+  const st=cfg.items.map(()=>({ok:false,tries:0,msg:'',cls:''}));const list=h('div'),sc=h('p',{class:'small muted'});box.append(list,sc);
+  const draw=()=>{list.innerHTML='';cfg.items.forEach((it,k)=>{const s=st[k];
+    list.append(h('div',{class:'clsit'},h('p',{html:`<b>${k+1}.</b> ${it.t}`}),h('div',{class:'chips'},cfg.opts.map(o=>{const b=h('button',{class:'chip'+(s.ok&&o===it.a?' win':''),onclick:()=>tap(k,o)},o);if(s.ok)b.disabled=true;return b})),
+      s.msg?h('div',{class:'coach '+s.cls,html:s.msg}):null))});
+    const done=st.filter(s=>s.ok).length;sc.textContent=`${done} of ${cfg.items.length} done`+(done===cfg.items.length?`, ${st.filter(s=>s.tries===1).length} right first time.`:'.')};
+  const tap=(k,o)=>{const it=cfg.items[k],s=st[k];if(s.ok)return;s.tries++;
+    if(o===it.a){s.ok=true;s.msg=it.why;s.cls='good'}else{s.msg=(it.no&&it.no[o])||`Not this one. ${cfg.nudge||''}`;s.cls='bad'}
+    draw();if(st.every(x=>x.ok)&&ctx&&ctx.done)ctx.done()};
+  draw()};
+
+/* 6.1 index approach: the value tells you its home. learn: cfg.arr, cfg.base (home = v - base). chal: cfg.scen=[{name, arr, base}] */
+B.homes=(el,cfg,ctx)=>{
+  const chal=cfg.mode==='chal',SC=chal?cfg.scen:[{arr:cfg.arr,base:cfg.base??1}];
+  const box=h('div',{class:'board'},h('div',{class:'cap'},cfg.title||'Send each value home'),cfg.intro?h('p',{html:cfg.intro}):null);el.append(box);
+  const tabs=h('div',{class:'tabs'}),main=h('div'),passed={};
+  const play=k=>{const A=SC[k].arr.slice(),b=SC[k].base,n=A.length,home=v=>v-b;let i=0,sw=0,wasted=0,lazy=0,fin=false,hintOn=!chal;
+    if(chal)tabs.querySelectorAll('button').forEach((x,j)=>x.classList.toggle('on',j===k));main.innerHTML='';
+    const view=h('div'),info=h('p',{class:'small muted'}),acts=h('div',{class:'row'}),tl=h('ul',{class:'tests'}),coach=h('div',{class:'coach'});
+    const say=(t,c)=>{coach.className='coach '+(c||'');coach.innerHTML=t};
+    const atHome=j=>A[j]-b===j;
+    const draw=()=>{view.innerHTML='';
+      view.append(h('div',{class:'cells lab ptrs'},A.map((v,j)=>{const c='cell'+(j===i&&!fin?' sel':'')+(hintOn&&atHome(j)?' ok homeok':'')+(j<i&&!fin?' dim':'');
+        const x=h('button',{class:c,onclick:()=>tap(j),'aria-label':`index ${j}, value ${v}`},j===i&&!fin?h('span',{class:'pt'},'i'):null,v,h('small',{},j));if(fin||j===i)x.disabled=true;return x})));
+      info.innerHTML=fin?'':`At index <b>${i}</b>: value <b>${A[i]}</b>. Swaps: <b>${sw}</b> (at most n − 1 = ${n-1}).`;
+      acts.innerHTML='';if(!fin)acts.append(h('button',{class:'btn',onclick:nextI},'It is home: move i on →'));
+      if(chal)testList(tl,['Every value ends up at its home: the array is sorted','At most n − 1 = '+(n-1)+' swaps','Every swap sends the value at i straight to its home'],
+        fin?[A.every((v,j)=>j===0||A[j-1]<=v)?'pass':'fail',sw<=n-1?'pass':'fail',wasted?'fail':'pass']:['wait',sw>n-1?'fail':'wait',wasted?'fail':'wait'])};
+    const finish=()=>{fin=true;const ok=A.every((v,j)=>j===0||A[j-1]<=v)&&sw<=n-1&&!wasted;
+      if(!chal){say(`Sorted with <b>${sw}</b> swaps and one pass of i. Each swap puts one value home for good, so there can be at most n − 1 swaps: O(n) time, O(1) extra space.`,'good');ctx&&ctx.done&&ctx.done()}
+      else if(ok){passed[k]=true;say(`<b>All tests pass.</b> ${sw} swaps for ${n} values. The home of value v is index v − ${b}.`,'good');if(SC.every((_,j)=>passed[j])&&ctx&&ctx.done)ctx.done()}
+      else say((lazy?'Some values were left away from home. ':'')+(wasted?`${wasted} swap${wasted>1?'s':''} did not send the value home. `:'')+'Press Start over and try again.','bad');draw()};
+    const tap=j=>{if(fin||j===i)return;const v=A[i],hm=home(v);
+      if(!chal){if(atHome(i)){say(`${v} is already home at index ${i}. Move on to the next index.`,'bad');return}
+        if(j!==hm){say(`${v} belongs at index ${v} − ${b} = ${hm}. You tapped index ${j}.`,'bad');return}}
+      if(j!==hm||atHome(i))wasted++;
+      [A[i],A[j]]=[A[j],A[i]];sw++;
+      say(j===hm?`${v} went home to index ${j}. Index ${i} now holds ${A[i]}${atHome(i)?`, which is home too.`:`: where does it go?`}`:`${v} went to index ${j}, but its home is not there. That swap did not settle anything.`,j===hm?'':'bad');draw()};
+    const nextI=()=>{if(fin)return;if(!atHome(i)){if(!chal){say(`${A[i]} is not home yet: its home is index ${A[i]} − ${b} = ${home(A[i])}. Tap that cell to swap it there.`,'bad');return}lazy++}
+      i++;
+      if(i>=n){finish();return}say(lazy&&!atHome(i-1)?`You moved on, but ${A[i-1]} is not at its home. i never comes back, so it stays out of place.`:`Index ${i}: value ${A[i]}.`,lazy&&!atHome(i-1)?'bad':'');draw()};
+    const hint=h('button',{class:'btn ghost small',onclick:()=>{if(fin)return;hintOn=true;const v=A[i];
+      say(chal?`In sorted order the smallest value, ${b}, sits at index 0, so value v belongs at index v − ${b}. Cells already home now show a teal border.`:`Value ${v} belongs at index ${v} − ${b} = ${home(v)}.`,'');draw()}},'Hint');
+    main.append(view,info,acts);if(chal)main.append(h('p',{class:'small muted',style:'margin-top:10px'},'Tests'),tl);
+    main.append(coach,h('div',{class:'row',style:'margin-top:8px'},hint,h('button',{class:'btn ghost small',onclick:()=>play(k)},'Start over')));
+    say(chal?`The values are ${Math.min(...A)} to ${Math.max(...A)}, each once. Tap the cell to swap the value at i into, or press “is home” to move i on.`:`Value v belongs at index v − ${b}. Tap the cell where ${A[0]} belongs to swap it there.`);draw()};
+  if(chal){SC.forEach((c,x)=>tabs.append(h('button',{onclick:()=>play(x)},c.name)));box.append(tabs)}
+  box.append(main);play(0)};
+
+/* ===== Topic 7: rearrange with a read pointer and a write pointer ===== */
+/* cfg.kind: 'two' (keep rule) or 'three' (0s, 1s, 2s). learn: cfg.arr, cfg.rule; chal: cfg.scen=[{name, arr, kind, rule}] */
+const RWR={nonzero:{f:x=>x!==0,keep:'not zero',no:'zero',grp:'the non-zeros',rest:'the zeros'},even:{f:x=>x%2===0,keep:'even',no:'odd',grp:'the evens',rest:'the odds'},neg:{f:x=>x<0,keep:'negative',no:'not negative',grp:'the negatives',rest:'the rest'}};
+B.rw=(el,cfg,ctx)=>{
+  const chal=cfg.mode==='chal',SC=chal?cfg.scen:[{arr:cfg.arr,kind:cfg.kind||'two',rule:cfg.rule}];
+  const box=h('div',{class:'board'},h('div',{class:'cap'},cfg.title||'Read pointer and write pointer'),cfg.intro?h('p',{html:cfg.intro}):null);el.append(box);
+  const tabs=h('div',{class:'tabs'}),main=h('div'),passed={};
+  const play=k=>{const S=SC[k],A=S.arr.slice(),n=A.length,three=S.kind==='three',R=RWR[S.rule||'nonzero'];
+    let r=0,w=0,lo=0,mid=0,hi=n-1,fin=false,unjust=0,moves=0,hintOn=false;
+    if(chal)tabs.querySelectorAll('button').forEach((x,j)=>x.classList.toggle('on',j===k));main.innerHTML='';
+    const view=h('div'),line=h('p'),acts=h('div',{class:'rwacts'}),info=h('p',{class:'small muted'}),tl=h('ul',{class:'tests'}),coach=h('div',{class:'coach'});
+    const say=(t,c)=>{coach.className='coach '+(c||'');coach.innerHTML=t};
+    const goal=three?A.slice().sort((a,b)=>a-b):[...S.arr.filter(R.f),...S.arr.filter(x=>!R.f(x))];
+    const grouped=()=>three?A.every((v,j)=>j===0||A[j-1]<=v):A.every((v,j)=>j===0||!(R.f(v)&&!R.f(A[j-1])));
+    const draw=()=>{view.innerHTML='';
+      view.append(h('div',{class:'cells lab ptrs'},A.map((v,j)=>{let lab='',pt='',c='cell';
+        if(!fin){if(three){const t=[];if(j===lo)t.push('lo');if(j===mid)t.push('mid');if(j===hi)t.push('hi');lab=t.join(' ');if(j<lo)c+=' done0';else if(j>hi)c+=' done2';else if(j<mid)c+=' done1';if(j===mid)c+=' sel'}
+          else{const t=[];if(j===w)t.push('w');if(j===r)t.push('r');lab=t.join(' ');if(j<w)c+=' donek';if(j===r)c+=' sel';if(j===w&&j!==r)c+=' hi'}}
+        return h('div',{class:c},lab?h('span',{class:'pt'},lab):null,v,h('small',{},j))})));
+      line.innerHTML=fin?'':three?`mid reads <b>${A[mid]}</b>. Left of lo: 0s. From lo to mid − 1: 1s. Right of hi: 2s. From mid to hi: not read yet.`:`r reads <b>${A[r]}</b>. Left of w: ${R.grp}, finished.`;
+      acts.innerHTML='';if(!fin){if(three)acts.append(
+          h('button',{class:'btn',onclick:()=>mv3(0)},'Swap with lo, move lo and mid'),h('button',{class:'btn',onclick:()=>mv3(1)},'Leave it, move mid'),
+          h('button',{class:'btn',onclick:()=>mv3(2)},'Swap with hi, move hi only'),h('button',{class:'btn',onclick:()=>mv3(3)},'Swap with hi, move hi and mid'));
+        else acts.append(h('button',{class:'btn',onclick:()=>mv2(true)},'Keep: swap to w, move w and r'),h('button',{class:'btn',onclick:()=>mv2(false)},'Skip: move r'))}
+      info.innerHTML=fin?'':`Moves: <b>${moves}</b>`;
+      if(chal)testList(tl,[three?'0s first, then 1s, then 2s':`${R.grp[0].toUpperCase()+R.grp.slice(1)} first, then ${R.rest}`,'Every move follows the rule','One pass: each number is read once'],
+        fin?[grouped()?'pass':'fail',unjust?'fail':'pass',moves<=n&&!unjust?'pass':'fail']:['wait',unjust?'fail':'wait','wait'])};
+    const finish=t=>{fin=true;const ok=grouped()&&!unjust;
+      if(!chal){say(t,'good');ctx&&ctx.done&&ctx.done()}
+      else if(ok){passed[k]=true;say(`<b>All tests pass.</b> ${t}`,'good');if(SC.every((_,j)=>passed[j])&&ctx&&ctx.done)ctx.done()}
+      else say((three?'mid has passed hi. ':'r has read every number. ')+(grouped()?'The groups came out right, but some moves did not follow the rule.':'The groups are not in order.')+' Press Start over and try again.','bad');draw()};
+    const mv2=keep=>{if(fin)return;const v=A[r],should=R.f(v);
+      if(!chal&&keep!==should){say(should?`${v} is ${R.keep}, so it belongs with ${R.grp} on the left. Swap it to w = ${w}.`:`${v} is ${R.no}. Leave it: r moves on and w keeps waiting for the next one to keep.`,'bad');return}
+      moves++;if(keep!==should)unjust++;let t;
+      if(keep){const wv=A[w];[A[w],A[r]]=[A[r],A[w]];t=r===w?`${v} swapped with itself (r and w were on the same cell). w moves to ${w+1}.`:`${v} swapped with the ${wv} at w = ${w}. w moves to ${w+1}.`;w++}
+      else t=`Skipped ${v}. w stays at ${w}, waiting.`;
+      if(keep!==should)t=should?`${v} is ${R.keep}, so it should have gone to w. `+t:`${v} is ${R.no}, but it was moved to the left. `+t;
+      r++;if(r>=n){finish(`r has read every number once: ${R.grp} are left of w = ${w}, ${R.rest} are after it. One pass, O(n) time, no extra array.`);return}
+      say(t,keep!==should?'bad':'');draw()};
+    const mv3=c=>{if(fin)return;const v=A[mid],right=v===0?0:v===1?1:2;
+      if(!chal&&c!==right){say(c===3&&v===2?`The 2 goes to hi, but the number that comes back from hi has not been read yet. If mid moves on now, nobody ever reads it. Move hi only and read mid again.`
+        :v===0?`A 0 belongs on the left. Swap it with lo. What comes back from lo is a 1 (or the same cell), already read, so mid can move too.`:v===1?`A 1 belongs in the middle, and it already is: everything from lo to mid − 1 is a 1. Just move mid.`:`A 2 belongs on the right. Swap it with hi and move hi in.`,'bad');return}
+      moves++;if(c!==right)unjust++;let t;
+      if(c===0){const x=A[lo];[A[lo],A[mid]]=[A[mid],A[lo]];t=lo===mid?`${v} stays where it is (lo and mid were on the same cell). lo and mid move.`:`${v} swapped with the ${x} at lo. lo and mid move.`;lo++;mid++}
+      else if(c===1){t=`Left ${v} where it is. mid moves.`;mid++}
+      else{const x=A[hi];[A[hi],A[mid]]=[A[mid],A[hi]];t=`${v} swapped with the ${x} at hi. hi moves in`+(c===3?' and so does mid.':`; mid stays, because ${x} has not been read yet.`);hi--;if(c===3)mid++}
+      if(c!==right)t=(v===2&&c===3?`The ${A[mid-1]} that came back from hi was never read. `:`${v} needed a different move. `)+t;
+      if(mid>hi){finish(`mid has passed hi: every number was read once, in one pass. 0s, then 1s, then 2s, with no counting and no extra array.`);return}
+      say(t,c!==right?'bad':'');draw()};
+    const hint=h('button',{class:'btn ghost small',onclick:()=>{if(fin)return;
+      say(three?(A[mid]===2?'A 2 goes right, to hi. Think about the number that comes back: has anyone read it?':A[mid]===0?'A 0 goes left, to lo.':'A 1 is already in the middle zone.'):(R.f(A[r])?`${A[r]} is ${R.keep}: it belongs on the left, at w.`:`${A[r]} is ${R.no}: it stays where it is for now.`),'')}},'Hint');
+    main.append(view,line,acts,info);if(chal)main.append(h('p',{class:'small muted',style:'margin-top:10px'},'Tests'),tl);
+    main.append(coach,h('div',{class:'row',style:'margin-top:8px'},hint,h('button',{class:'btn ghost small',onclick:()=>play(k)},'Start over')));
+    say(three?'Read the number at mid and pick the move. Each number is read once.':chal?`Put ${R.grp} first. For each number r reads, keep it or skip it.`:`r reads each number once. Keep a number that is ${R.keep} by swapping it to w; skip the others.`);draw()};
+  if(chal){SC.forEach((c,x)=>tabs.append(h('button',{onclick:()=>play(x)},c.name)));box.append(tabs)}
+  box.append(main);play(0)};
+
+/* ===== Topic 8: container with most water ===== */
+/* mode toy: tap any two walls. mode learn: walk with L and R (wrong moves blocked). mode chal: cfg.scen tabs with tests */
+B.water=(el,cfg,ctx)=>{
+  const mode=cfg.mode||'toy',chal=mode==='chal',SC=chal?cfg.scen:[{arr:cfg.arr}];
+  const box=h('div',{class:'board'},h('div',{class:'cap'},cfg.title||'Container with most water'),cfg.intro?h('p',{html:cfg.intro}):null);el.append(box);
+  const tabs=h('div',{class:'tabs'}),main=h('div'),passed={};
+  const play=k=>{const H=SC[k].arr,n=H.length,mx=Math.max(...H),P=n*(n-1)/2;let best=0,bestPair=null,L=0,R=n-1,moves=0,settled=0,unjust=0,badSave=0,fin=false,sel=[],tried=new Set(),show=null;
+    if(chal)tabs.querySelectorAll('button').forEach((x,j)=>x.classList.toggle('on',j===k));main.innerHTML='';
+    let trueBest=0;for(let a=0;a<n;a++)for(let b=a+1;b<n;b++)trueBest=Math.max(trueBest,(b-a)*Math.min(H[a],H[b]));
+    const view=h('div'),line=h('p'),acts=h('div',{class:'row'}),info=h('p',{class:'small muted'}),tl=h('ul',{class:'tests'}),coach=h('div',{class:'coach'});
+    const say=(t,c)=>{coach.className='coach '+(c||'');coach.innerHTML=t};
+    const area=(a,b)=>(b-a)*Math.min(H[a],H[b]);
+    const draw=()=>{view.innerHTML='';const pr=mode==='toy'?show:(fin?bestPair:[L,R]);
+      const wrap=h('div',{class:'wbars'});
+      if(pr){const [a,b]=pr,m=Math.min(H[a],H[b]);wrap.append(h('div',{class:'wwater',style:`left:${(a+.5)/n*100}%;width:${(b-a)/n*100}%;height:${m/mx*100}%`}))}
+      H.forEach((v,j)=>{const on=pr&&(j===pr[0]||j===pr[1]),c='wcol'+(on?' on':'')+(mode!=='toy'&&!fin&&(j<L||j>R)?' gone':'')+(mode==='toy'&&sel.includes(j)?' on':'');
+        const col=h(mode==='toy'?'button':'div',{class:c,'aria-label':`wall ${j}, height ${v}`},h('i',{style:`height:${v/mx*100}%`},h('b',{},v)),h('small',{},mode!=='toy'&&!fin?(j===L?'L':j===R?'R':j):j));
+        if(mode==='toy')col.onclick=()=>tapT(j);wrap.append(col)});
+      view.append(wrap);
+      if(mode==='toy'){line.innerHTML=show?`Width ${show[1]-show[0]} × shorter wall ${Math.min(H[show[0]],H[show[1]])} = <b>${area(...show)}</b>`:'';info.innerHTML=`Pairs tried: <b>${tried.size}</b> of ${P}. Best so far: <b>${best}</b>.`;return}
+      line.innerHTML=fin?'':`L = ${L}, R = ${R}. Width ${R-L} × shorter wall ${Math.min(H[L],H[R])} = <b>${area(L,R)}</b>.`+(chal?'':` Best so far: <b>${Math.max(best,area(L,R))}</b>.`);
+      acts.innerHTML='';if(!fin){acts.append(h('button',{class:'btn',onclick:()=>mv('L')},'Move L →'),h('button',{class:'btn',onclick:()=>mv('R')},'← Move R'));if(chal)acts.append(h('button',{class:'btn',onclick:save},'Save as best'))}
+      info.innerHTML=`Moves: <b>${moves}</b> · Pairs settled: <b>${settled}</b> of ${P}`+(chal?` · Saved best: <b>${best||'none'}</b>`:'');
+      if(chal)testList(tl,['Save the largest area there is','Every move drops the shorter wall','Save only an area that beats the saved best'],
+        fin?[best===trueBest?'pass':'fail',unjust?'fail':'pass',badSave?'fail':'pass']:['wait',unjust?'fail':'wait',badSave?'fail':'wait'])};
+    const tapT=j=>{if(sel.includes(j)){sel=sel.filter(x=>x!==j);draw();return}sel.push(j);if(sel.length<2){draw();return}
+      const [a,b]=sel.slice().sort((x,y)=>x-y);sel=[];show=[a,b];tried.add(a+','+b);const ar=area(a,b),nb=ar>best;if(nb)best=ar;
+      say(`Walls ${a} and ${b}: the water stops at the shorter wall, ${Math.min(H[a],H[b])}, across a width of ${b-a}. Area ${ar}${nb&&tried.size>1?', a new best':''}.`+(tried.size>=3?` Checking every pair would take ${P} tries here.`:''),'');
+      draw();if(tried.size>=3&&ctx&&ctx.done)ctx.done()};
+    const finish=t=>{fin=true;
+      if(!chal){bestPair=bestPair||[0,n-1];say(t,'good');ctx&&ctx.done&&ctx.done()}
+      else{const ok=best===trueBest&&!unjust&&!badSave;if(ok){passed[k]=true;if(SC.every((_,j)=>passed[j])&&ctx&&ctx.done)ctx.done()}
+        say(ok?`<b>All tests pass.</b> Best area ${best}, found with ${moves} moves instead of ${P} pairs.`:(best!==trueBest?`The largest area here is ${trueBest}, and you saved ${best||'none'}. `:'')+(unjust?'Some moves dropped the taller wall. ':'')+(badSave?'Some saves did not beat the saved best. ':'')+'Press Start over and try again.',ok?'good':'bad')}draw()};
+    const mv=d=>{if(fin)return;const a=area(L,R),hl=H[L],hr=H[R],shortL=hl<hr,eq=hl===hr;
+      if(!chal&&!eq&&((d==='L')!==shortL)){const s=shortL?L:R,t=shortL?R:L;
+        say(`The ${H[t]} wall is the taller one. Keep the ${H[s]} wall and any partner closer in: the width shrinks and the water still cannot rise above ${H[s]}. So the ${H[s]} wall can never beat ${a}. Drop the shorter wall: move ${shortL?'L':'R'}.`,'bad');return}
+      if(!chal&&a>best){best=a;bestPair=[L,R]}
+      moves++;settled+=R-L;const wrong=!eq&&((d==='L')!==shortL);if(wrong)unjust++;
+      const s=d==='L'?L:R;let t=wrong?`The ${H[s]} wall is the taller one. Dropping it can lose the best container: the shorter ${Math.min(hl,hr)} wall was the limit, not this one.`
+        :eq?`Both walls are ${hl}. Each pair with either wall and a closer partner is narrower and no taller than ${hl}, so either can go.`:`The ${H[s]} wall is the shorter one. Every container with it and a closer partner is narrower and no taller, so it can never beat ${a}. Dropped.`;
+      d==='L'?L++:R--;
+      if(L>=R){finish(chal?t:`${t} L and R have met. Best area <b>${best}</b>, with ${moves} moves instead of ${P} pairs. Each move settled every pair that uses the dropped wall.`);return}
+      say(t,wrong?'bad':'');draw()};
+    const save=()=>{if(fin)return;const a=area(L,R);if(a<=best){badSave++;say(`${a} does not beat the saved best, ${best}. Not saved.`,'bad');draw();return}best=a;say(`Saved ${a} as the best so far.`,'good');draw()};
+    const hint=h('button',{class:'btn ghost small',onclick:()=>{if(fin||mode==='toy')return;
+      say(chal&&area(L,R)>best?`${area(L,R)} beats the saved best${best?` (${best})`:''}. Save it before you move.`:`Which wall limits the water? Keeping it can only give a narrower container that is no taller.`,'')}},'Hint');
+    main.append(view,line,acts,info);if(chal)main.append(h('p',{class:'small muted',style:'margin-top:10px'},'Tests'),tl);
+    main.append(coach);if(mode!=='toy')main.append(h('div',{class:'row',style:'margin-top:8px'},hint,h('button',{class:'btn ghost small',onclick:()=>play(k)},'Start over')));
+    say(mode==='toy'?'Tap any two walls to see the water between them.':chal?'Start with the widest container. Save an area when it beats your saved best, then drop one wall.':'Start with the widest container, L and R at the two ends. Which wall do you drop?');draw()};
+  if(chal){SC.forEach((c,x)=>tabs.append(h('button',{onclick:()=>play(x)},c.name)));box.append(tabs)}
+  box.append(main);play(0)};
+
 /* segment recap: flashcards. cfg.cards=[{part, front, back}]. Tap to flip, then Knew it / Not yet; a Not-yet card comes back once at the end. */
 B.flash=(el,cfg,ctx)=>{
   const C=cfg.cards,box=h('div',{class:'board'},h('div',{class:'cap'},cfg.title||'Recap'),cfg.intro?h('p',{html:cfg.intro}):null);el.append(box);
