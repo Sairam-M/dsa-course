@@ -67,3 +67,12 @@ def public(m):
             "end": [strip(p) for p in m["end"]]}
 
 MODULE = public(M1)
+
+# The entry page lists every module; only M1 is built. Subtitles from the mapping sheet's
+# pattern titles per module (drafts for Sairam to rename).
+MODULES = [{"id": 1, "title": "Module 1", "sub": M1["sub"], "built": True},
+           {"id": 2, "title": "Module 2", "sub": "Recursion, stacks, linked lists and heaps", "built": False},
+           {"id": 3, "title": "Module 3", "sub": "Sorting algorithms, binary search, backtracking and greedy", "built": False},
+           {"id": 4, "title": "Module 4", "sub": "Dynamic programming", "built": False},
+           {"id": 5, "title": "Module 5", "sub": "Trees and binary search trees", "built": False},
+           {"id": 6, "title": "Module 6", "sub": "Graphs", "built": False}]

@@ -35,7 +35,7 @@ function renderQuiz(it,box,onAnswer,opts){
 function topBar(crumb,href){return h('div',{class:'top'},h('a',{href:href||'#/s/1',class:'crumb'},crumb||'← Segment 1'),h('button',{class:'btn sm',onclick:()=>{const d=document.documentElement;const dark=d.dataset.theme?d.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;d.dataset.theme=dark?'light':'dark'}},'Light / dark'))}
 
 function home(){
-  root.innerHTML='';root.append(topBar('← '+COURSE.module.title,'#/'));
+  root.innerHTML='';root.append(topBar('← '+COURSE.module.title,'#/m/'+COURSE.module.id));
   const done=P.filter(p=>prog(p)===2).length;
   root.append(h('h1',{},COURSE.title),h('p',{class:'muted'},COURSE.sub),
     langBar(),h('div',{class:'card'},h('p',{class:'small muted'},`${done} of ${P.length} parts finished`),h('div',{class:'bar'},h('i',{style:`width:${done/P.length*100}%`}))));
@@ -47,7 +47,7 @@ function home(){
   root.append(row);
   let cur=null;P.forEach(p=>{if(p.topic!==cur){cur=p.topic;root.append(h('div',{class:'topic'},h('div',{class:'small muted'},cur===9?'Wrap-up':'Topic '+cur),h('div',{class:'t'},cur===9?'Checkpoint':COURSE.topics[cur])))}
     root.append(h('a',{class:'part'+(p.kind==='try'?' sub':''),href:'#/p/'+p.id},h('span',{class:'dot '+['','half','done'][prog(p)]}),h('span',{class:'n'},/^S\./.test(p.id)?'':p.id),h('span',{class:'tt'},p.title),p.tag?h('span',{class:'tag'},p.tag):null))});
-  root.append(h('a',{class:'part',href:'#/'},h('span',{class:'dot '+(COURSE.module.segments[0].rp.every(rpDone)?'done':'')}),h('span',{class:'n'}),h('span',{class:'tt'},'Random practice: 2 problems, on the '+COURSE.module.title+' page')));
+  root.append(h('a',{class:'part',href:'#/rp/'+COURSE.module.id+'/s1'},h('span',{class:'dot '+(COURSE.module.segments[0].rp.every(rpDone)?'done':'')}),h('span',{class:'n'}),h('span',{class:'tt'},'Random practice: 2 problems')));
   root.append(h('p',{class:'small muted',style:'margin-top:28px'},'Progress is saved in this browser only. ',h('button',{class:'btn sm',onclick:()=>{if(confirm('Clear all progress?')){mem={q:{},lang:mem.lang};save();try{Object.keys(localStorage).filter(k=>k.startsWith('dsa-flash-')).forEach(k=>localStorage.removeItem(k))}catch(e){}home()}}},'Reset progress')))}
 
 /* Module page: the module's segments, each with its random practice pair, and the module's own 4 at the end. */
@@ -63,34 +63,43 @@ function rpItem(p,i){mem.rp=mem.rp||{};const st=mem.rp[p.u]=mem.rp[p.u]||{};
   upd();
   return h('div',{class:'rp'},h('div',{class:'small muted'},`Problem ${i} · ${p.d} · 25 min`),h('a',{href:p.u,target:'_blank',rel:'noopener',class:'rpt'},p.t+' ↗'),
     ta,h('div',{class:'ticks'},h('label',{class:'tried'},cb,'I tried it'),h('label',{class:'tried'},rv,'Revisit'),hint),after)}
-function rpBlock(list,title,open,lockText){const w=h('div',{class:'rpset'});
-  const cnt=h('span',{class:'small muted'});const cc=()=>{cnt.textContent=open?`${list.filter(rpDone).length} of ${list.length} tried`:''};cc();
-  w.append(h('div',{class:'rptitle'},h('b',{},title),cnt));
-  if(!open){w.append(h('p',{class:'small muted lock'},lockText));return w}
-  list.forEach((p,k)=>w.append(rpItem(p,k+1)));
-  const prev=window.__rpCount;window.__rpCount=()=>{cc();prev&&prev()};return w}
+const RPINTRO=[
+  'An interview does not tell you which topic a problem is from. So after each segment you get 2 problems from well-known interview lists, and 4 more at the end of the module.',
+  'A problem may need something you have not studied yet. That is part of the practice: start from what you know, and a slow solution is a fair start.',
+  'Set a 25-minute timer. Write your approach before you look anything up. Finishing the code is not required. Best on a laptop.'];
+const rpSets=M=>[...M.segments.map(s=>({key:'s'+s.n,name:'After Segment '+s.n,list:s.rp,open:s.built,lock:'Opens with Segment '+s.n+'.'})),
+  {key:'end',name:'End of '+M.title+': timed round',list:M.end,open:M.segments.every(s=>s.built),lock:'Opens after Segment '+M.segments.length+'.'}];
+function rpButton(M,set){const n=set.list.filter(rpDone).length;
+  if(!set.open)return h('div',{class:'row',style:'margin-top:10px'},h('button',{class:'btn',disabled:'1'},'Random practice'),h('span',{class:'small muted'},set.lock));
+  return h('div',{class:'row',style:'margin-top:10px'},h('a',{class:'btn',href:`#/rp/${M.id}/${set.key}`,style:'text-decoration:none'},(n?'Go to':'Start')+' random practice'),h('span',{class:'small muted'},`${n} of ${set.list.length} tried`))}
+function rpPage(mid,key){const M=COURSE.module;const set=rpSets(M).find(x=>x.key===key);if(!set||!set.open||mid!=M.id){location.hash='#/m/'+M.id;return}
+  root.innerHTML='';root.append(topBar('← '+M.title,'#/m/'+M.id));
+  root.append(h('div',{class:'crumb'},M.title+' · '+set.name),h('h2',{},'Random practice'));
+  const anyTried=rpSets(M).some(x=>x.list.some(rpDone));
+  const how=h('details',{class:'card rphow'},h('summary',{},'How random practice works'),...RPINTRO.map(t=>h('p',{},t)));if(!anyTried)how.open=true;
+  const cnt=h('p',{class:'small muted'});const cc=()=>{cnt.textContent=`${set.list.filter(rpDone).length} of ${set.list.length} tried`};cc();window.__rpCount=cc;
+  const box=h('div',{class:'card'});set.list.forEach((p,k)=>box.append(rpItem(p,k+1)));
+  root.append(how,cnt,box,h('div',{class:'ft'},h('span'),h('a',{class:'btn pri',href:'#/m/'+M.id,style:'text-decoration:none'},'Back to '+M.title)));window.scrollTo(0,0)}
 function modulePage(){const M=COURSE.module;window.__rpCount=null;
-  root.innerHTML='';root.append(topBar('DSA course','#/'));
+  root.innerHTML='';root.append(topBar('← All modules','#/'));
   root.append(h('h1',{},M.title),h('p',{class:'muted'},M.sub));
   const nxt=P.find(p=>prog(p)!==2&&!(p.tag&&/^(advanced|optional)/.test(p.tag)));const done=P.filter(p=>prog(p)===2).length;
   const row=h('div',{class:'row'});if(nxt)row.append(h('a',{class:'btn pri',href:'#/p/'+nxt.id,style:'text-decoration:none'},done?'Continue: '+nxt.id+' '+nxt.title:'Start with '+nxt.title));
   const miss=allItems().filter(i=>mem.q[i.id]==='miss').length;if(miss)row.append(h('a',{class:'btn',href:'#/revise',style:'text-decoration:none'},`Revise ${miss} missed`));
-  root.append(row);
-  root.append(h('div',{class:'card'},h('h3',{},'Random practice'),
-    h('p',{},'An interview does not tell you which topic a problem is from. So after each segment you get 2 problems from well-known interview lists, and 4 more at the end of the module.'),
-    h('p',{},'A problem may need something you have not studied yet. That is part of the practice: start from what you know, and a slow solution is a fair start.'),
-    h('p',{},'Set a 25-minute timer. Write your approach before you look anything up. Finishing the code is not required. Best on a laptop.')));
-  M.segments.forEach(s=>{const c=h('div',{class:'card seg'});
+  root.append(row);const sets=rpSets(M);
+  M.segments.forEach((s,k)=>{const c=h('div',{class:'card seg'});
     c.append(h('div',{class:'small muted'},'Segment '+s.n),h('h3',{},s.title),h('p',{class:'small muted'},s.topics));
-    if(s.built){c.append(h('div',{class:'bar',style:'margin:8px 0'},h('i',{style:`width:${done/P.length*100}%`})),
-      h('div',{class:'row'},h('a',{class:'btn pri',href:'#/s/'+s.n,style:'text-decoration:none'},'Open segment'),h('span',{class:'small muted'},`${done} of ${P.length} parts finished`)))}
+    if(s.built)c.append(h('div',{class:'bar',style:'margin:8px 0'},h('i',{style:`width:${done/P.length*100}%`})),
+      h('div',{class:'row'},h('a',{class:'btn pri',href:'#/s/'+s.n,style:'text-decoration:none'},'Open segment'),h('span',{class:'small muted'},`${done} of ${P.length} parts finished`)));
     else c.append(h('span',{class:'tag'},'Coming soon'));
-    c.append(rpBlock(s.rp,'Random practice: 2 problems',s.built,'Opens with Segment '+s.n+'.'));
-    if(s.built)c.lastChild.insertBefore(h('p',{class:'small muted'},'Best after the segment checkpoint.'),c.lastChild.children[1]);
-    root.append(c)});
-  const allBuilt=M.segments.every(s=>s.built);
-  root.append(h('div',{class:'card seg'},h('div',{class:'small muted'},'End of '+M.title),h('h3',{},'Timed round'),
-    rpBlock(M.end,'Random practice: 4 problems, 25 minutes each',allBuilt,'Opens after Segment '+M.segments.length+'.')));
+    c.append(rpButton(M,sets[k]));root.append(c)});
+  const e=sets[sets.length-1];
+  root.append(h('div',{class:'card seg'},h('div',{class:'small muted'},'End of '+M.title),h('h3',{},'Timed round'),h('p',{class:'small muted'},'4 problems, 25 minutes each.'),rpButton(M,e)));
+  root.append(h('p',{class:'small muted',style:'margin-top:28px'},'Progress is saved in this browser only.'));window.scrollTo(0,0)}
+function modulesPage(){root.innerHTML='';root.append(topBar('DSA course','#/'));
+  root.append(h('h1',{},COURSE.title),h('p',{class:'muted'},'Pick a module.'));
+  COURSE.modules.forEach(m=>{const inner=[h('div',{class:'small muted'},m.title),h('h3',{},m.sub)];
+    root.append(m.built?h('a',{class:'card seg mod',href:'#/m/'+m.id},...inner,h('span',{class:'small'},'Open →')):h('div',{class:'card seg mod off'},...inner,h('span',{class:'tag'},'Coming soon')))});
   root.append(h('p',{class:'small muted',style:'margin-top:28px'},'Progress is saved in this browser only.'));window.scrollTo(0,0)}
 
 const LN={py:'Python',java:'Java',cpp:'C++'};
@@ -162,5 +171,5 @@ function revise(){
   const card=h('div',{class:'card'});root.append(card);miss.forEach(it=>renderQuiz(it,card,null,{revise:true}));
   root.append(h('div',{class:'ft'},h('span'),h('a',{class:'btn pri',href:'#/s/1',style:'text-decoration:none'},'Done')))}
 
-function route(){const m=location.hash.match(/^#\/p\/(.+)$/);if(m)partView(decodeURIComponent(m[1]));else if(location.hash==='#/revise')revise();else if(location.hash==='#/s/1')home();else modulePage()}
+function route(){const H=location.hash;let m;if((m=H.match(/^#\/p\/(.+)$/)))partView(decodeURIComponent(m[1]));else if(H==='#/revise')revise();else if(H==='#/s/1')home();else if((m=H.match(/^#\/m\/(\d+)$/)))modulePage(+m[1]);else if((m=H.match(/^#\/rp\/(\d+)\/(\w+)$/)))rpPage(+m[1],m[2]);else modulesPage()}
 window.addEventListener('hashchange',route);route();

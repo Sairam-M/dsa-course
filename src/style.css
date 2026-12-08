@@ -295,3 +295,7 @@ button.wcol{cursor:pointer}
 .rp textarea{width:100%;font:inherit;font-size:.92rem;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;resize:vertical}
 .rp .ticks{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-top:6px}
 .rpafter{margin-top:6px}.lock{font-style:italic}
+.mod{display:block;text-decoration:none;color:inherit}.mod:hover{border-color:var(--accent)}.mod.off{opacity:.7}
+.rphow summary{cursor:pointer;font-family:"Bricolage Grotesque","Inter",system-ui,sans-serif;font-size:1.05rem;font-weight:600}
+.rphow[open] summary{margin-bottom:6px}
+.card>.rp:first-child{border-top:0;padding-top:0}
