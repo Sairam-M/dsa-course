@@ -53,10 +53,10 @@ function home(){
 /* Module page: the module's segments, each with its random practice pair, and the module's own 4 at the end. */
 const rpDone=p=>!!(mem.rp&&mem.rp[p.u]&&mem.rp[p.u].t);
 function rpItem(p,i){mem.rp=mem.rp||{};const st=mem.rp[p.u]=mem.rp[p.u]||{};
-  const ta=h('textarea',{rows:'3',placeholder:'Your approach: the idea, the steps, the time and space cost. A few lines is enough.'});ta.value=st.a||'';
+  const ta=h('textarea',{rows:'2',placeholder:'Notes (optional): your approach, where you got stuck, what to look at again.'});ta.value=st.a||'';
   const cb=h('input',{type:'checkbox'}),rv=h('input',{type:'checkbox'});cb.checked=!!st.t;rv.checked=!!st.r;
   const hint=h('span',{class:'small muted'}),after=h('div',{class:'small rpafter'});
-  const upd=()=>{const ok=ta.value.trim().length>=20;cb.disabled=!ok&&!cb.checked;hint.textContent=cb.checked?'':(ok?'':'Write your approach first.');
+  const upd=()=>{
     after.innerHTML='';if(cb.checked)after.append('After your try: ',h('a',{href:p.after.u,target:'_blank',rel:'noopener'},p.after.t+' ↗'))};
   ta.oninput=()=>{st.a=ta.value;save();upd()};
   cb.onchange=()=>{st.t=cb.checked?1:0;save();upd();window.__rpCount&&window.__rpCount()};rv.onchange=()=>{st.r=rv.checked?1:0;save()};
@@ -66,7 +66,7 @@ function rpItem(p,i){mem.rp=mem.rp||{};const st=mem.rp[p.u]=mem.rp[p.u]||{};
 const RPINTRO=[
   'An interview does not tell you which topic a problem is from. So after each segment you get 2 problems from well-known interview lists, and 4 more at the end of the module.',
   'A problem may need something you have not studied yet. That is part of the practice: start from what you know, and a slow solution is a fair start.',
-  'Set a 25-minute timer. Write your approach before you look anything up. Finishing the code is not required. Best on a laptop.'];
+  'Set a 25-minute timer and think through your approach before you look anything up. Finishing the code is not required: tick I tried it once you have given it a real go. Best on a laptop.'];
 const rpSets=M=>[...M.segments.map(s=>({key:'s'+s.n,name:'After Segment '+s.n,list:s.rp,open:s.built,lock:'Opens with Segment '+s.n+'.'})),
   {key:'end',name:'End of '+M.title+': timed round',list:M.end,open:M.segments.every(s=>s.built),lock:'Opens after Segment '+M.segments.length+'.'}];
 function rpButton(M,set){const n=set.list.filter(rpDone).length;
