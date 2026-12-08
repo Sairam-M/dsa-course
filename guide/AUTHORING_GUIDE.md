@@ -179,7 +179,9 @@ Plain words, short sentences, concrete numbers, key terms in bold. Feedback name
 
 ## UI rules
 
-- Palette and fonts match the system design app: teal accent, Bricolage Grotesque headings, Inter body, JetBrains Mono code. Light and dark mode.
+- Colours follow VS Code's Dark Modern and Light Modern themes, with VS Code blue as the accent (Sairam, 8 Dec; it replaced the teal of the system design app). Fonts stay: Bricolage Grotesque headings, Inter body, JetBrains Mono code. Light and dark mode.
+- Every colour is a variable at the top of `src/style.css`; boards and content use no hard-coded colours. `--accent` is for links, borders, bars and the selected state; `--fill` is the solid fill of buttons, active tabs and the flashcard answer face (in dark mode it is darker than `--accent` so white text stays readable).
+- Colour carries meaning: green (`--ok`) is correct, passed or done; red (`--bad`) is wrong; yellow (`--hi`) is a highlight or the Signals card. Never use the blue accent to mean "correct". Text colours keep at least 4.5:1 contrast with their background.
 - Check at 360px and 390px. No horizontal page scroll. Wrap titles and table headers. Tables wrap or scroll inside their card. A row of up to 7 array cells fits on one line on a phone.
 - Show big numbers compactly (2×10⁷).
 - Tab labels stay short. No empty boxes or leftover placeholder text. Totals only where adding makes sense.
@@ -217,7 +219,7 @@ Plain words, short sentences, concrete numbers, key terms in bold. Feedback name
 | cmpbuild (results mode) | cfg.results keyed by the chosen option ids gives the output for non-sort code (4.1 events, 4.2 merge) |
 | tripick | 5.2 stage 1: tap any three numbers, see their sum, count triplets tried |
 | tripwalk | 5.2 fix one, then two sum: the fixed number, L and R on the numbers after it, the needed pair sum. Learn mode blocks a wrong move and explains it, finds one triplet and counts triplets settled. Challenge mode (cfg.scen tabs): record every different triplet; tests: all found, no repeats, every move has a reason (including Skip for a repeated fixed number) |
-| flash | Segment recap flashcards (`kind="recap"` part): a card deck with a 3D flip (question face, teal answer face), Knew it / Not yet slides the card away, progress bar, the end screen shows the score and links the Not yet cards' parts. Undo last card and Start over sit under the card and on the end screen; no swipe |
+| flash | Segment recap flashcards (`kind="recap"` part): a card deck with a 3D flip (question face, blue answer face), Knew it / Not yet slides the card away, progress bar, the end screen shows the score and links the Not yet cards' parts. Undo last card and Start over sit under the card and on the end screen; no swipe |
 | countfill | 6.1 count and replace: the learner types how many of each value, the board writes them back |
 | classify | X or not X: each item has chips for the options, a wrong pick explains itself (6.1 "which trick fits?") |
 | homes | 6.1 index approach: value v lives at index v − base; tap the home cell to swap the value at i there. Learn blocks wrong taps and skips values already home; the challenge (cfg.scen, other bases) has "It is home: move i on" and tests sorted, at most n − 1 swaps, every swap sends a value home |
