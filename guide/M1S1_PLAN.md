@@ -41,16 +41,17 @@ How to pick the LeetCode problem for a try part:
 3. **Verified - Incorrect:** do not use it. Use the old sheet's problem for that link if the old sheet marks it verified. Otherwise there is no LeetCode problem.
 4. **Unverified:** read both problems and judge the match yourself. Use the match only if the core task is the same, and label it "close match" when it differs. Record the judgement in the table below and flag it to Sairam.
 5. Mark Premium problems. The try part can show Difficulty and Acceptance from the sheet.
+6. **One link per problem (Sairam, 8 Dec).** When the LeetCode match is trusted (Verified - Correct, the old sheet's yes, or a same-task judgement Sairam accepted), show only the LeetCode problem. Otherwise show only the GfG one. Two exceptions show both: a problem marked see-first or "read the walkthrough" keeps its GfG page for the written solution, and a Premium problem keeps its GfG page (its tier says free solutions turn up by searching the name). A close match that skips the lesson's key step (1539 comes already sorted) also keeps its GfG page.
 
 | Part | GFG link used | New sheet | Verified | Use |
 | --- | --- | --- | --- | --- |
 | 2.2 | search-insert-and-delete-in-an-unsorted-array | Search a 2D Matrix | Incorrect | 27 Remove Element (old sheet, yes) |
-| 2.2 | search-insert-and-delete-in-a-sorted-array | 702 Search in a Sorted Array of Unknown Size (Premium) | Unverified | Weak: it is only binary search. Keep 35 and 704 (old sheet, not verified) |
+| 2.2 | search-insert-and-delete-in-a-sorted-array | 702 Search in a Sorted Array of Unknown Size (Premium) | Unverified | Weak: it is only binary search. No LeetCode: the GfG page (35 and 704 dropped, 8 Dec) |
 | 2.3 | write-a-program-to-reverse-an-array-or-string | Pancake Sorting | Incorrect | 344 Reverse String (old sheet, yes) |
 | 2.4 | array-rotation | 189 Rotate Array | Correct | 189 |
 | 2.4 | print-array-after-it-is-right-rotated-k-times; reversal algorithm | 189 Rotate Array | Unverified | 189, same task |
-| 3.1 | chocolate-distribution-problem | 1681 Minimum Incompatibility (Hard) | Unverified | Wrong match. Proposed: 1984 Minimum Difference Between Highest and Lowest of K Scores (the same problem). Course uses 1984 |
-| 3.1 | k-th-smallest-element-removing-integers-natural-numbers | 1539 Kth Missing Positive Number | Unverified | Good match (k-th number missing from a sorted array). Course uses 1539 |
+| 3.1 | chocolate-distribution-problem | 1681 Minimum Incompatibility (Hard) | Unverified | Wrong match. Course uses 1984 Minimum Difference Between Highest and Lowest of K Scores: the same problem, high confidence (Sairam agreed, 8 Dec) |
+| 3.1 | k-th-smallest-element-removing-integers-natural-numbers | 1539 Kth Missing Positive Number | Unverified | Medium: the same question, but LeetCode gives the list sorted, which skips 3.1's step. Course shows 1539 as a close match next to the GfG page (Sairam agreed, 8 Dec) |
 | 3.2 | sort-array-according-order-defined-another-array | 1122 Relative Sort Array | Incorrect | 791 Custom Sort String (old sheet, yes) |
 | 4.2 | find-the-point-where-maximum-intervals-overlap | Maximum Number of Events That Can Be Attended | Incorrect | 253 Meeting Rooms II (Premium, old sheet, yes) |
 | 4.2 | check-if-any-two-intervals-overlap-among-a-given-set-of-intervals | Interval List Intersections | Incorrect | 252 Meeting Rooms (Premium, old sheet, yes) |
@@ -69,6 +70,6 @@ How to pick the LeetCode problem for a try part:
 | 7.1 | rearrange-positive-and-negative-numbers-publish | 922 Sort Array By Parity II | Unverified | Close match. Course uses 2149 Rearrange Array Elements by Sign, labelled close match (Sairam, 8 Dec: fine, it blends a few concepts) |
 | 8.1 | (LeetCode link on the sheet) | 11 Container With Most Water | Not Applicable | 11 |
 
-The judgements in the Use column for Unverified rows are mine and need Sairam's check. 1984 and 2149 are not on either sheet.
+Sairam accepted the same-task judgements (905, 611, 1984, 1539, 2149) on 8 Dec. 1984 and 2149 are not on either sheet.
 
 Topical and list links on the new sheet (not problems): fundamentals-of-algorithms, divide and conquer intro, LeetCode recursion II card (1.1); array-data-structure, searching-algorithms, LeetCode top interview array list (Topic 2); LeetCode top interview two-pointers list (Topic 5). The course does not use them yet.
