@@ -75,6 +75,7 @@ function renderBlock(b,box,p,ctx){
       tb.append(h('table',{class:'tbl lang'},h('tr',{},h('th',{},'Task'),h('th',{},LN[l])),b.rows.map(r=>h('tr',{},h('td',{},r[0]),h('td',{},h('code',{},r[idx[l]]))))))};
     Object.keys(idx).forEach(l=>tabs.append(h('button',{'data-l':l,onclick:()=>setLang(l)},LN[l])));
     window.addEventListener('langchange',draw);wrap.append(tabs,tb);if(b.note)wrap.append(h('p',{class:'small muted'},b.note));box.append(wrap);draw()}
+  else if(b.k==='sig')box.append(h('div',{class:'card sig'},h('span',{class:'sigtag'},'Signals'),h('h3',{},b.h),b.p.map(t=>h('p',{html:t}))));
   else if(b.k==='soft')box.append(h('div',{class:'card soft'},h('h3',{},b.h),b.p.map(t=>h('p',{html:t}))));
   else if(b.k==='link')box.append(h('div',{class:'row',style:'margin:16px 0'},h('a',{class:'btn pri',href:b.href,style:'text-decoration:none'},b.label+' →')));
   else if(b.k==='next'){const bt=h('button',{class:'btn pri',onclick:()=>{if(ctx&&ctx.reached)ctx.reached();window.__goStep(b.goto)}},b.label+' →');box.append(h('div',{class:'row',style:'margin:16px 0'},bt));

@@ -131,7 +131,7 @@ Rules learned so far:
 
 ## Cards for patterns
 
-- **Signals card** for each problem pattern: the words or features in a problem statement that point to it (from Sairam's keyword lists in the Hashmap patterns deck).
+- **Signals card** for each problem pattern: the words or features in a problem statement that point to it (from Sairam's keyword lists in the Hashmap patterns deck). Write it with `sig(title, ...)`, titled "Spot a … problem": it has its own look (amber, with a Signals tag) so learners can find it again. M1 S1 has one in 3.1, 3.2, 4.2, 5.1 and 5.2.
 - **Contrast card** only when two patterns are easy to confuse and the difference is worth it (pair sum stores the value; subarray sum stores the running sum).
 - **Common errors and library gotchas** where they really bite: loop start and end, `abs` in a comparison, Python heaps are min heaps and C++ `priority_queue` is a max heap.
 - **Define terms that sound alike** the first time they appear (subarray, subsequence, subset).

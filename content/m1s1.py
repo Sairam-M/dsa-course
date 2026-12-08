@@ -206,6 +206,7 @@ assert [_right(10**6,10,0), _right(10,10**6,0), _right(10**5,500,0), _right(10**
 PARTS = []
 def step(id, label, *blocks): return {"id": id, "label": label, "blocks": list(blocks)}
 def soft(h, *p): return {"k": "soft", "h": h, "p": list(p)}
+def sig(h, *p): return {"k": "sig", "h": h, "p": list(p)}   # signals card: its own look
 def nxt(label, goto): return {"k": "next", "label": label, "goto": goto}
 def part(id, topic, title, obj, *blocks, tag=None, steps=None, kind=None):
     PARTS.append({"id": id, "topic": topic, "title": title, "obj": obj, "blocks": list(blocks), "steps": steps, "tag": tag, "kind": kind})
@@ -941,7 +942,7 @@ part("3.1", 3, "When sorting is the first move", "Spot problems that become easy
    {"k": "langtable", "rows": [
     ["Sort in place", "a.sort()", "Arrays.sort(a);", "sort(a.begin(), a.end());"],
     ["Sorted copy, keep the original", "b = sorted(a)", "int[] b = a.clone(); Arrays.sort(b);", "vector<int> b = a; sort(b.begin(), b.end());"]], "note": "Sorting in place changes the array you were given. If the caller still needs the original order, sort a copy, which costs O(n) extra space."},
-   card("When to think of sorting", "Reach for a sort when the problem talks about values being <b>close</b> (smallest difference, closest pair, groups of similar size), about <b>rank</b> (the k-th smallest or largest), or about <b>equal values</b> (after sorting, duplicates sit next to each other).", "Do not sort when one pass already answers it (sum, largest value, count), or when the answer depends on the <b>original positions</b> (“the first value that…”, “return its index”): sorting throws the positions away."),
+   sig("Spot a sort-first problem", "Reach for a sort when the problem talks about values being <b>close</b> (smallest difference, closest pair, groups of similar size), about <b>rank</b> (the k-th smallest or largest), or about <b>equal values</b> (after sorting, duplicates sit next to each other).", "Do not sort when one pass already answers it (sum, largest value, count), or when the answer depends on the <b>original positions</b> (“the first value that…”, “return its index”): sorting throws the positions away."),
    soft("Say it in an interview", "“After sorting, the best group of m packets is always m neighbours, because skipping a packet can only widen the gap. So I sort in O(n log n) and slide a window of size m, taking a[i + m − 1] − a[i]. That is O(n log n) time and O(1) extra space if I may sort in place.”"),
    nxt("Try the challenge", "challenge")),
   step("challenge", "Challenge",
@@ -1102,7 +1103,7 @@ part("3.2", 3, "Comparators", "Sort ascending, descending and with a custom rule
    board("cmpsort", title="Step 2: a rule with a tie-break", runs=CMP_WRUN),
    card("Writing the rule in your language", "<b>Python</b> asks <i>what to sort by</i>: a <b>key</b> for each item. The key <code>(len(w), w)</code> is a pair, and pairs compare by the first part, then by the second on a tie.", "<b>Java</b> asks <i>which goes first</i>: <code>compare(x, y)</code> returns a negative number if x goes first, a positive number if y goes first, and 0 for a tie.", "<b>C++</b> asks <i>must x go first?</i>: <code>comp(x, y)</code> returns true only if x must go before y, and false for a tie."),
    board("cmpbuild", **BUILD_WORDS),
-   card("When a problem needs your own rule", "Look for <b>“sort by …”</b> with something other than the value itself, <b>“if equal, then by …”</b>, <b>“in the order given by …”</b>, or records with several fields (name and marks, start and end). Each is a rule you write as a key or a comparator."),
+   sig("Spot a custom order", "Look for <b>“sort by …”</b> with something other than the value itself, <b>“if equal, then by …”</b>, <b>“in the order given by …”</b>, or records with several fields (name and marks, start and end). Each is a rule you write as a key or a comparator."),
    soft("Say it in an interview", "“The library sort is O(n log n); I just give it the rule. Here the rule is length, then alphabetical, so in Python the key is (len(w), w). In Java I’d return Integer.compare on the lengths and fall back to compareTo; in C++ I’d return true only when x must come first.”"),
    nxt("Try the challenge", "challenge")),
   step("challenge", "Challenge",
@@ -1309,7 +1310,7 @@ part("4.2", 4, "Sorting and traversal", "Pick the sort key and the traversal for
      ["Do any two overlap?", "start", "check each neighbouring pair"],
      ["Most at once", "events by time", "running count, keep the highest"],
      ["Most that do not overlap", "end", "keep one if it starts at or after the last kept end"]]},
-   card("Signals", "Words like <b>meetings, bookings, time slots, ranges, schedules</b> mean intervals. “Merge”, “overlap”, “conflict”, “rooms needed”, “busiest” tell you which row of the table above to use. Ask whether touching intervals overlap before you write the comparison."),
+   sig("Spot an interval problem", "Words like <b>meetings, bookings, time slots, ranges, schedules</b> mean intervals. “Merge”, “overlap”, “conflict”, “rooms needed”, “busiest” tell you which row of the table above to use. Ask whether touching intervals overlap before you write the comparison."),
    soft("Say it in an interview", "“I’ll sort by start, so a new interval can only overlap the last merged one. Then one pass: if it starts after the merged end I start a new block, otherwise I extend the end to the bigger of the two. That’s O(n log n) for the sort and O(n) for the walk.”"),
    nxt("Try the challenge", "challenge")),
   step("challenge", "Challenge",
@@ -1363,6 +1364,7 @@ part("5.1", 5, "Two sum on a sorted array", "Say why sorting helps, which pointe
    board("pairtoy", arr=sortedA, target=12),
    {"k": "card", "h": "What a check tells you", "p": ["Look at the smallest and the largest number. <b>Too small:</b> even the biggest partner cannot save the small one, so it is out. <b>Too big:</b> even the smallest partner cannot save the big one, so it is out. Equal means you are done.", "Each check throws one number away, so you need at most n − 1 checks. That is O(n)."]},
    {"k": "card", "h": "Why it has to be sorted", "p": ["Everything above leans on one fact: the right end is the biggest and the left end is the smallest. Shuffle the array and that stops being true. The challenge shows what happens."]},
+   sig("Spot a two-pointer problem", "A <b>sorted</b> array (or one you may sort) and a question about a <b>pair</b>: two numbers with a given sum or difference, the pair closest to a target, or whether any pair works. Pairs taken from <b>both ends</b> point here too: reversing, checking a palindrome.", "If the problem wants the pair’s <b>original positions</b> and the array is not sorted, sorting loses them: keep the positions with the values, or use a hash map later in the course."),
    soft("Say it in an interview", "“The array is sorted, so I keep one pointer at each end. If the sum is too small, the left number can never pair with anything, so I move left up. If it is too big, I move right down. Each step discards one number, so it is O(n) with O(1) space.”"),
    nxt("Try the challenge", "challenge")),
   step("challenge", "Challenge",
@@ -1470,7 +1472,7 @@ part("5.2", 5, "Triplets as two sum", "Reduce a bigger problem to two sum.",
    card("What one pass settles", f"While 1 was fixed, four checks ruled out every pair after it. That settled all {math.comb(5, 2)} triplets that use 1. So when 3 is fixed, its partners only come from the numbers after it: any triplet with 1 is already done.", "Each fixed number costs one two sum pass, at most n checks. n fixed numbers make about <b>n² / 2</b> checks: <b>O(n²)</b>, plus O(n log n) for the sort."),
    {"k": "table", "plain": True, "head": ["n", "Every triplet", "Time", "Fix one + two sum", "Time"], "note": "Fix one + two sum: at most (n − 1)(n − 2) / 2 checks, at 10⁸ a second.", "rows": CMP_FIX},
    board("cmpbuild", runLabel="Run it", testLabel="The code returns the right triplet", **BUILD_TS),
-   card("Signals", "The problem asks for <b>three (or four) numbers</b> with a condition on their <b>sum</b>: a triplet that adds up to a target, the triplet closest to a target, how many triplets make a triangle. Fix one, and the rest is a pair problem you know."),
+   sig("Spot a fix-one problem", "The problem asks for <b>three (or four) numbers</b> with a condition on their <b>sum</b>: a triplet that adds up to a target, the triplet closest to a target, how many triplets make a triangle. Fix one, and the rest is a pair problem you know."),
    card("Variations: what changes?", "<b>Four numbers:</b> fix two with two loops, then two sum on the rest: O(n³).", "<b>Closest to a target:</b> the same walk, but keep the closest sum seen instead of stopping at an exact match. Closest pair to zero is the two sum version of this.", "<b>Count triangles</b> (a + b &gt; c): fix the <b>largest</b> side c. If a[l] + a[r] &gt; c, then every number from l up to r − 1 also works with a[r], so count r − l pairs at once and move R. Otherwise move L.", "<b>Every different triplet</b> (LeetCode 3Sum): the same walk, but keep going after a find, and skip repeated values so no triplet comes out twice. The challenge is this one."),
    soft("Say it in an interview", "“I’ll sort, then fix each number in turn. For a fixed a[i], the other two must add up to target − a[i], which is two sum on the part after i, so I use two pointers. That is O(n) per fixed number, O(n²) in all, with O(1) extra space besides the sort.”"),
    nxt("Try the challenge", "challenge")),
