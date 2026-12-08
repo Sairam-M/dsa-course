@@ -59,6 +59,8 @@ A part has up to four tabs with a progress bar and a tick on each finished tab. 
 
 **Try it parts.** Every part with practice problems is followed by its own try part, numbered `.1` (2.3 then 2.3.1 "Try it: Reverse"). It is indented under its parent on the home list with a dashed outline. It holds a card on why trying matters (a real 20-minute attempt before looking anything up; if stuck, read a solution, then rewrite it from memory the next day; best on a laptop), then the GFG and LeetCode links with their tiers (read, walkthrough, try, target practice, LeetCode), each with a saved "I tried it" tick. Mark each problem **Try first** or **See the solution first**, following the segment's guide doc (topics such as slow-fast pointers, binary search, monotonic stack and union-find are usually see-first). Keep LeetCode help light: a 20 to 30 minute timer cue, a "revisit" tick next to "I tried it", and one habit line (read the constraints, use the hints, brainstorm in a comment block before coding, read the top discussions after). It counts as finished once one problem is ticked, so progress and Continue push learners into it. The parent's Quiz ends with a "Now try it yourself" link to it. Problems never sit inside Code or Reference tabs. Parts with no problems have no try part (Topic 1).
 
+**Segment recap.** One optional part, `S.r`, just before the segment checkpoint: flashcards, one per key idea (12 to 20 cards, about 4 minutes). Front: a problem signal or a question; back: the idea in one line, with the part it comes from. Cards come from the signals cards (spot the pattern), the key facts of concept topics, and the gotchas. Tap to flip, then Knew it or Not yet; a Not yet card comes back once at the end of the same deck (not in the next segment's recap). The end screen lists the Not yet cards with links. Continue on the home page skips it (tag `optional`). Agreed with Sairam on 8 Dec; M1 S1 has 16 cards for Topics 1 to 5, and Topics 6 to 8 add theirs when rebuilt.
+
 **Advanced parts.** Material that needs later tools gets its own part at the end of the topic, tagged `advanced: come back later`, with the prerequisites in its first card (1.6 needs a set, a stack, a heap, counting sort, lists of lists). The main part links to it. Continue on the home page skips advanced parts.
 
 **Templates.** Use the template that fits the part; when none fits, make a new one and add it here.
@@ -136,7 +138,7 @@ Rules learned so far:
 - **Common errors and library gotchas** where they really bite: loop start and end, `abs` in a comparison, Python heaps are min heaps and C++ `priority_queue` is a max heap.
 - **Define terms that sound alike** the first time they appear (subarray, subsequence, subset).
 
-Decided against: a recall or summary card in every part (it would make the course heavy).
+Decided against: a recall or summary card in every part (it would make the course heavy). Instead, each segment ends with one optional **recap** (below).
 
 ## Predict then play
 
@@ -210,6 +212,7 @@ Plain words, short sentences, concrete numbers, key terms in bold. Feedback name
 | cmpbuild (results mode) | cfg.results keyed by the chosen option ids gives the output for non-sort code (4.1 events, 4.2 merge) |
 | tripick | 5.2 stage 1: tap any three numbers, see their sum, count triplets tried |
 | tripwalk | 5.2 fix one, then two sum: the fixed number, L and R on the numbers after it, the needed pair sum. Learn mode blocks a wrong move and explains it, finds one triplet and counts triplets settled. Challenge mode (cfg.scen tabs): record every different triplet; tests: all found, no repeats, every move has a reason (including Skip for a repeated fixed number) |
+| flash | Segment recap flashcards (`kind="recap"` part): flip, Knew it / Not yet, the end screen links the Not yet cards' parts |
 | timeline, merge, tally, swap, range | Old-shape parts (counting sort, reverse stepper, range puzzle) |
 
 New topics usually need one new board, designed from the objective.

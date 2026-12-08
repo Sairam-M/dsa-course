@@ -221,3 +221,9 @@ pre.buildcode{white-space:pre-wrap;overflow-x:visible}
 pre.ivfmt{font-size:.8rem;white-space:pre-wrap}
 .chips.evs .chip b{font-weight:700;color:var(--accent)}
 .ivrow button.ivn:disabled,.ivtl~.row button:disabled{opacity:1}
+
+.flashcard{border:2px solid var(--line);border-radius:14px;padding:22px 16px;min-height:150px;margin:8px 0 12px;background:var(--surface);cursor:pointer;display:flex;flex-direction:column;justify-content:center;gap:14px}
+.flashcard .ff{font-size:1.08rem;font-weight:600}
+.flashcard.open{cursor:default;border-color:var(--accent)}
+.flashcard .fb{border-top:1px dashed var(--line);padding-top:12px}
+.flashmiss{padding-left:18px}.flashmiss li{margin:6px 0}

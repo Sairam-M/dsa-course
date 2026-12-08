@@ -26,7 +26,7 @@ Module 1 Segment 1, from Sairam's guide doc (`guide_doc_module_1_seg_1.pdf`, whi
 | 7.1 Rearrange | Use extra information to rearrange in place, and come up with the visual logic yourself (Obj 1). Builds on the pointer board from Topic 5 | Old shape |
 | 8.1 Container with most water | Capstone: try first; if stuck, read the solution and walk through it; mark for revisit (the guide's wording). Builds on the decision rule from Topic 5 | Old shape |
 
-Topic quizzes (1.q, 2.q) and the segment checkpoint (S.q) stay plain quizzes; missed items go to the revision queue.
+Topic quizzes (1.q, 2.q) and the segment checkpoint (S.q) stay plain quizzes; missed items go to the revision queue. The optional segment recap (S.r, 16 flashcards, agreed with Sairam on 8 Dec) sits just before the checkpoint.
 
 ## LeetCode mapping
 
@@ -59,7 +59,7 @@ How to pick the LeetCode problem for a try part:
 | 5.2 | find-a-triplet-that-sum-to-a-given-value | 4Sum | Incorrect | 15 3Sum (old sheet, yes) |
 | 5.2 | find-number-of-triangles-possible | 611 Valid Triangle Number | Unverified | 611, same task |
 | 5.2 | two-elements-whose-sum-is-closest-to-zero | 1200 Minimum Absolute Difference | Unverified | Weak: it compares neighbours, not pair sums. No LeetCode |
-| 5.2 | smallest-difference-triplet-from-three-arrays | Count Good Triplets | Unverified | Wrong match. No LeetCode |
+| 5.2 | smallest-difference-triplet-from-three-arrays | Count Good Triplets | Unverified | Dropped from 5.2.1 (Sairam, 8 Dec): a different technique |
 | 6.1 | sort-an-array-of-0s-1s-and-2s | Relative Sort Array | Incorrect | 75 Sort Colors (old sheet, yes) |
 | 6.1 | sort-array-contain-1-n-values | 581 Shortest Unsorted Continuous Subarray | Unverified | Wrong match. No LeetCode |
 | 7.1 | move-zeroes-end-array | 283 Move Zeroes | Correct | 283 |

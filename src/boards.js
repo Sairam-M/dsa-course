@@ -326,6 +326,25 @@ B.tripick=(el,cfg,ctx)=>{
     else{coach.className='coach';coach.innerHTML=`${txt} = ${s}, ${s<T?'too small':'too big'}. Try another three.`}draw()};
   draw()};
 
+
+/* segment recap: flashcards. cfg.cards=[{part, front, back}]. Tap to flip, then Knew it / Not yet; a Not-yet card comes back once at the end. */
+B.flash=(el,cfg,ctx)=>{
+  const C=cfg.cards,box=h('div',{class:'board'},h('div',{class:'cap'},cfg.title||'Recap'),cfg.intro?h('p',{html:cfg.intro}):null);el.append(box);
+  const main=h('div');box.append(main);
+  const play=()=>{let q=C.map((_,i)=>i),back=new Set(),miss=new Set(),knew=0,pos=0,flip=false;
+    const draw=()=>{main.innerHTML='';
+      if(pos>=q.length){const ms=[...miss];
+        main.append(h('p',{html:`<b>Done.</b> You knew ${knew} of ${C.length} the first time.`}));
+        if(ms.length){main.append(h('p',{class:'small muted'},'You marked these “Not yet”. Go back to their parts:'),h('ul',{class:'flashmiss'},ms.map(i=>h('li',{},h('a',{href:'#/p/'+C[i].part},C[i].part),' ',h('span',{html:C[i].front})))))}
+        main.append(h('div',{class:'row',style:'margin-top:10px'},cfg.next?h('a',{class:'btn pri',href:cfg.next.href,style:'text-decoration:none'},cfg.next.label+' →'):null,h('button',{class:'btn ghost small',onclick:play},'Go through again')));
+        ctx&&ctx.done&&ctx.done();return}
+      const i=q[pos],c=C[i];
+      main.append(h('p',{class:'small muted'},(pos<C.length?`Card ${pos+1} of ${C.length}`:`Again: ${pos-C.length+1} of ${q.length-C.length}`)+` · from ${c.part}`),
+        h('div',{class:'flashcard'+(flip?' open':''),onclick:()=>{if(!flip){flip=true;draw()}}},h('div',{class:'ff',html:c.front}),flip?h('div',{class:'fb',html:c.back}):h('div',{class:'fh small muted'},'Say the answer to yourself, then tap to check.')));
+      if(flip)main.append(h('div',{class:'row'},h('button',{class:'btn pri',onclick:()=>{if(pos<C.length)knew++;pos++;flip=false;draw()}},'Knew it'),h('button',{class:'btn',onclick:()=>{miss.add(i);if(!back.has(i)){back.add(i);q.push(i)}pos++;flip=false;draw()}},'Not yet'),h('a',{class:'small',href:'#/p/'+c.part,style:'align-self:center'},'Open '+c.part)))};
+    draw()};
+  play()};
+
 /* shared: board is shown but locked until the prediction is answered (or skipped) */
 function gate(box,predict,targets,init){
   if(!predict){box.append(...targets);init();return}

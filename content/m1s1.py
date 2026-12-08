@@ -1473,7 +1473,7 @@ part("5.2", 5, "Triplets as two sum", "Reduce a bigger problem to two sum.",
    {"k": "table", "plain": True, "head": ["n", "Every triplet", "Time", "Fix one + two sum", "Time"], "note": "Fix one + two sum: at most (n − 1)(n − 2) / 2 checks, at 10⁸ a second.", "rows": CMP_FIX},
    board("cmpbuild", runLabel="Run it", testLabel="The code returns the right triplet", **BUILD_TS),
    sig("Spot a fix-one problem", "The problem asks for <b>three (or four) numbers</b> with a condition on their <b>sum</b>: a triplet that adds up to a target, the triplet closest to a target, how many triplets make a triangle. Fix one, and the rest is a pair problem you know."),
-   card("Variations: what changes?", "<b>Four numbers:</b> fix two with two loops, then two sum on the rest: O(n³).", "<b>Closest to a target:</b> the same walk, but keep the closest sum seen instead of stopping at an exact match. Closest pair to zero is the two sum version of this.", "<b>Count triangles</b> (a + b &gt; c): fix the <b>largest</b> side c. If a[l] + a[r] &gt; c, then every number from l up to r − 1 also works with a[r], so count r − l pairs at once and move R. Otherwise move L.", "<b>Every different triplet</b> (LeetCode 3Sum): the same walk, but keep going after a find, and skip repeated values so no triplet comes out twice. The challenge is this one."),
+   card("Variations: what changes?", "<b>Four numbers:</b> fix two with two loops, then two sum on the rest: O(n³).", "<b>Closest to a target:</b> the same walk, but keep the closest sum seen instead of stopping at an exact match. Two numbers closest to zero is the pair version: two pointers with target 0, where a negative sum moves L, a positive sum moves R, and you remember the sum nearest 0.", "<b>Count triangles</b> (a + b &gt; c): fix the <b>largest</b> side c. If a[l] + a[r] &gt; c, then every number from l up to r − 1 also works with a[r], so count r − l pairs at once and move R. Otherwise move L.", "<b>Every different triplet</b> (LeetCode 3Sum): the same walk, but keep going after a find, and skip repeated values so no triplet comes out twice. The challenge is this one."),
    soft("Say it in an interview", "“I’ll sort, then fix each number in turn. For a fixed a[i], the other two must add up to target − a[i], which is two sum on the part after i, so I use two pointers. That is O(n) per fixed number, O(n²) in all, with O(1) extra space besides the sort.”"),
    nxt("Try the challenge", "challenge")),
   step("challenge", "Challenge",
@@ -1503,7 +1503,7 @@ part("5.2", 5, "Triplets as two sum", "Reduce a bigger problem to two sum.",
   )])
 part("5.2.1", 5, "Try it: Pairs and triplets", "Solve at least one problem on your own, from a blank page.",
    {"k": "card", "h": "Now try it yourself", "p": ["Reading and playing are not the same as solving a problem on your own. Interviews test whether you can write it, from a blank page, without help.", "Walk through the first one, then set a timer for 20 to 30 minutes and give the others a real try before you look anything up. If you get stuck, read a solution, then close it and write it again from memory the next day. Tick each one you try, and tick Revisit for any you want to come back to.", "On LeetCode: read the constraints, use the hints, and plan in a comment block before you code. Read the top discussions after.", "<b>Best on a laptop:</b> you will be writing code."]},
-   prac(("Find a triplet that sums to a given value", g("find-a-triplet-that-sum-to-a-given-value"), "See the solution first: walk through it"), ("15. 3Sum", "https://leetcode.com/problems/3sum/", "LeetCode · Medium · Target practice: write it without looking at the Code tab"), ("Count triangles", g("find-number-of-triangles-possible"), "Try first"), ("611. Valid Triangle Number", "https://leetcode.com/problems/valid-triangle-number/", "LeetCode · Medium · Try first"), ("Two elements whose sum is closest to zero", g("two-elements-whose-sum-is-closest-to-zero"), "Try first"), ("Smallest difference triplet from three arrays", g("smallest-difference-triplet-from-three-arrays"), "Stretch: three sorted arrays, one pointer in each. Try first")),
+   prac(("Find a triplet that sums to a given value", g("find-a-triplet-that-sum-to-a-given-value"), "See the solution first: walk through it"), ("15. 3Sum", "https://leetcode.com/problems/3sum/", "LeetCode · Medium · Target practice: write it without looking at the Code tab"), ("Count triangles", g("find-number-of-triangles-possible"), "Try first"), ("611. Valid Triangle Number", "https://leetcode.com/problems/valid-triangle-number/", "LeetCode · Medium · Try first"), ("Two elements whose sum is closest to zero", g("two-elements-whose-sum-is-closest-to-zero"), "Try first")),
    kind="try")
 
 # ===== Topic 6 =====
@@ -1544,6 +1544,33 @@ part("8.1", 8, "Container with most water", "Capstone: choose which pointer move
  ))
 
 # ===== Checkpoint =====
+# ===== Segment recap (optional, before the checkpoint) =====
+assert (10**5) ** 2 / 10**8 == 100   # card 1: n² at 10⁵ is about 100 seconds
+assert triplets(Z, 0, True) == [(-1, -1, 2), (-1, 0, 1)]
+RECAP = [
+ ("1.1", "n can be up to 10⁵. Which time classes are fast enough?", "O(n log n) or better. n² is 10¹⁰ steps: about 100 seconds."),
+ ("1.2", "3n² + 100n + 7 in Big O?", "O(n²): keep the fastest-growing term and drop its constant."),
+ ("1.3", "A loop that halves i on each step. What does it cost?", "O(log n)."),
+ ("1.4", "One loop with <code>x in list</code> (<code>list.contains(x)</code>, <code>find</code>) inside. What does it cost?", "O(n²): the check hides a loop over the list."),
+ ("1.5", "Extra space: reverse in place, or build a reversed copy?", "In place: O(1). A copy: O(n)."),
+ ("2.2", "Search and insert: unsorted array versus sorted array?", "Unsorted: search O(n), insert at the end O(1). Sorted: search O(log n), insert O(n) for the shifting."),
+ ("2.4", "Rotate left by k, in place?", "Reverse the first k, reverse the rest, reverse the whole array: O(n) time, O(1) space."),
+ ("3.1", "The problem says “smallest difference”, “closest”, “k-th smallest” or “duplicates”.", "Sort first: the answer sits among neighbours."),
+ ("3.2", "“Sort by length, then A to Z.”", "A custom rule with a tie-break level: the key <code>(len(w), w)</code>, or a comparator that compares lengths, then the words."),
+ ("4.2", "Intervals: merge the overlapping ones.", "Sort by start. Extend the last block to the bigger end, or start a new block."),
+ ("4.2", "Do any two meetings clash?", "Sort by start and check neighbours only: n − 1 checks."),
+ ("4.2", "The most meetings going on at once.", "Events (time, +1 or −1), sorted, with a running count."),
+ ("4.1", "Do [1, 3) and [3, 5) overlap?", "No. Ask whether touching intervals overlap before choosing &lt; or &lt;=."),
+ ("5.1", "A sorted array. Find a pair with a given sum.", "Two pointers: too small moves L, too big moves R. O(n)."),
+ ("5.2", "Three numbers with a given sum? Four?", "Sort, fix one, two sum on the rest for target − a[i]: O(n²). Four: fix two, O(n³)."),
+ ("5.2", "3Sum: how do you avoid repeated triplets?", "Skip a fixed value equal to the one before. After a find, move L past copies of its value."),
+]
+assert len(RECAP) == 16
+part("S.r", 9, "Segment recap", "Recall the key ideas of the segment before the checkpoint. Optional: about 4 minutes.",
+ board("flash", title="Flashcards", intro="One card per key idea. Say the answer to yourself, tap to check, then be honest: a “Not yet” card comes back once at the end.",
+       cards=[{"part": a, "front": f, "back": b} for a, f, b in RECAP], next={"label": "Segment checkpoint", "href": "#/p/S.q"}),
+ tag="optional", kind="recap")
+
 part("S.q", 9, "Segment checkpoint", "Mixed check across the whole segment. Missed items go to your revision list.", quiz(
   mcq("Reduce 7N² + N log N + 30.", "O(N²)", ["O(N log N)", "O(N)"], "N² dominates."),
   mcq("What is the time complexity?", "O(n)", ["O(n²)", "O(n log n)"], "j never resets, so the inner steps total at most n.", code="j = 0\nfor i in range(n):\n    while j < n and a[j] < a[i]:\n        j += 1"),

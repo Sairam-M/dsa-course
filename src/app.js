@@ -7,7 +7,7 @@ const P=COURSE.parts,byId=Object.fromEntries(P.map(p=>[p.id,p]));
 const blocksOf=p=>p.steps?p.steps.flatMap(s=>s.blocks):p.blocks;
 const items=p=>blocksOf(p).filter(b=>b.k==='quiz').flatMap(b=>b.items);
 const allItems=()=>P.flatMap(p=>items(p));
-const prog=p=>{if(p.kind==='try'){const ls=blocksOf(p).filter(b=>b.k==='prac').flatMap(b=>b.links);return ls.some(l=>mem.tried&&mem.tried[l.u])?2:0}const it=items(p);const n=it.filter(i=>mem.q[i.id]).length;return n===0?0:(n===it.length?2:1)};
+const prog=p=>{if(p.kind==='recap')return mem.recap&&mem.recap[p.id]?2:0;if(p.kind==='try'){const ls=blocksOf(p).filter(b=>b.k==='prac').flatMap(b=>b.links);return ls.some(l=>mem.tried&&mem.tried[l.u])?2:0}const it=items(p);const n=it.filter(i=>mem.q[i.id]).length;return n===0?0:(n===it.length?2:1)};
 function rng(seed){let s=0;for(const c of seed)s=(s*31+c.charCodeAt(0))>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
 function shuffle(a,seed){const r=rng(seed),b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b}
 const root=document.getElementById('app');
@@ -40,13 +40,13 @@ function home(){
   root.append(h('h1',{},COURSE.title),h('p',{class:'muted'},COURSE.sub),
     langBar(),h('div',{class:'card'},h('p',{class:'small muted'},`${done} of ${P.length} parts finished`),h('div',{class:'bar'},h('i',{style:`width:${done/P.length*100}%`}))));
   const miss=allItems().filter(i=>mem.q[i.id]==='miss').length;
-  const nxt=P.find(p=>prog(p)!==2&&!(p.tag&&/^advanced/.test(p.tag)));
+  const nxt=P.find(p=>prog(p)!==2&&!(p.tag&&/^(advanced|optional)/.test(p.tag)));
   const row=h('div',{class:'row'});
   if(nxt)row.append(h('a',{class:'btn pri',href:'#/p/'+nxt.id,style:'text-decoration:none'},done?'Continue: '+nxt.id+' '+nxt.title:'Start with '+nxt.title));
   if(miss)row.append(h('a',{class:'btn',href:'#/revise',style:'text-decoration:none'},`Revise ${miss} missed`));
   root.append(row);
   let cur=null;P.forEach(p=>{if(p.topic!==cur){cur=p.topic;root.append(h('div',{class:'topic'},h('div',{class:'small muted'},cur===9?'Wrap-up':'Topic '+cur),h('div',{class:'t'},cur===9?'Checkpoint':COURSE.topics[cur])))}
-    root.append(h('a',{class:'part'+(p.kind==='try'?' sub':''),href:'#/p/'+p.id},h('span',{class:'dot '+['','half','done'][prog(p)]}),h('span',{class:'n'},p.id==='S.q'?'':p.id),h('span',{class:'tt'},p.title),p.tag?h('span',{class:'tag'},p.tag):null))});
+    root.append(h('a',{class:'part'+(p.kind==='try'?' sub':''),href:'#/p/'+p.id},h('span',{class:'dot '+['','half','done'][prog(p)]}),h('span',{class:'n'},/^S\./.test(p.id)?'':p.id),h('span',{class:'tt'},p.title),p.tag?h('span',{class:'tag'},p.tag):null))});
   root.append(h('p',{class:'small muted',style:'margin-top:28px'},'Progress is saved in this browser only. ',h('button',{class:'btn sm',onclick:()=>{if(confirm('Clear all progress?')){mem={q:{},lang:mem.lang};save();home()}}},'Reset progress')))}
 
 const LN={py:'Python',java:'Java',cpp:'C++'};
@@ -95,7 +95,7 @@ let nav=()=>{};
 function partView(id){
   const p=byId[id];if(!p){location.hash='#/';return}
   root.innerHTML='';root.append(topBar());
-  root.append(h('div',{class:'crumb'},p.topic===9?'Checkpoint':`Topic ${p.topic}: ${COURSE.topics[p.topic]}`),h('h2',{},(p.id==='S.q'?'':p.id+' ')+p.title),h('div',{class:'obj'},h('b',{},'Objective'),p.obj),p.kind==='try'?'':langBar());
+  root.append(h('div',{class:'crumb'},p.topic===9?'Checkpoint':`Topic ${p.topic}: ${COURSE.topics[p.topic]}`),h('h2',{},(/^S\./.test(p.id)?'':p.id+' ')+p.title),h('div',{class:'obj'},h('b',{},'Objective'),p.obj),p.kind==='try'?'':langBar());
   const box=h('div');
   if(p.steps){const tabs=h('div',{class:'steps'}),pb=h('div',{class:'bar',style:'margin-bottom:12px'},h('i',{}));
     const label=(s)=>(mem.sd&&mem.sd[p.id+':'+s.id]?'✓ ':'')+s.label;
@@ -105,7 +105,7 @@ function partView(id){
       s.blocks.forEach(b=>renderBlock(b,box,p,{done:()=>markStep(p.id,s.id),reached:(s.id==='learn'||s.id==='practice')?()=>markStep(p.id,s.id):null}));if(tabs.dataset.u)window.scrollTo(0,tabs.offsetTop-10);tabs.dataset.u='1'};
     p.steps.forEach((s,i)=>tabs.append(h('button',{onclick:()=>show(i)},s.label)));
     window.__goStep=id=>show(p.steps.findIndex(s=>s.id===id));root.append(tabs,pb,box);show(0);refresh()}
-  else{root.append(box);p.blocks.forEach(b=>renderBlock(b,box,p))}
+  else{root.append(box);p.blocks.forEach(b=>renderBlock(b,box,p,p.kind==='recap'?{done:()=>{mem.recap=mem.recap||{};mem.recap[p.id]=1;save();nav()}}:undefined))}
   const i=P.indexOf(p),ft=h('div',{class:'ft'});
   nav=()=>{ft.innerHTML='';if(i>0)ft.append(h('a',{class:'btn',href:'#/p/'+P[i-1].id,style:'text-decoration:none'},'← '+P[i-1].title));else ft.append(h('span'));
     ft.append(i<P.length-1?h('a',{class:'btn '+(prog(p)===2?'pri':''),href:'#/p/'+P[i+1].id,style:'text-decoration:none'},P[i+1].title+' →'):h('a',{class:'btn pri',href:'#/',style:'text-decoration:none'},'Back to all parts'))};
