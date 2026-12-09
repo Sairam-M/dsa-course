@@ -19,6 +19,7 @@ with sync_playwright() as p:
             pg.wait_for_timeout(350)
             print(f' card {k+1}:', pg.locator('.fpane').inner_text()[:90].replace('\n', ' / '), '| overflow', over())
             pg.screenshot(path=f'/tmp/shots/flow/new_{W}_{scheme}_{k+1}.png')
+            if pg.locator('.fnext.gated').count(): pg.locator('.fskip').click()
             if k < n - 1: pg.locator('.fgo').click()
         print(' last button:', pg.locator('.fgo').inner_text(), '| learn ticked', pg.locator('.ftabs button.done').count())
         pg.locator('.fnext .btn').first.click(); pg.wait_for_timeout(350); print(' back ->', pg.locator('.fprog .small').inner_text())
@@ -29,3 +30,30 @@ with sync_playwright() as p:
         pg.screenshot(path=f'/tmp/shots/flow/chal_{W}_{scheme}.png')
         pg.goto(U + '/preview/index.html#/p/1.2'); pg.wait_for_timeout(300); print(' 1.2 old layout:', pg.locator('.steps').count() == 1, '| live key untouched', pg.evaluate("localStorage.getItem('dsa-m1s1-v1')"))
         print(' errors:', errs)
+
+# round 2: soft lock on the slider screen, quiz one card at a time
+with sync_playwright() as p:
+    b = p.chromium.launch(executable_path='/opt/pw-browsers/chromium')
+    for W, scheme in ((360, 'dark'), (390, 'light')):
+        ctx = b.new_context(viewport={'width': W, 'height': 780}, color_scheme=scheme, device_scale_factor=2); pg = ctx.new_page(); errs = []
+        pg.on('pageerror', lambda e: errs.append(str(e)))
+        pg.goto(U + '/preview/index.html#/p/1.1'); pg.wait_for_timeout(400)
+        pg.locator('.fgo').click(); pg.wait_for_timeout(350)
+        print(f'== {W} {scheme} slider screen: Continue disabled', pg.locator('.fgo').is_disabled(), '| gate:', pg.locator('.fwhy').inner_text())
+        pg.screenshot(path=f'/tmp/shots/flow/gate_{W}_{scheme}.png')
+        pg.locator('.slider').fill('3'); pg.wait_for_timeout(200)
+        print(' after tie: disabled', pg.locator('.fgo').is_disabled(), '|', pg.locator('.coach').inner_text()[:60])
+        pg.locator('.fgo').click(); pg.wait_for_timeout(300); pg.locator('.fnext .btn').first.click(); pg.wait_for_timeout(300)
+        print(' back on slider screen, still unlocked:', not pg.locator('.fgo').is_disabled())
+        pg.get_by_role('tab', name='Quiz').click(); pg.wait_for_timeout(300)
+        print(' quiz:', pg.locator('.fprog .small').inner_text(), '| Continue disabled', pg.locator('.fgo').is_disabled())
+        pg.screenshot(path=f'/tmp/shots/flow/quiz_{W}_{scheme}_1.png')
+        pg.locator('.opt').first.click(); pg.wait_for_timeout(200); pg.locator('.opt').nth(1).click(); pg.wait_for_timeout(200); pg.locator('.opt').nth(2).click()
+        pg.locator('.opt').nth(3).click(); pg.locator('.opt').nth(4).click(); pg.locator('.q button.btn.pri').click(); pg.wait_for_timeout(200)
+        print(' q1 answered:', pg.locator('.msg').inner_text()[:50], '| disabled', pg.locator('.fgo').is_disabled())
+        pg.screenshot(path=f'/tmp/shots/flow/quiz_{W}_{scheme}_2.png')
+        pg.locator('.fgo').click(); pg.wait_for_timeout(300); pg.locator('.fskip').click(); pg.locator('.fgo').click(); pg.wait_for_timeout(300)
+        pg.locator('.opt', has_text='N²').first.click(); pg.wait_for_timeout(200); pg.locator('.fgo').click(); pg.wait_for_timeout(300)
+        print(' end:', pg.locator('.fpane .card').first.inner_text().replace('\n', ' / '), '| button', pg.locator('.fgo').inner_text(), '| overflow', pg.evaluate('document.documentElement.scrollWidth > innerWidth'))
+        pg.screenshot(path=f'/tmp/shots/flow/quiz_{W}_{scheme}_end.png')
+        pg.locator('.fgo').click(); pg.wait_for_timeout(300); print(' went to', pg.url.split('#')[1], '| errors', errs)

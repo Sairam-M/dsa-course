@@ -17,7 +17,7 @@
 .fdots i{flex:1;height:4px;border-radius:99px;background:var(--line);transition:background .25s}
 .fdots i.past{background:var(--accent)}.fdots i.now{background:var(--accent);opacity:.55}
 .fstage{overflow:hidden}
-body.flowing #app{padding-bottom:110px}body.flowing .ft{display:none}
+body.flowing #app{padding-bottom:160px}body.flowing .ft{display:none}
 .icon.wide{width:auto;padding:0 12px;font-size:.88rem;font-weight:600;color:var(--muted)}
 .fpane .tbl td:first-child{white-space:nowrap}
 .fpane .card:not(.soft){border:0;padding:4px 2px;background:none;margin:14px 0 8px}
@@ -34,3 +34,16 @@ body.flowing #app{padding-bottom:110px}body.flowing .ft{display:none}
 .langbar+.card,.langbar{margin-top:0}
 @media (prefers-reduced-motion:reduce){.fpane.inR,.fpane.inL{animation:none}.fdots i{transition:none}}
 body.flowing .winpill{bottom:calc(84px + env(safe-area-inset-bottom))}
+.fgate{display:none;max-width:728px;margin:0 auto 8px;align-items:center;justify-content:space-between;gap:10px}
+.fnext.gated .fgate{display:flex}
+.fwhy{color:var(--muted)}
+.fskip{background:none;border:0;color:var(--accent);text-decoration:underline;padding:6px 0;flex:none}
+.fnext .btn.pri:disabled{opacity:.4}
+.fq{margin-top:8px}.fq .q{padding-top:6px}
+.fopt{margin:0 0 8px}
+/* stronger edges on controls, so they show at low screen brightness */
+:root{--edge:#B0B0B0}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--edge:#666666}}
+:root[data-theme="dark"]{--edge:#666666}
+.btn,.opt,.icon,.langbar button,.tabs button{border-color:var(--edge)}
+.btn.sel,.opt.on,.btn:hover,.opt:hover:not(:disabled){border-color:var(--accent)}
