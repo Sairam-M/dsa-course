@@ -20,7 +20,7 @@ function checkWins(){if(winsBusy)return;winsBusy=true;try{
     if(nw.mod.length)badge('mod');else if(nw.sets.length)badge('set',nw.sets[0]);else if(nw.segs.length)segCard();
     else if(nw.parts.length)partPill(nw.parts[nw.parts.length-1])}
   rawSave()}finally{winsBusy=false}}
-function rawSave(){try{localStorage.setItem(KEY,JSON.stringify(mem))}catch(e){}}
+function rawSave(){if(!memLocked)try{localStorage.setItem(KEY,JSON.stringify(mem))}catch(e){}}
 
 /* Sparkles: small four-point stars that fly out of an element and fade. Fixed layer, so nothing scrolls. */
 function sparkle(el,n,far){if(RM()||!el||!el.getBoundingClientRect)return;const r=el.getBoundingClientRect();if(!r.width)return;

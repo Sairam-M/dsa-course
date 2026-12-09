@@ -1,7 +1,23 @@
 /* App shell: home, part view, quiz renderer, revision queue. */
-const KEY=window.PREVIEW_KEY||'dsa-m1s1-v1';let mem={q:{}};
-const load=()=>{try{const s=localStorage.getItem(KEY);if(s)mem=JSON.parse(s)}catch(e){}};
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(mem))}catch(e){}checkWins()};
+/* Progress: one object, mem, saved under KEY. mem.v is its version; migrate() upgrades older saves on load.
+   Quiz answers are keyed by permanent item ids and the recap deck by card ids (content/quiz_ids.json), so
+   a later login can sync and merge mem safely. Rules and tests: guide/STORAGE_CHANGE_LOG.md. */
+const KEY=window.PREVIEW_KEY||'dsa-m1s1-v1',MEM_V=2;let mem={q:{},v:MEM_V},memLocked=false;
+function migrate(m){
+  if(!m.v){/* v1 to v2: the recap deck's place moves from its own key (card positions) into mem.deck (card ids) */
+    COURSE.parts.forEach(p=>(p.steps?p.steps.flatMap(s=>s.blocks):p.blocks).forEach(b=>{
+      if(b.k!=='board'||b.name!=='flash')return;const key=b.cfg.key||'deck',ids=b.cfg.cards.map((c,i)=>c.id||String(i));
+      let st=null;try{st=JSON.parse(localStorage.getItem('dsa-flash-'+key))}catch(e){}
+      if(!st||!Array.isArray(st.q))return;const f=x=>ids[x],cv=o=>({q:o.q.map(f).filter(Boolean),back:(o.back||[]).map(f).filter(Boolean),miss:(o.miss||[]).map(f).filter(Boolean),knew:o.knew||0,pos:o.pos||0,n:ids.length});
+      m.deck=m.deck||{};if(!m.deck[key])m.deck[key]={...cv(st),hist:(st.hist||[]).map(cv)}}));
+    m.v=2}
+  return m}
+const load=()=>{let s=null;try{s=localStorage.getItem(KEY)}catch(e){return}
+  let m=null;if(s){try{m=JSON.parse(s)}catch(e){}
+    if(!m||typeof m!=='object'){try{localStorage.setItem(KEY+'-broken',s)}catch(e){}m=null}}
+  m=m||{};if(m.v>MEM_V){mem=m;mem.q=mem.q||{};memLocked=true;return}/* saved by a newer version: read it, never overwrite it */
+  const v0=m.v;mem=migrate(m);mem.q=mem.q||{};if(s&&mem.v!==v0)try{localStorage.setItem(KEY,JSON.stringify(mem))}catch(e){}};
+const save=()=>{if(!memLocked)try{localStorage.setItem(KEY,JSON.stringify(mem))}catch(e){}checkWins()};
 load();
 const P=COURSE.parts,byId=Object.fromEntries(P.map(p=>[p.id,p]));
 const blocksOf=p=>p.steps?p.steps.flatMap(s=>s.blocks):p.blocks;
@@ -53,7 +69,7 @@ function home(){
     if(fin||(!on&&ids.length>=3))bt.disabled=true;root.append(bt)});
   if(picking)root.append(h('div',{class:'pickbar'},h('span',{},`${planNow().ids.length} of 3 picked`),h('button',{class:'btn pri sm',onclick:()=>{picking=false;home()}},'Done')));
   root.append(h('a',{class:'part',href:'#/rp/'+COURSE.module.id+'/s1'},h('span',{class:'dot '+(COURSE.module.segments[0].rp.every(rpDone)?'done':'')}),h('span',{class:'n'}),h('span',{class:'tt'},'Random practice: 2 problems')));
-  root.append(h('p',{class:'small muted',style:'margin-top:28px'},'Progress is saved in this browser only. ',h('button',{class:'btn sm',onclick:()=>{if(confirm('Clear all progress?')){mem={q:{},lang:mem.lang};save();try{Object.keys(localStorage).filter(k=>k.startsWith('dsa-flash-')).forEach(k=>localStorage.removeItem(k))}catch(e){}home()}}},'Reset progress')));
+  root.append(h('p',{class:'small muted',style:'margin-top:28px'},'Progress is saved in this browser only. ',h('button',{class:'btn sm',onclick:()=>{if(confirm('Clear all progress?')){mem={q:{},lang:mem.lang,v:MEM_V};save();try{Object.keys(localStorage).filter(k=>k.startsWith('dsa-flash-')).forEach(k=>localStorage.removeItem(k))}catch(e){}home()}}},'Reset progress')));
   if(!picking)animateHome(true)}
 
 /* Module page: the module's segments, each with its random practice pair, and the module's own 4 at the end. */

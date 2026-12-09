@@ -511,10 +511,20 @@ B.water=(el,cfg,ctx)=>{
 B.flash=(el,cfg,ctx)=>{
   const C=cfg.cards,box=h('div',{class:'board'},h('div',{class:'cap'},cfg.title||'Recap'),cfg.intro?h('p',{html:cfg.intro}):null);el.append(box);
   const main=h('div');box.append(main);
-  const KEY='dsa-flash-'+(cfg.key||'deck'),load=()=>{try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}};
+  /* The deck's place is saved in mem.deck[key] by card id (the v2 progress format), so adding, removing or
+     reordering cards keeps a learner's place: new cards join the end of the first pass, removed ones are skipped. */
+  const DK=cfg.key||'deck',ids=C.map((c,i)=>c.id||String(i)),ix=Object.fromEntries(ids.map((x,i)=>[x,i]));
+  const toIds=o=>({q:o.q.map(i=>ids[i]),back:o.back.map(i=>ids[i]),miss:o.miss.map(i=>ids[i]),knew:o.knew,pos:o.pos,n:C.length});
+  const fit=o=>{/* ids back to positions in today's deck */
+    const n=o.n||C.length,has=x=>x in ix,F=o.q.slice(0,n),R=o.q.slice(n),Fk=F.filter(has),add=ids.filter(x=>!Fk.includes(x));
+    let pos,Rk;if(o.pos<=n){pos=F.slice(0,o.pos).filter(has).length;Rk=R.filter(has)}
+    else{pos=Fk.length;Rk=R.slice(o.pos-n).filter(has);if(!add.length)pos=Fk.length}
+    return {q:Fk.concat(add,Rk).map(x=>ix[x]),back:(o.back||[]).filter(has).map(x=>ix[x]),miss:(o.miss||[]).filter(has).map(x=>ix[x]),knew:o.knew||0,pos}};
+  const same=o=>(o.n||C.length)===C.length&&o.q.slice(0,C.length).every(x=>x in ix);
+  const load=()=>{const o=mem.deck&&mem.deck[DK];if(!o||!Array.isArray(o.q))return null;const st=fit(o);st.hist=same(o)?(o.hist||[]).map(fit):[];return st};
   const play=(fresh,hist0)=>{const st=!fresh&&load();let q=st?st.q:C.map((_,i)=>i),back=new Set(st?st.back:[]),miss=new Set(st?st.miss:[]),knew=st?st.knew:0,pos=st?st.pos:0,flip=false,hist=hist0||(st&&st.hist)||[];
     const snap=()=>({q:q.slice(),back:[...back],miss:[...miss],knew,pos});
-    const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify({...snap(),hist:hist.slice(-20)}))}catch(e){}};
+    const keep=()=>{mem.deck=mem.deck||{};mem.deck[DK]={...toIds(snap()),hist:hist.slice(-20).map(toIds)};rawSave()};
     const undo=()=>{const h0=hist.pop();if(!h0)return;q=h0.q;back=new Set(h0.back);miss=new Set(h0.miss);knew=h0.knew;pos=h0.pos;flip=false;draw()};
     const tools=()=>{const u=h('button',{class:'btn ghost small',onclick:undo},'↶ Undo last card');if(!hist.length)u.disabled=true;
       return h('div',{class:'row ftools'},u,h('button',{class:'btn ghost small',onclick:()=>{hist.push(snap());play(true,hist)}},'Start over'))};
