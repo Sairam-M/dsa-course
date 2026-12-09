@@ -232,7 +232,6 @@ part("1.1", 1, "Order of growth", "Say which of two functions is bigger at a giv
     ["N log N", "a bit more than double", "good sorting"],
     ["N²", "become 4 times bigger", "a loop inside a loop"],
     ["2^N", "are squared (explode)", "trying every subset"]]},
-   soft("Say it in an interview", "“The input can be up to 10⁵, so I need roughly N log N or better. An N² solution is 10¹⁰ steps, which is over a minute, so I will not start with the nested loop.”"),
    nxt("Try the challenge", "challenge")),
   step("challenge", "Challenge",
    board("mystery", title="Name the growth family", intro=["Four mystery programs. You cannot see their code, only how many steps they take. Make N bigger and watch what the steps do, then name each one's family."],

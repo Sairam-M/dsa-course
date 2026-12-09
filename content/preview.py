@@ -9,7 +9,6 @@ def _c(h, *p): return {"k": "card", "h": h, "p": list(p)}
 def _learn_11(old):
     b = {x.get("name"): x for x in old["blocks"] if x["k"] == "board"}
     table = next(x for x in old["blocks"] if x["k"] == "table")
-    soft = next(x for x in old["blocks"] if x["k"] == "soft")
     nxt = next(x for x in old["blocks"] if x["k"] == "next")
     return [
         _c("Same answer, different speed", "Two programs can both give the right answer. On a big input, one finishes in a second and the other takes minutes.", "We want to know which is which <b>without running them</b>."),
@@ -21,7 +20,7 @@ def _learn_11(old):
         b["growth"],
         _c("Each family is a growth pattern", "Ignore the exact numbers. Watch what the steps do when <b>N doubles</b>."),
         table,
-        soft, nxt]
+        nxt]
 
 def apply(course):
     c = copy.deepcopy(course)
