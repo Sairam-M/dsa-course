@@ -1894,9 +1894,9 @@ function partViewFlow(id){
   nav();root.append(ft);window.scrollTo(0,0)}
 
 /* A deck of screens shown one at a time. sc[k] = {render(pane), gate: null or {msg, met(pane)->bool, watch}}. */
-function cardFlow(key,sc,box,last,lab){
+function cardFlow(key,sc,box,last,lab,endDot){
   mem.flow=mem.flow||{};mem.flowok=mem.flowok||{};let at=Math.min(mem.flow[key]||0,sc.length-1);
-  const dots=h('div',{class:'fdots','aria-hidden':'true'},sc.map(()=>h('i'))),cnt=h('span',{class:'small muted'});
+  const nd=endDot===false?sc.length-1:sc.length,dots=h('div',{class:'fdots','aria-hidden':'true'},sc.slice(0,nd).map(()=>h('i'))),cnt=h('span',{class:'small muted'});
   const stage=h('div',{class:'fstage'});
   const back=h('button',{class:'btn'},'Back'),go=h('button',{class:'btn pri fgo'});
   const why=h('span',{class:'fwhy small'}),skip=h('button',{class:'fskip small'},'Skip for now');
@@ -1930,7 +1930,7 @@ function quizFlow(p,s,box,ctx){
       its.some(i=>mem.q[i.id]==='miss')?h('p',{class:'small muted'},'Missed questions go to your revision list on the segment page.'):null));
     rest.forEach(b=>renderBlock(b,pane,p,ctx))},gate:null});
   const i=P.indexOf(p),np=P[i+1];
-  cardFlow(p.id+':quiz',sc,box,tl?{label:tl.label+' →',go:()=>{location.hash=tl.href}}:{label:np.title+' →',go:()=>{location.hash='#/p/'+np.id}},k=>k<n?`Question ${k+1} of ${n}`:'Done')}
+  cardFlow(p.id+':quiz',sc,box,tl?{label:tl.label+' →',go:()=>{location.hash=tl.href}}:{label:np.title+' →',go:()=>{location.hash='#/p/'+np.id}},k=>k<n?`Question ${k+1} of ${n}`:'Done',false)}
 window.addEventListener('hashchange',()=>document.body.classList.remove('flowing'));
 
 /* 1.1 challenge, guided: the prediction, then one mystery per screen, then a summary. */
@@ -1963,7 +1963,7 @@ function mysteryFlow(p,s,box,ctx){
   sc.push({render:pane=>{const n=st.filter(x=>x.res==='pass').length;
     pane.append(h('div',{class:'card'},h('h3',{},n===4?'Challenge done':'Challenge summary'),h('ul',{class:'tests'},st.map((x,i)=>h('li',{class:x.res==='pass'?'pass':'wait'},h('span',{class:'ic'},x.res==='pass'?'✓':'○'),`Mystery ${i+1}: ${x.res==='pass'?M[i].fam:'not named yet'}`)))));
     rest.forEach(b=>renderBlock(b,pane,p,ctx))},gate:null});
-  cardFlow(p.id+':chal',sc,box,{label:(nx?nx.label:'Done')+' →',go:()=>nx&&window.__goStep(nx.goto)},k=>k===0?'Warm-up':k<=4?`Mystery ${k} of 4`:'Done')}
+  cardFlow(p.id+':chal',sc,box,{label:(nx?nx.label:'Done')+' →',go:()=>nx&&window.__goStep(nx.goto)},k=>k===0?'Warm-up':k<=4?`Mystery ${k} of 4`:'Done',false)}
 
 /* App shell: home, part view, quiz renderer, revision queue. */
 const KEY=window.PREVIEW_KEY||'dsa-m1s1-v1';let mem={q:{}};
