@@ -19,7 +19,7 @@ with sync_playwright() as p:
         # Empty plan card, suggest 3
         pg.get_by_role('button', name='Suggest 3').click(); pg.wait_for_timeout(200)
         print('  plan:', getmem(pg)['plan']['ids'], '| overflow', over())
-        pg.screenshot(path=S + f'wins_plan_{tag}.png')
+        pg.screenshot(path=S + f'wins_plan_{tag}.png'); pg.evaluate("()=>{setPlan(['1.2']);home()}"); pg.screenshot(path=S + f'wins_plan1_{tag}.png'); pg.evaluate("()=>{setPlan(suggest3());home()}")
         # Finish 1.2 Learn + Challenge -> pill with plan count
         pg.goto(U + 'p/1.2'); pg.wait_for_timeout(300)
         pg.evaluate("()=>{markStep('1.2','learn');markStep('1.2','challenge')}"); pg.wait_for_timeout(700)
@@ -39,7 +39,7 @@ with sync_playwright() as p:
         print('  day done:', pg.locator('.dayd').inner_text() if pg.locator('.dayd').count() else None)
         pg.screenshot(path=S + f'wins_daydone_{tag}.png')
         # Pick mode
-        pg.get_by_role('button', name='Plan more').click(); pg.get_by_role('button', name='Pick parts').click(); pg.wait_for_timeout(200)
+        pg.get_by_role('button', name='Plan more').click(); pg.get_by_role('button', name='+ Add a part').first.click(); pg.wait_for_timeout(200)
         pg.locator('button.part.pick', has_text='Order of growth').count()
         pg.locator('button.part.pick', has_text='Space complexity').click(); pg.locator('button.part.pick', has_text='Array basics').click()
         pg.wait_for_timeout(200); print('  picked:', getmem(pg)['plan']['ids'], '| bar', pg.locator('.pickbar').inner_text().replace('\n', ' '), '| overflow', over())

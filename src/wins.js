@@ -88,21 +88,21 @@ function planNow(){const t=todayKey();let pl=mem.plan;if(!pl)return{d:t,ids:[],s
 const setPlan=ids=>{mem.plan={d:todayKey(),ids:ids.slice(0,3),struck:(planNow().struck||[]).filter(x=>ids.includes(x))};rawSave()};
 let picking=false;
 const suggest3=()=>P.filter(p=>prog(p)!==2&&!(p.tag&&/^(advanced|optional)/.test(p.tag))).slice(0,3).map(p=>p.id);
-function planCard(onPage){const pl=planNow(),card=h('div',{class:'card plan'});const pick=()=>{picking=true;if(onPage===home)home();else location.hash='#/s/1'};
+/* The plan looks like no other block: a dated header, a 3-step meter and three numbered slots (empty ones dashed). */
+function planCard(onPage){const pl=planNow(),card=h('section',{class:'plan','aria-label':'Today\'s plan'});const pick=()=>{picking=true;if(onPage===home)home();else location.hash='#/s/1'};
   const dn=pl.ids.filter(x=>prog(byId[x])===2).length,all=pl.ids.length&&dn===pl.ids.length;
-  card.append(h('div',{class:'ph'},h('h3',{},'Today\'s plan'),pl.ids.length?h('span',{class:'small muted'},`${dn} of ${pl.ids.length} done`):null));
-  if(!pl.ids.length&&!picking){card.append(h('p',{class:'small muted'},'Pick up to 3 parts to finish today. Each one is struck off when you finish it.'),
-    h('div',{class:'row'},h('button',{class:'btn sm',onclick:()=>{setPlan(suggest3());onPage()}},'Suggest 3'),h('button',{class:'btn sm ghost',onclick:pick},'Pick parts')));return card}
-  const ul=h('div',{class:'plist'});
+  const dt=new Date().toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+  const meter=h('div',{class:'pmeter','aria-label':`${dn} of ${pl.ids.length||3} done`});for(let k=0;k<3;k++)meter.append(h('i',{class:k<dn?'on':k<pl.ids.length?'set':''}));
+  card.append(h('div',{class:'ph'},h('div',{},h('div',{class:'pday'},'Today · '+dt),h('h3',{},'My plan')),meter));
+  const ul=h('ol',{class:'plist'});
   pl.ids.forEach(id=>{const p=byId[id];if(!p)return;const d=prog(p)===2,fresh=d&&!pl.struck.includes(id);
-    const li=h('div',{class:'pitem'+(d?' done':'')+(fresh?' fresh':''),'data-id':id},h('span',{class:'pbox','aria-hidden':'true'},d?'✓':''),
+    ul.append(h('li',{class:'pitem'+(d?' done':'')+(fresh?' fresh':''),'data-id':id},h('span',{class:'pbox','aria-hidden':'true'},d?'✓':''),
       h('a',{href:'#/p/'+id,class:'ptt'},h('span',{class:'pin'},h('span',{class:'pn'},/^S\./.test(id)?'':id+' '),p.title)),
-      d?null:h('button',{class:'px','aria-label':'Remove '+p.title+' from today\'s plan',onclick:()=>{setPlan(planNow().ids.filter(x=>x!==id));onPage()}},'×'));
-    ul.append(li)});
+      d?null:h('button',{class:'px','aria-label':'Remove '+p.title+' from today\'s plan',onclick:()=>{setPlan(planNow().ids.filter(x=>x!==id));onPage()}},'×')))});
+  if(!all)for(let k=pl.ids.length;k<3;k++)ul.append(h('li',{class:'pslot'},picking?h('span',{},k===pl.ids.length?'Tap a part below':''):h('button',{onclick:pick},'+ Add a part')));
   card.append(ul);
-  if(all)card.append(h('div',{class:'dayd'+(pl.ids.some(x=>!pl.struck.includes(x))?' fresh':'')},h('b',{},'Day done.'),' You finished everything you planned. ',h('button',{class:'btn sm ghost',onclick:()=>{setPlan([]);onPage()}},'Plan more')));
-  else if(picking)card.append(h('p',{class:'small muted'},'Tap parts below to add or remove them.'));
-  else if(pl.ids.length<3)card.append(h('div',{class:'row',style:'margin-top:8px'},h('button',{class:'btn sm ghost',onclick:pick},'Add parts')));
+  if(all)card.append(h('div',{class:'dayd'+(pl.ids.some(x=>!pl.struck.includes(x))?' fresh':'')},h('b',{},'Day done.'),' You finished everything you planned. ',h('button',{class:'btn sm',onclick:()=>{setPlan([]);onPage()}},'Plan more')));
+  else if(!pl.ids.length&&!picking)card.append(h('div',{class:'pfoot'},h('span',{},'Pick up to 3 parts to finish today.'),h('button',{class:'btn sm',onclick:()=>{setPlan(suggest3());onPage()}},'Suggest 3')));
   return card}
 /* After the segment page draws: pop the dots of newly finished parts, strike newly finished plan items. */
 function animateHome(dots){const W=mem.won||{},pl=planNow();
