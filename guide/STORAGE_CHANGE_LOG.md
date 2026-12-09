@@ -38,5 +38,5 @@ The old deck key `dsa-flash-m1s1-v2` is left in browsers for one release so a ro
 | 10 | A card added at the front of the deck: a learner mid-deck keeps their card, and the new card comes at the end of the first pass, once | Pass |
 | 11 | Reset progress clears answers, ticks and the deck, keeps the language; the deck restarts at card 1 | Pass |
 | 12 | `/preview/` keeps its own save; `test_preview_flow.py` output is identical except that the untouched live save now shows `"v":2` | Pass |
-| 13 | Every script in `tests/`, run on the old and the new build: output compared line by line | Same output on old and new for all 15 scripts, except `test_preview_flow.py` (test 12). `test_1_3_1_4.py` stops with the same error on both builds: it looks for a 1.3 button ("Largest value") that the board no longer has, so it predates this change |
+| 13 | Every script in `tests/`, run on the old and the new build: output compared line by line | Same output on old and new for all 15 scripts, except `test_preview_flow.py` (test 12). `test_1_3_1_4.py` stopped with the same error on both builds because it still used the old 1.3 and 1.4 examples (since moved to 1.6); it was updated to the current examples on 9 Dec and passes |
 | R | Rollback: the new save opened in the old build shows the same home, quiz, revise, practice and try pages | Pass |
