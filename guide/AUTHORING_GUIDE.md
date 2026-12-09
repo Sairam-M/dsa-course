@@ -258,9 +258,9 @@ Target practice lives in the try parts; random practice is the other half of Sai
 - **Segment titles for M1 S2 to S4** come from the Notion DB pages per segment; they are drafts for Sairam to rename.
 - **Notion exports (checked 8 Dec):** one per module (M1 `ad2059fb`, M2 `6da060cd`, M3 `f8a2b960`, M4 `ead142b2`, M5 `cc5bb79c`, M6 `f0cafb4c`). Each holds every DSA DB page of its module (Notion cuts long page names to 50 characters). Each zip also carries the whole DSA DB table (205 rows). Module 6 has 12 pages with no segment (Tarjan, max flow, Bellman-Ford and similar). Five small link-only subpages that wrap a GfG link (Find the Missing Number, BST from level order and three others) are not exported.
 
-## Celebrations and today's plan (built 9 Dec, waiting for Sairam's reaction)
+## Celebrations and today's plan (built 9 Dec, approved by Sairam the same day)
 
-Code in `src/wins.js`, styles at the end of `src/style.css`, test `tests/test_wins.py`. Preview every moment at `#/wins` (not linked from the app).
+Code in `src/wins.js`, styles at the end of `src/style.css`, test `tests/test_wins.py`. Preview every moment at `#/wins` (not linked from the app; Sairam found it helpful for reviewing, so keep it current when a moment changes).
 
 - **Three tiers, so a bigger win feels bigger.** Part finished (Learn and Challenge, or every quiz item, or a try part ticked): a small pill slides up at the bottom for 3 seconds with a sparkle, no popup; back on the segment page the part's dot pops. Segment checkpoint finished (every S.q item answered): a small card with a light confetti burst, three stats (parts finished, checkpoint right first try, problems tried) and "Start random practice" as the next step (Segment 2 is not built). Random practice set, timed round or module finished: a gold badge with rays and more confetti.
 - **Each moment fires once** (`mem.won`). Progress saved before this release is recorded silently, so nobody gets a burst on first load. Unticking and ticking again does not repeat it.
