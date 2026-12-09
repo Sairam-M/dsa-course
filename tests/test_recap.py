@@ -13,7 +13,7 @@ with sync_playwright() as p:
         print(W, pg.locator('h2').inner_text(), '|', pg.locator('.fprog').inner_text())
         pg.locator('.fcard').click(); pg.wait_for_timeout(50); pg.screenshot(path=f'/tmp/shots/recap_{W}.png', full_page=True)
         print('  back:', pg.locator('.face.back .ftext').inner_text())
-        for k in range(20):
+        for k in range(28):
             if k > 0: pg.locator('.fcard').click(); pg.wait_for_timeout(50)
             pg.get_by_role('button', name='✗ Not yet' if k in (3, 9) else '✓ Knew it', exact=True).click(); pg.wait_for_timeout(320)
         print('  again:', pg.locator('.fprog').inner_text())

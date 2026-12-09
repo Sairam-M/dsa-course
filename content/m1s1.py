@@ -427,13 +427,11 @@ part("1.2", 1, "Big O and simplifying", "Reduce an expression to its class and n
    nxt("Check yourself", "quiz")),
   step("quiz", "Quiz",
    quiz(
-    mcq("At N = 10, which term of 3N² + 100N + 7 is biggest?", "100N", ["3N²", "7", "They are equal"], f"100N = {100*10} and 3N² = {3*10*10}. Lower terms can win at small N, which is why Big O is about large N."),
     mcq("Reduce 3N² + 5N + 7.", "O(N²)", ["O(N)", "O(3N²)", "O(N³)"], "Keep N², drop the 3."),
     mcq("Reduce 100N + N log N.", "O(N log N)", ["O(N)", "O(N²)", "O(100N)"], "N log N grows faster than N, so it wins."),
     mcq("Reduce 5000.", "O(1)", ["O(5000)", "O(N)"], "A constant does not depend on N."),
     mcq("Reduce 2^N + N¹⁰.", "O(2^N)", ["O(N¹⁰)", "O(N)"], "Exponentials beat any fixed power eventually (at N = 100 the gap is already astronomical)."),
     multi("Which of these are the same as O(N²)? Select all.", ["5N² + 3", "N² + N", "N(N − 1) / 2"], ["N² log N", "2^N"], "Each of the first three reduces to N². N² log N is bigger."),
-    mcq("When N doubles, what happens to 3N²?", "It grows ×4", ["It grows ×6", "It grows ×2", "It grows ×12"], "3(2N)² = 12N² = 4 × 3N². The constant does not change the ×4."),
    ),
    {"k": "prompt", "h": "Want more questions?", "blurb": "Copy this prompt into your favourite AI chat to get a fresh set of questions on this topic.", "text": P_QUIZ("simplifying step counts to Big O", "Reduce an expression to its class and name the class.", "Include an expression where a lower term wins at small N, and one with an exponential.")}
   )])
@@ -462,9 +460,7 @@ part("1.3", 1, "Counting steps in code", "Give the Big O of a simple program and
     mcq("<code>grid</code> has r rows and c columns. Time complexity?", "O(r × c)", ["O(r)", "O(r²)", "O(r + c)"], "Every row is walked, and every cell in it: r × c. Two sizes, two letters.", code="for row in grid:\n    for cell in row:\n        total += cell"),
     mcq("<code>a</code> has n numbers, and k of them are negative. Time complexity?", "O(k × n)", ["O(n)", "O(k)"], "Only the k negative numbers start the inner loop of n steps. If every number could be negative, the worst case is O(n²), but k is what drives it.", code="for x in a:\n    if x < 0:\n        for y in a:\n            total += 1"),
     mcq("<code>a</code> has n numbers. Which variable grows?", "Only n: the 10 is fixed", ["n and 10: O(10 × n²)", "Nothing grows: O(1)", "n twice: O(n²)"], "The outer loop runs 10 times whatever the input is. 10 × n is O(n).", code="for d in range(10):\n    for x in a:\n        total += x"),
-    mcq("A loop prints x stars for each number x in <code>a</code>. <code>a</code> = [5, 1000000, 3]. Roughly how many stars?", f"{5 + 10**6 + 3:,}", ["3", "9", "3 × 3"], "Each number decides how long its own loop runs. Three numbers, but about a million steps: the values matter, not just the length."),
     mcq("A loop counts the letters of a string of length N into an array of 26, then prints the 26 counts. Time complexity?", "O(N)", ["O(N × 26)", "O(26)", "O(N²)"], "Counting is N steps. Printing is always 26, a constant. N + 26 is O(N)."),
-    mcq("Doubling n takes a program from 10,240 steps to 22,528. Which class fits?", "O(n log n)", ["O(n)", "O(n²)", "O(log n)"], f"The ratio is {22528/10240:.1f}: a bit more than ×2. That is n log n (1,024 × 10, then 2,048 × 11)."),
    ),
    {"k": "prompt", "h": "Want more questions?", "blurb": "Copy this prompt into your favourite AI chat to get a fresh set of questions on this topic.", "text": P_QUIZ("finding the Big O of loops by counting how often the innermost line runs", "Give the Big O of a simple program and name the variable that grows.", "Include a triangle loop, a halving loop, and a function with two input sizes.")}
   )])
@@ -506,8 +502,6 @@ part("1.4", 1, "Deceptive code and hidden costs", "Analyse a program by what it 
     mcq("What is the time complexity of this loop? The inner pointer j is never reset.", "O(n)", ["O(n²)", "O(n log n)", "O(1)"], "j only moves forward and never goes past n, so across the whole run the inner body executes at most n times. Total about 2n.", code="j = 0\nfor i in range(n):\n    while j < n and a[j] < a[i] + k:\n        j += 1"),
     mcq("What is the time complexity?", "O(n²)", ["O(n)", "O(n log n)"], "Each insert at the front shifts every element already there, so the k-th call costs about k. Sum is about n²/2.", code="for x in data:\n    out.insert(0, x)"),
     mcq("A loop runs i from 0 to n − 1. Inside, it finds the maximum of the whole array (<code>max(a)</code>, <code>Arrays.stream(a).max()</code>, <code>*max_element(...)</code>). Time complexity?", "O(n²)", ["O(n)", "O(1)"], "max(a) is a hidden loop of length n, run n times."),
-    mcq("This loop counts runs of equal neighbours. Time complexity?", "O(n)", ["O(n²)", "O(n log n)", "O(1)"], "j walks over each element exactly once in total, and i only jumps to where j stopped. A loop inside a loop, but n steps.", code=SIMPLE_CODE["runs"]),
-    mcq("Number of lines printed by <code>foo(5)</code>?", str(len(foo(5))), ["5", "10", "25"], "Rows 0 to 4 print 1 to 5 pairs: 1 + 2 + 3 + 4 + 5 = 15. One while loop, O(n²) work.", code="def foo(n):\n    i = j = 0\n    while i < n:\n        print(i, j)\n        if j < i:\n            j += 1\n        else:\n            i += 1\n            j = 0"),
     mcq("What is the time complexity?", "O(n²)", ["O(n)", "O(n log n)", "O(1)"], "Each removal from the front shifts every remaining element: (n − 1) + (n − 2) + … ≈ n²/2.", code="while nums:\n    nums.remove(nums[0])"),
     mcq("<code>a</code> has n items and <code>b</code> has m items (a list). Time complexity?", "O(n · m)", ["O(n)", "O(n + m)", "O(m)"], "<code>x in b</code> scans up to m items, n times. Two sizes, two letters.", code="for x in a:\n    if x in b:\n        print(x)"),
    ),
@@ -570,8 +564,6 @@ part("1.6", 1, "Deceptive code (advanced)", "Name the growth variable and the re
     mcq("In a sliding window, j moves right n times. i only moves right and never passes j. At most how many times can i move in total?", "n", ["n²", "n / 2", "log n"], "i starts at 0 and can never pass the end, so it moves at most n times over the whole run. Together with j that is about 2n steps: O(n)."),
     mcq("In C++, a loop does <code>s += ch</code> for n characters. Time complexity?", "O(n)", ["O(n²)", "O(n log n)", "O(1)"], "In C++, += appends in place; the string grows its buffer by doubling, so each append is O(1) on average. Only <code>s = s + ch</code> copies the whole string each time, which would be O(n²). Java’s String += does copy."),
     mcq("Counting sort on N numbers whose largest value is M. Time complexity?", "O(N + M)", ["O(N)", "O(M)", "O(N × M)"], "One loop over the N numbers to count them, one loop from 0 to M to write them out."),
-    mcq("The coin loop runs with 3 coins and amount A = 10⁶. Which number drives the work?", "The amount A", ["The 3 coins", "Neither, it is O(1)"], "The inner loop runs up to A times for each coin: about 3 × 10⁶ steps. O(C × A)."),
-    mcq("The subsets code runs on 20 items. About how many inner steps?", f"{2**20 - 1:,}", ["400", "20", "190"], "The list doubles every round: 2²⁰ − 1. Two loops, but not n²."),
     mcq("Radix sort on n = 10⁶ numbers, all below 1,000. How many rounds of the outer loop?", "3", ["10⁶", "1,000", "20"], "One round per digit of the largest value: 999 has 3 digits. Total about 3 × 2n element steps, O(n × d)."),
     mcq("Next greater element on a circular array of n numbers. At most how many pops in total?", "n", ["2n²", "n²", "log n"], "Each index is pushed once, so it can be popped at most once. The outer loop runs 2n times, the pops add at most n: O(n)."),
     mcq("You pop every element from a heap of n items. Time complexity?", "O(n log n)", ["O(n)", "O(log n)", "O(n²)"], "n pops, each walking down up to log₂ n levels to fix the heap."),
@@ -626,7 +618,6 @@ part("2.1", 2, "Array basics", "Name array terms and structure, state the advant
   step("quiz", "Quiz",
    quiz(
     mcq("Which of these belongs in one array?", "Five students' marks", ["One student's name, age and mark", "Some prices and some city names"], "An array holds the same kind of item in every box, so every box is the same size. Mixed information about one thing belongs in a record or object."),
-    mcq("An array has 8 elements. What are the valid indexes?", "0 to 7", ["1 to 8", "0 to 8", "1 to 7"], "Indexes start at 0, so the last is length − 1 = 7."),
     mcq("<code>marks</code> has 5 elements. What happens if you read <code>marks[5]</code>?", "An error or a garbage value: there is no box 5", ["It returns the last mark", "It returns 0"], "Boxes are numbered 0 to 4. Python and Java stop with an error. C++ does not check and reads whatever is in memory, which is worse."),
     mcq("<code>marks</code> starts at address 1000 and each int takes 4 bytes. What is the address of <code>marks[3]</code>?", str(1000+3*4), ["1003", "1016", "1004"], f"1000 + 3 × 4 = {1000+3*4}. Index × size, added to the start."),
     mcq("Why is reading a[i] O(1)?", "The address is computed directly from the index", ["The array is searched from the start", "Arrays are always sorted"], "Start + index × size is one calculation, regardless of array length."),
@@ -675,7 +666,6 @@ part("2.2", 2, "Search, insert and delete", "Say how sorted and unsorted arrays 
     mcq("Insert at the end of an unsorted array that has spare room. Cost?", "O(1)", ["O(n)", "O(log n)"], "Nothing needs to shift."),
     mcq("Insert into a sorted array, keeping it sorted. Worst case?", "O(n)", ["O(1)", "O(log n)"], "Finding the place is O(log n), but shifting can move all n elements."),
     mcq("You delete a given value from a sorted array. Binary search finds it in O(log n). What is the total cost?", "O(n)", ["O(log n)", "O(1)"], "Finding it is fast, but closing the gap shifts up to n elements. The slowest part decides."),
-    mcq("A job does one million inserts and then one search. Which array is better?", "Unsorted", ["Sorted", "Both cost the same"], "Appending is O(1) each. Keeping it sorted would shift on every insert, and the single search can afford O(n)."),
    ),
    {"k": "prompt", "h": "Want more questions?", "blurb": "Copy this prompt into your favourite AI chat to get a fresh set of questions on this topic.", "text": P_QUIZ("search, insert and delete in sorted and unsorted arrays", "Say how sorted and unsorted arrays differ for each operation, and give the complexity.", "Include a shift-count question and a question that compares two workloads.")},
    {"k": "link", "label": "Now try it yourself", "href": "#/p/2.2.1"}
@@ -824,7 +814,6 @@ part("2.4", 2, "Rotate on top of reverse", "Build rotate from reverse and give t
    nxt("Check yourself", "quiz")),
   step("quiz", "Quiz",
    quiz(
-    mcq("For [1, 2, 3, 4, 5, 6] this code gives?", str(_rng(_rng(_rng(A6, 0, 1), 2, 5), 0, 5)), ["[5, 6, 1, 2, 3, 4]", "[2, 1, 6, 5, 4, 3]", "[6, 5, 4, 3, 2, 1]"], "Reverse the first 2, reverse the rest, reverse all: a left rotation by 2.", code="reverse(a, 0, 1)\nreverse(a, 2, 5)\nreverse(a, 0, 5)"),
     mcq("Rotating one step at a time, k times, on n elements costs?", "O(n × k)", ["O(n)", "O(k)", "O(n + k)"], "Each one-step rotation shifts about n elements, and you do it k times."),
     mcq("Rotating [1..6] right by 2 is the same as rotating it left by how many?", str(6 - 2), ["2", "3", "6"], "Right by k equals left by n − k: 6 − 2 = 4."),
     mcq("Rotate [1, 2, 3, 4, 5, 6] left by 8. Result?", str(rot_left(A6, 8 % 6)), ["[1, 2, 3, 4, 5, 6]", "[5, 6, 1, 2, 3, 4]", "[3, 4, 5, 6, 1, 2, 7, 8]"], "8 % 6 = 2, so it is a left rotation by 2."),
@@ -1123,14 +1112,12 @@ part("3.2", 3, "Comparators", "Sort ascending, descending and with a custom rule
    nxt("Check yourself", "quiz")),
   step("quiz", "Quiz",
    quiz(
-    order(f"Sort these by length first, and A to Z when the lengths tie: {', '.join(QO)}. Put them in the final order.", QO_OUT, "Length 3: ant, bee (A to Z). Length 4: kiwi, plum. Length 5: grape."),
     mcq("What order does this give for [4, 1, 3, 2]?", "[4, 3, 2, 1]", ["[1, 2, 3, 4]", "[4, 1, 3, 2]"], "The key is the negative value, so larger numbers have smaller keys and come first.", code="sorted(a, key=lambda x: -x)"),
     mcq(f"Which rule gives the order <b>{', '.join(QW_RULE)}</b>?", "Longer words first; same length, A to Z", ["Shorter words first; same length, A to Z", "Longer words first; same length, Z to A", "A to Z only"], "banana (6), apple (5), then kiwi and plum (4) in A to Z order, then fig (3)."),
     mcq("Which rule does this code sort by?", "Longer words first; same length, A to Z", ["Shorter words first; same length, A to Z", "Longer words first; same length, Z to A", "A to Z only"], "The first level compares lengths the other way round, so longer comes first. The tie-break is plain A to Z.", code=QREAD),
     mcq("A Java comparator returns a <b>negative</b> number for compare(x, y). What does the sort do?", "Puts x before y", ["Puts y before x", "Treats x and y as equal", "Throws an error"], "Negative: x first. Positive: y first. Zero: a tie."),
     mcq("In C++, which comparator sorts big to small?", "return x > y;", ["return x >= y;", "return x < y;", "return x - y;"], "It must be true only when x must go first. >= is also true for equal items, which breaks sort’s rule; x - y is true for any two different numbers."),
     mcq(f"Students {', '.join(f'{n} {m}' for n, m in QST)}. Higher marks first, ties A to Z. Which plan works?", "Sort by the pair (minus marks, name)", ["Sort by the pair (marks, name), then reverse the whole order", "Sort by the pair (marks, name)", "Sort by minus marks only"], "Negating the marks flips only that level. Reversing the whole order flips both levels, so ties come out Z to A: Zoya before Arun. Marks alone does not do the tie-break: Python and Java keep tied students in the order they came in (Lina before Bala), and C++ sort promises no order."),
-    mcq(f"Sort {GFG_A1} by the order {GFG_A2}, unlisted numbers last and smallest first. What comes right after the two 8s?", "3", ["5", "9", "2"], f"Result: {GFG_OUT}. The listed numbers come in the order 2, 1, 8, 3, then 5, 6, 7, 9."),
     mcq("Why is <code>return x - y;</code> a risky Java comparator?", "x − y can overflow and flip its sign", ["It sorts big to small", "Java needs a boolean", "It is slower than Integer.compare"], "−2,000,000,000 − 2,000,000,000 overflows to 294,967,296, which says y goes first when x is smaller."),
    ),
    {"k": "prompt", "h": "Want more questions?", "blurb": "Copy this prompt into your favourite AI chat to get a fresh set of questions on this topic.", "text": P_QUIZ("sorting ascending, descending and with a custom rule: Python key functions, Java comparators, C++ comparators, tie-breaks, sorting by the order of another array", "Sort ascending, descending and with a custom rule.", "Include questions in Python, Java and C++, and at least two on tie-breaks")},
@@ -1281,10 +1268,7 @@ part("4.1", 4, "Input formats and events", "Read the different input formats for
    nxt("Check yourself", "quiz")),
   step("quiz", "Quiz",
    quiz(
-    mcq(f"A visitor log as two arrays: start = {Q1S}, end = {Q1E}, end not included. How many are inside at t = 4?", str(len(inside(Q1S, Q1E, 4))), ["0", "2", "3"], "Visitor 0 [2, 3) has left, visitor 1 [3, 6) is inside, visitor 2 [5, 7) has not arrived."),
-    multi(f"start = {Q2S} (included), end = {Q2E} (not included). Who is inside at t = 4?", ["Person 0", "Person 1"], ["Person 2", "No one"], "Person 0 is [2, 6) and person 1 arrives at 4. Person 2 arrives at 5."),
-    mcq("Same log. Who is inside at t = 7?", "Person 2 only", ["Persons 1 and 2", "Person 1 only", "No one"], "Person 1 is [4, 7): with the end not included, they are gone at 7. Person 2 is [5, 9)."),
-    order(f"starts = {Q3S}, ends = {Q3E}. Put the events in the order a timeline processes them (S = start, E = end).", Q3_ORD, "Sort all six times: 1, 2, 3, 4, 5, 6. Index pairs them: visitor 1 is [1, 2]."),
+    mcq(f"start = {Q2S} (included), end = {Q2E} (not included). Who is inside at t = 7?", "Person 2 only", ["Persons 1 and 2", "Person 1 only", "No one"], "Person 1 is [4, 7): with the end not included, they are gone at 7. Person 2 is [5, 9)."),
     mcq("Do the visits [07:15, 08:00] and [07:45, 08:30] overlap?", "Yes: both cover 07:45 to 08:00", ["No: they start at different times", "Only if the end is included", "No: the second starts after the first one’s start"], "The second starts at 07:45, before the first ends at 08:00, so 07:45 to 08:00 is shared."),
     mcq(f"The pairs {QP} as two arrays?", "starts = [4, 1, 2], ends = [9, 3, 8]", ["starts = [1, 2, 4], ends = [3, 8, 9]", "starts = [4, 9, 1], ends = [3, 2, 8]"], "Keep the order and split each pair: index i holds the i-th pair. Sorting each array separately breaks the pairs."),
     mcq("Two visits [1, 3] and [3, 5], ends included. How many are inside at t = 3?", "2", ["1", "0"], "With [s, e], the first visitor is still inside at 3 and the second has arrived. With [s, e) it would be 1."),
@@ -1336,7 +1320,6 @@ part("4.2", 4, "Sorting and traversal", "Pick the sort key and the traversal for
     mcq("Match each problem to its sort: merge intervals, most non-overlapping intervals, most open at once.", "start; end; events by time", ["end; start; events by time", "start; events by time; end", "events by time; end; start"], "Merge walks by start, keeping the most uses earliest end, and the count walks the events."),
     mcq("Merge [[1, 3], [3, 4], [6, 8]], where touching intervals merge. What is merged after each interval?", "[1, 3] → [1, 4] → [1, 4], [6, 8]", ["[1, 3] → [1, 3], [3, 4] → [1, 3], [3, 4], [6, 8]", "[1, 3] → [1, 3] → [1, 3], [6, 8]"], "[3, 4] touches [1, 3], so the end grows to 4. [6, 8] starts after 4: a new block."),
     mcq("Intervals with both ends included: [1, 5], [2, 6], [4, 8], [10, 12]. At which of these times are the most people present?", "4", ["1", "2", "10"], f"At 4, three intervals cover it: [1, 5], [2, 6], [4, 8]. At 1 only one, at 2 two, at 10 one."),
-    mcq("At most how many of [1, 5), [2, 6), [4, 8), [7, 9) are open together?", "3", ["2", "4"], "At t = 4: [1, 5), [2, 6) and [4, 8). [1, 5) has closed by 7."),
     mcq("After sorting meetings by start, which pairs must you check to know whether any two clash?", "Only each neighbouring pair", ["Every pair", "Only the first and last", "Only pairs with the same length"], "If any two clash, then some neighbouring pair clashes too: n − 1 checks after an O(n log n) sort."),
     mcq("Meetings [1, 3) and [3, 5). Do they clash?", "No", ["Yes"], "The first ends at 3, exactly when the second starts. With [s, e) nobody is in both at once."),
     mcq(f"Which key lets you keep the most meetings with no overlap from {', '.join(map(str, NO))}?", "End", ["Start", "Length"], f"By end: (2, 3), (3, 5), (5, 7) keeps {max_nonoverlap(NO, lambda x: x[1])}. By start, (1, 4) comes first and blocks two others: {max_nonoverlap(NO, lambda x: x[0])}."),
@@ -1497,7 +1480,6 @@ part("5.2", 5, "Triplets as two sum", "Reduce a bigger problem to two sum.",
     mcq("Total time for fix one + two sum (sort once, then one two-pointer pass per fixed number)?", "O(n²)", ["O(n)", "O(n³)", "O(n log n)"], "n fixed numbers, each with an O(n) pass. The O(n log n) sort is smaller."),
     mcq("How would you find four numbers that add up to a target?", "Fix two numbers with two loops, then two sum on the rest: O(n³)", ["Fix one number, then two sum on the rest: O(n²)", "Two pointers on the whole array: O(n)", "Sort, then binary search four times: O(log n)"], "Each extra number adds one more loop around the two sum: about n² pairs fixed, an O(n) pass each. Fixing one number leaves three to find, not two. (Fixing one and running 3Sum on the rest is the same method, O(n) × O(n²) = O(n³).)"),
     mcq("Array [−1, 0, 1, 2, −1, −4], target 0. Without skipping repeats, how many triplets does the method report?", str(len(triplets(Z, 0, False))), ["2", "4", "6"], f"It reports {', '.join(str(t) for t in triplets(Z, 0, False))}: (−1, 0, 1) comes out twice, once for each −1."),
-    mcq("Same array with repeats skipped. How many different triplets?", str(len(triplets(Z, 0, True))), ["1", "3", "4"], "(−1, −1, 2) and (−1, 0, 1)."),
    ),
    {"k": "prompt", "h": "Want more questions?", "blurb": "Copy this prompt into your favourite AI chat to get a fresh set of questions on this topic.", "text": P_QUIZ("reducing three sum and four sum to two sum: sort, fix one number, then two pointers on the rest", "Reduce a bigger problem to two sum.", "Include one question on skipping repeated values and one on the closest-sum variation.")},
    {"k": "link", "label": "Now try it yourself", "href": "#/p/5.2.1"}
@@ -1603,11 +1585,7 @@ part("6.1", 6, "Special sort", "Use extra information about the data to avoid a 
    nxt("Check yourself", "quiz")),
   step("quiz", "Quiz",
    quiz(
-    mcq("Sorted result of [2, 0, 1, 2, 0, 1, 1] by count and replace?", "[0, 0, 1, 1, 1, 2, 2]", ["[0, 0, 1, 1, 2, 2, 2]", "[2, 2, 1, 1, 1, 0, 0]"], "Two 0s, three 1s, two 2s."),
     mcq("Which fact lets count and replace beat a general sort?", "There are only a few possible values, and they are plain numbers", ["The array is nearly sorted", "The array is very long", "The values are all different"], "You need one counter per possible value, and writing back plain values must not lose anything."),
-    mcq("An array holds 1 to n. Where does the value 4 belong?", "Index 3", ["Index 4", "Index 0", "Wherever it is now"], "Value v belongs at index v − 1."),
-    mcq("An array holds the numbers 0 to n − 1. Where does the value 4 belong?", "Index 4", ["Index 3", "Index 5"], "Now the smallest value is 0, at index 0, so value v belongs at index v."),
-    mcq(f"Sending values home in {HM_A}: how many swaps in all?", str(_home_swaps(HM_A, 1)), ["7", "3", "6"], "Every swap sends one value home for good, and values already home never move. Here 5 swaps sort all 7."),
     mcq("The walk can stay at the same i for several swaps. Why is it still O(n)?", "Each swap settles one value for good, so there are at most n − 1 swaps in total", ["The inner loop runs at most twice", "i jumps ahead after each swap", "It is not O(n); it is O(n²)"], "Count the total work: at most n − 1 swaps plus n moves of i."),
    ),
    {"k": "prompt", "h": "Want more questions?", "blurb": "Copy this prompt into your favourite AI chat to get a fresh set of questions on this topic.", "text": P_QUIZ("special sort: count and replace for a few known values, and the index approach for the numbers 1 to n", "Use extra information about the data to avoid a general sort.", "Include one question on when count and replace is not allowed and one on the values 0 to n - 1.")},
@@ -1702,12 +1680,9 @@ part("7.1", 7, "Rearrange", "Use extra information to rearrange in place, and co
    nxt("Check yourself", "quiz")),
   step("quiz", "Quiz",
    quiz(
-    mcq(f"Move zeros in {RW_A} with r and w. What is the array after r has read the first 3 numbers (r = 0, 1, 2)?", " ".join(map(str, S3)), [" ".join(map(str, RW_A)), "3 5 0 0 8 0 2", "0 0 3 5 8 0 2"], "The 3 swaps into slot 0; the zeros at r = 0 and r = 2 are skipped."),
-    mcq("And after r = 3?", " ".join(map(str, S4)), [" ".join(map(str, S3)), "3 5 8 0 0 0 2"], "The 5 swaps into slot 1, and w moves to 2."),
     mcq("Time and extra space of the read and write pointer method?", "O(n) time, O(1) space", ["O(n²) time, O(1) space", "O(n) time, O(n) space"], "One pass, in place."),
     mcq("To put the evens first, which line changes in the move zeros code?", "The keep test: a[r] % 2 == 0 instead of a[r] != 0", ["The swap", "w += 1", "The loop"], "Only the rule for which numbers to keep changes."),
     mcq("In the 0s, 1s and 2s pass, mid reads a 2 and swaps it with hi. What next?", "Move hi in; mid stays to read the number that came back", ["Move both hi and mid", "Move mid only", "Move lo"], "The number from hi has not been read yet."),
-    mcq(f"Evens first in {RW_C1} with r and w. What comes out?", " ".join(map(str, _evens(RW_C1))), ["2 4 6 8 7 9 3", "2 4 6 8 9 3 7"], "The evens keep their order. The odds are swapped out of the way and end up 3, 9, 7, not 7, 9, 3."),
    ),
    {"k": "prompt", "h": "Want more questions?", "blurb": "Copy this prompt into your favourite AI chat to get a fresh set of questions on this topic.", "text": P_QUIZ("rearranging in place with a read pointer and a write pointer, and the lo/mid/hi pass for 0s, 1s and 2s", "Use extra information to rearrange in place, and come up with the visual logic yourself.", "Include one question that predicts the array after k steps and one on why mid stays after a swap with hi.")},
    {"k": "link", "label": "Now try it yourself", "href": "#/p/7.1.1"}
@@ -1794,7 +1769,6 @@ part("8.1", 8, "Container with most water", "Capstone: try it first, then see wh
    nxt("Check yourself", "quiz")),
   step("quiz", "Quiz",
    quiz(
-    mcq(f"Heights {WA}. What is the largest area?", str(_best(WA)), ["27", "35", "40"], "Between the 9 (index 1) and the 8 (index 5): width 4 × height 8 = 32."),
     mcq("Which pointer moves each step?", "The one at the shorter wall", ["The one at the taller wall", "Always the left one", "Both"], "The shorter wall limits the height. Any container using it with a closer partner is narrower and no taller."),
     mcq("Why can keeping the shorter wall never beat the current area?", "The width shrinks and the height is still capped by the shorter wall", ["The taller wall is always in the answer", "The loop would run too long"], "Area = width × the shorter wall. The width falls, and the cap stays at most the shorter wall."),
     mcq("Time and extra space of the two pointer solution?", "O(n) time, O(1) space", ["O(n²) time, O(1) space", "O(n log n) time, O(n) space"], "Each step moves a pointer; they meet after n − 1 steps."),
@@ -1815,17 +1789,24 @@ assert (10**5) ** 2 / 10**8 == 100   # card 1: n² at 10⁵ is about 100 seconds
 assert triplets(Z, 0, True) == [(-1, -1, 2), (-1, 0, 1)]
 RECAP = [
  ("1.1", "n can be up to 10⁵. Which time classes are fast enough?", "O(n log n) or better. n² is 10¹⁰ steps: about 100 seconds."),
+ ("1.1", "N doubles. The steps go ×2, a bit over ×2, or ×4. Which family is each?", "×2 is O(N), a bit over ×2 is O(N log N), ×4 is O(N²). An O(log N) program adds about one step."),
  ("1.2", "3n² + 100n + 7 in Big O?", "O(n²): keep the fastest-growing term and drop its constant."),
  ("1.3", "A loop that starts at i = n and halves i on each step. What does it cost?", "O(log n)."),
+ ("1.3", "Two loops one after the other, versus a loop whose inner loop runs i times?", "One after the other: n + n, so O(n). Inner runs i times: n(n − 1)/2, still O(n²)."),
  ("1.4", "A loop over the list with a membership check inside: Python <code>x in lst</code>, Java <code>lst.contains(x)</code>, C++ <code>std::find</code>. What does it cost?", "O(n²): the check hides a loop over the list."),
+ ("1.4", "A loop inside a loop, but the inner pointer j never goes back.", "O(n): j moves at most n times over the whole run, so about 2n steps."),
  ("1.5", "Extra space: reverse in place, or build a reversed copy?", "In place: O(1). A copy: O(n)."),
+ ("1.5", "Two hidden costs in extra space: a slice, and recursion.", "A slice copies: Python <code>a[1:]</code>, Java <code>Arrays.copyOfRange</code> and a new <code>vector</code> in C++ are all O(n). Recursion n calls deep keeps n frames on the call stack: O(n)."),
  ("2.2", "Search and insert: unsorted array versus sorted array?", "Unsorted: search O(n), insert at the end O(1). Sorted: search O(log n), insert O(n) for the shifting."),
  ("2.4", "Rotate left by k, in place?", "Reverse the first k, reverse the rest, reverse the whole array: O(n) time, O(1) space. Take k mod n first."),
  ("3.1", "The problem says “smallest difference”, “closest”, “duplicates” or “k-th smallest”.", "Sort first: close and equal values end up side by side, and the k-th smallest sits at index k − 1."),
+ ("3.1", "When does sorting first not help?", "When one pass already does it (the maximum, the sum), or when the answer needs the original positions (the index of the first repeat)."),
  ("4.1", "Do [1, 3] and [3, 5] overlap?", "It depends on whether the end is included. With [s, e] they share 3, so yes; with [s, e) the first has left at 3, so no. Ask before you choose &lt; or &lt;=."),
  ("3.2", "“Sort by length, then A to Z.”", "A custom rule with a tie-break level: in Python the key <code>(len(w), w)</code>; in Java and C++ a comparator that compares the lengths, then the words."),
+ ("3.2", "Comparator traps in Java and C++.", "Java: a negative result puts x first; use <code>Integer.compare(x, y)</code>, because <code>x - y</code> can overflow. C++: return true only when x must go first, so <code>x &gt; y</code>, never <code>x &gt;= y</code>."),
  ("4.2", "Intervals: merge the overlapping ones.", "Sort by start. If the next interval starts at or before the last block’s end, extend that block to the bigger end; otherwise start a new block."),
  ("4.2", "Do any two meetings clash?", "Sort by start and check neighbours only: n − 1 checks."),
+ ("4.2", "Keep the most meetings with no overlap.", "Sort by end. Keep a meeting when it starts at or after the end of the last one you kept."),
  ("4.2", "The most meetings going on at once.", "Events (time, +1 or −1), sorted, with a running count."),
  ("5.1", "A sorted array. Find a pair with a given sum.", "Two pointers at the two ends. Sum too small: move L right. Too big: move R left. O(n)."),
  ("5.2", "Three numbers with a given sum? Four?", "Sort, fix one, two sum on the rest for target − a[i]: O(n²). Four: fix two, O(n³)."),
@@ -1833,11 +1814,12 @@ RECAP = [
  ("6.1", "Sort an array that holds only 0s, 1s and 2s, as plain numbers.", "Count each value, then write them back in order: two passes, O(n). Not for items that carry other data."),
  ("6.1", "Sort an array that holds the numbers 1 to n, in place.", "Value v belongs at index v − 1. Swap a[i] to its home until the value at i is home, then move i. At most n − 1 swaps: O(n)."),
  ("7.1", "Move all zeros to the end, in place, keeping the order of the rest.", "w marks where the next non-zero goes; r reads each number once. A non-zero swaps to w and w moves on. O(n), O(1) space."),
+ ("7.1", "0s, 1s and 2s: mid reads a 2 and swaps it with hi. Does mid move?", "No. Move hi in; mid stays, because the number that came back from hi has not been read yet."),
  ("8.1", "Container with most water: which pointer moves?", "Start at both ends. Move the shorter wall: any container that keeps it is narrower and no taller. O(n)."),
 ]
-assert len(RECAP) == 20
-part("S.r", 9, "Segment recap", "Recall the key ideas of the segment before the checkpoint. Optional: about 4 minutes.",
- board("flash", key="m1s1", title="Flashcards", intro="One card per key idea. Answer in your head, flip, and be honest: a “Not yet” card comes back once at the end.",
+assert len(RECAP) == 28
+part("S.r", 9, "Segment recap", "Recall the key ideas of the segment before the checkpoint. Optional: about 5 minutes.",
+ board("flash", key="m1s1-v2", title="Flashcards", intro="One card per key idea. Answer in your head, flip, and be honest: a “Not yet” card comes back once at the end.",
        cards=[{"part": a, "front": f, "back": b} for a, f, b in RECAP]),
  tag="optional", kind="recap")
 
@@ -1857,6 +1839,9 @@ part("S.q", 9, "Segment checkpoint", "Mixed check across the whole segment. Miss
 ))
 
 # ---- finalize: ids on quiz items ----
+# Topic quizzes are optional (Sairam, 9 Dec): Continue skips them and the home list tags them. The checkpoint stays.
+for _p in PARTS:
+    if _p["id"] in ("1.q", "2.q"): _p["tag"] = "optional"
 for p in PARTS:
     for b in (p["blocks"] if not p.get("steps") else [x for s in p["steps"] for x in s["blocks"]]):
         if b["k"] == "quiz":

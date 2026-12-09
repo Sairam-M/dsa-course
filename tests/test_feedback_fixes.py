@@ -1,4 +1,5 @@
 from playwright.sync_api import sync_playwright
+import os
 U='file://' + os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'dist')) + '/index.html#/p/'
 with sync_playwright() as p:
   b=p.chromium.launch();pg=b.new_page(viewport={'width':360,'height':800})

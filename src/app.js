@@ -7,7 +7,7 @@ const P=COURSE.parts,byId=Object.fromEntries(P.map(p=>[p.id,p]));
 const blocksOf=p=>p.steps?p.steps.flatMap(s=>s.blocks):p.blocks;
 const items=p=>blocksOf(p).filter(b=>b.k==='quiz').flatMap(b=>b.items);
 const allItems=()=>P.flatMap(p=>items(p));
-const prog=p=>{if(p.kind==='recap')return mem.recap&&mem.recap[p.id]?2:0;if(p.kind==='try'){const ls=blocksOf(p).filter(b=>b.k==='prac').flatMap(b=>b.links);return ls.some(l=>mem.tried&&mem.tried[l.u])?2:0}const it=items(p);const n=it.filter(i=>mem.q[i.id]).length;return n===0?0:(n===it.length?2:1)};
+const prog=p=>{if(p.kind==='recap')return mem.recap&&mem.recap[p.id]?2:0;if(p.kind==='try'){const ls=blocksOf(p).filter(b=>b.k==='prac').flatMap(b=>b.links);return ls.some(l=>mem.tried&&mem.tried[l.u])?2:0}const it=items(p);const n=it.filter(i=>mem.q[i.id]).length;if(p.steps){/* the Quiz tab is optional: Learn and Challenge finish a part */const sd=s=>mem.sd&&mem.sd[p.id+':'+s.id];const need=p.steps.filter(s=>s.id==='learn'||s.id==='challenge');if(need.every(sd)||(it.length&&n===it.length))return 2;return(n||p.steps.some(sd))?1:0}return n===0?0:(n===it.length?2:1)};
 function rng(seed){let s=0;for(const c of seed)s=(s*31+c.charCodeAt(0))>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
 function shuffle(a,seed){const r=rng(seed),b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b}
 const root=document.getElementById('app');
@@ -131,7 +131,7 @@ function renderBlock(b,box,p,ctx){
   else if(b.k==='sig')box.append(h('div',{class:'card sig'},h('span',{class:'sigtag'},'Signals'),h('h3',{},b.h),b.p.map(t=>h('p',{html:t}))));
   else if(b.k==='soft')box.append(h('div',{class:'card soft'},h('h3',{},b.h),b.p.map(t=>h('p',{html:t}))));
   else if(b.k==='link')box.append(h('div',{class:'row',style:'margin:16px 0'},h('a',{class:'btn pri',href:b.href,style:'text-decoration:none'},b.label+' →')));
-  else if(b.k==='next'){const bt=h('button',{class:'btn pri',onclick:()=>{if(ctx&&ctx.reached)ctx.reached();window.__goStep(b.goto)}},b.label+' →');box.append(h('div',{class:'row',style:'margin:16px 0'},bt));
+  else if(b.k==='next'){const bt=h('button',{class:'btn pri',onclick:()=>{if(ctx&&ctx.reached)ctx.reached();window.__goStep(b.goto)}},b.label+' →');const tl=b.goto==='quiz'&&p.steps&&blocksOf(p).find(x=>x.k==='link'&&/^#\/p\/.*\.1$/.test(x.href)&&byId[x.href.slice(4)]&&byId[x.href.slice(4)].kind==='try');box.append(h('div',{class:'row',style:'margin:16px 0'},bt,tl?h('a',{class:'btn',href:tl.href,style:'text-decoration:none'},tl.label+' →'):null));
     if(ctx&&ctx.reached&&'IntersectionObserver' in window){const ob=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){ctx.reached();ob.disconnect()}});setTimeout(()=>ob.observe(bt),400)}}
   else if(b.k==='read')box.append(h('div',{class:'card read'},h('h3',{},'Read'),b.links.map(l=>h('a',{href:l.u,target:'_blank',rel:'noopener'},l.t+' ↗'))));
   else if(b.k==='prac'){mem.tried=mem.tried||{};
@@ -154,7 +154,7 @@ function partView(id){
     const label=(s)=>(mem.sd&&mem.sd[p.id+':'+s.id]?'✓ ':'')+s.label;
     const refresh=()=>{[...tabs.children].forEach((x,k)=>x.textContent=label(p.steps[k]));pb.firstChild.style.width=p.steps.filter(s=>mem.sd&&mem.sd[p.id+':'+s.id]).length/p.steps.length*100+'%'};
     window.__refreshTabs=refresh;
-    const show=i=>{box.innerHTML='';[...tabs.children].forEach((x,k)=>x.classList.toggle('on',k===i));const s=p.steps[i];
+    const show=i=>{box.innerHTML='';[...tabs.children].forEach((x,k)=>x.classList.toggle('on',k===i));const s=p.steps[i];if(s.id==='quiz')box.append(h('p',{class:'small muted'},'Optional. These questions help you check yourself; the part counts as finished without them.'));
       s.blocks.forEach(b=>renderBlock(b,box,p,{done:()=>markStep(p.id,s.id),reached:(s.id==='learn'||s.id==='practice')?()=>markStep(p.id,s.id):null}));if(tabs.dataset.u)window.scrollTo(0,tabs.offsetTop-10);tabs.dataset.u='1'};
     p.steps.forEach((s,i)=>tabs.append(h('button',{onclick:()=>show(i)},s.label)));
     window.__goStep=id=>show(p.steps.findIndex(s=>s.id===id));root.append(tabs,pb,box);show(0);refresh()}

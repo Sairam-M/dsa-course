@@ -26,7 +26,7 @@ Module 1 Segment 1, from Sairam's guide doc (`guide_doc_module_1_seg_1.pdf`, whi
 | 7.1 Rearrange | Use extra information to rearrange in place, and come up with the visual logic yourself (Obj 1): read and write pointers, and lo/mid/hi for 0s, 1s and 2s. Builds on two pointers from Topic 5 | Rebuilt + 7.1.1 |
 | 8.1 Container with most water | Capstone: try first; if stuck, read the solution and walk through it; mark for revisit (the guide's wording). Builds on the decision rule from Topic 5 | Rebuilt + 8.1.1 |
 
-Topic quizzes (1.q, 2.q) and the segment checkpoint (S.q) stay plain quizzes; missed items go to the revision queue. The optional segment recap (S.r, 20 flashcards, agreed with Sairam on 8 Dec) sits just before the checkpoint.
+Topic quizzes (1.q, 2.q) and the segment checkpoint (S.q) stay plain quizzes; missed items go to the revision queue. The optional segment recap (S.r, 28 flashcards: 20 agreed with Sairam on 8 Dec, 8 more from the quiz tag pass on 9 Dec) sits just before the checkpoint.
 
 ## LeetCode mapping
 
