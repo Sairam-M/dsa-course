@@ -84,7 +84,7 @@ A part has up to four tabs with a progress bar and a tick on each finished tab. 
 - Cards are short: a sentence or two, key terms in bold, concrete numbers.
 - Put a toy where the idea lands, not after a wall of text.
 - If the objective names a term, teach the term (2.1's first draft expected address arithmetic but never introduced the index).
-- Close with a "Say it in an interview" card only when the part gives the learner a real interview moment: two or three sentences they could say aloud while proposing an approach or defending its cost. It uses only what this part and earlier parts taught (claim, reason, time and space), and keeps good habits (name the brute force first, ask about the limits). Drop it where no such moment exists (Sairam, 9 Dec: a forced card reads as AI filler; 1.1 has no code yet, so its card was dropped).
+- Close with a "Say it in an interview" card only when the part gives the learner a real interview moment: two or three sentences they could say aloud while proposing an approach or defending its cost. It uses only what this part and earlier parts taught (claim, reason, time and space), and keeps good habits (name the brute force first, ask about the limits). Drop it where no such moment exists (Sairam, 9 Dec: a forced card reads as AI filler; 1.1 and 1.2 have no code yet and 2.1's card was a recited definition, so those three were dropped; the 9 Dec review also removed forward references (a hash set in 1.4, rotation in 2.3), three languages in one breath (3.2) and a false claim in 5.1).
 
 ## Build an idea in stages
 
