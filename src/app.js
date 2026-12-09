@@ -1,7 +1,7 @@
 /* App shell: home, part view, quiz renderer, revision queue. */
 const KEY='dsa-m1s1-v1';let mem={q:{}};
 const load=()=>{try{const s=localStorage.getItem(KEY);if(s)mem=JSON.parse(s)}catch(e){}};
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(mem))}catch(e){}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(mem))}catch(e){}checkWins()};
 load();
 const P=COURSE.parts,byId=Object.fromEntries(P.map(p=>[p.id,p]));
 const blocksOf=p=>p.steps?p.steps.flatMap(s=>s.blocks):p.blocks;
@@ -38,7 +38,7 @@ function home(){
   root.innerHTML='';root.append(topBar('← '+COURSE.module.title,'#/m/'+COURSE.module.id));
   const done=P.filter(p=>prog(p)===2).length;
   root.append(h('h1',{},COURSE.title),h('p',{class:'muted'},COURSE.sub),
-    langBar(),h('div',{class:'card'},h('p',{class:'small muted'},`${done} of ${P.length} parts finished`),h('div',{class:'bar'},h('i',{style:`width:${done/P.length*100}%`}))));
+    langBar(),h('div',{class:'card'},h('p',{class:'small muted'},`${done} of ${P.length} parts finished`),h('div',{class:'bar'},h('i',{style:`width:${done/P.length*100}%`}))),planCard(home));
   const miss=allItems().filter(i=>mem.q[i.id]==='miss').length;
   const nxt=P.find(p=>prog(p)!==2&&!(p.tag&&/^(advanced|optional)/.test(p.tag)));
   const row=h('div',{class:'row'});
@@ -46,9 +46,15 @@ function home(){
   if(miss)row.append(h('a',{class:'btn',href:'#/revise',style:'text-decoration:none'},`Revise ${miss} missed`));
   root.append(row);
   let cur=null;P.forEach(p=>{if(p.topic!==cur){cur=p.topic;root.append(h('div',{class:'topic'},h('div',{class:'small muted'},cur===9?'Wrap-up':'Topic '+cur),h('div',{class:'t'},cur===9?'Checkpoint':COURSE.topics[cur])))}
-    root.append(h('a',{class:'part'+(p.kind==='try'?' sub':''),href:'#/p/'+p.id},h('span',{class:'dot '+['','half','done'][prog(p)]}),h('span',{class:'n'},/^S\./.test(p.id)?'':p.id),h('span',{class:'tt'},p.title),p.tag?h('span',{class:'tag'},p.tag):null))});
+    const kids=[h('span',{class:'dot '+['','half','done'][prog(p)]}),h('span',{class:'n'},/^S\./.test(p.id)?'':p.id),h('span',{class:'tt'},p.title),p.tag?h('span',{class:'tag'},p.tag):null];
+    if(!picking){root.append(h('a',{class:'part'+(p.kind==='try'?' sub':''),href:'#/p/'+p.id},...kids));return}
+    const ids=planNow().ids,on=ids.includes(p.id),fin=prog(p)===2;
+    const bt=h('button',{class:'part pick'+(p.kind==='try'?' sub':'')+(on?' on':''),'aria-pressed':on?'true':'false',onclick:()=>{const cur=planNow().ids;if(cur.includes(p.id))setPlan(cur.filter(x=>x!==p.id));else if(cur.length<3)setPlan(cur.concat(p.id));const y=scrollY;home();scrollTo(0,y)}},...kids,h('span',{class:'padd'},fin?'Finished':on?'✓ Added':'+ Add'));
+    if(fin||(!on&&ids.length>=3))bt.disabled=true;root.append(bt)});
+  if(picking)root.append(h('div',{class:'pickbar'},h('span',{},`${planNow().ids.length} of 3 picked`),h('button',{class:'btn pri sm',onclick:()=>{picking=false;home()}},'Done')));
   root.append(h('a',{class:'part',href:'#/rp/'+COURSE.module.id+'/s1'},h('span',{class:'dot '+(COURSE.module.segments[0].rp.every(rpDone)?'done':'')}),h('span',{class:'n'}),h('span',{class:'tt'},'Random practice: 2 problems')));
-  root.append(h('p',{class:'small muted',style:'margin-top:28px'},'Progress is saved in this browser only. ',h('button',{class:'btn sm',onclick:()=>{if(confirm('Clear all progress?')){mem={q:{},lang:mem.lang};save();try{Object.keys(localStorage).filter(k=>k.startsWith('dsa-flash-')).forEach(k=>localStorage.removeItem(k))}catch(e){}home()}}},'Reset progress')))}
+  root.append(h('p',{class:'small muted',style:'margin-top:28px'},'Progress is saved in this browser only. ',h('button',{class:'btn sm',onclick:()=>{if(confirm('Clear all progress?')){mem={q:{},lang:mem.lang};save();try{Object.keys(localStorage).filter(k=>k.startsWith('dsa-flash-')).forEach(k=>localStorage.removeItem(k))}catch(e){}home()}}},'Reset progress')));
+  if(!picking)animateHome(true)}
 
 /* Module page: the module's segments, each with its random practice pair, and the module's own 4 at the end. */
 const rpDone=p=>!!(mem.rp&&mem.rp[p.u]&&mem.rp[p.u].t);
@@ -86,7 +92,7 @@ function modulePage(){const M=COURSE.module;window.__rpCount=null;
   const nxt=P.find(p=>prog(p)!==2&&!(p.tag&&/^(advanced|optional)/.test(p.tag)));const done=P.filter(p=>prog(p)===2).length;
   const row=h('div',{class:'row'});if(nxt)row.append(h('a',{class:'btn pri',href:'#/p/'+nxt.id,style:'text-decoration:none'},done?'Continue: '+nxt.id+' '+nxt.title:'Start with '+nxt.title));
   const miss=allItems().filter(i=>mem.q[i.id]==='miss').length;if(miss)row.append(h('a',{class:'btn',href:'#/revise',style:'text-decoration:none'},`Revise ${miss} missed`));
-  root.append(row);const sets=rpSets(M);
+  root.append(row);if(planNow().ids.length)root.append(planCard(modulePage));const sets=rpSets(M);
   M.segments.forEach((s,k)=>{const c=h('div',{class:'card seg'});
     c.append(h('div',{class:'small muted'},'Segment '+s.n),h('h3',{},s.title),h('p',{class:'small muted'},s.topics));
     if(s.built)c.append(h('div',{class:'bar',style:'margin:8px 0'},h('i',{style:`width:${done/P.length*100}%`})),
@@ -95,7 +101,7 @@ function modulePage(){const M=COURSE.module;window.__rpCount=null;
     c.append(rpButton(M,sets[k]));root.append(c)});
   const e=sets[sets.length-1];
   root.append(h('div',{class:'card seg'},h('div',{class:'small muted'},'End of '+M.title),h('h3',{},'Timed round'),h('p',{class:'small muted'},'4 problems, 25 minutes each.'),rpButton(M,e)));
-  root.append(h('p',{class:'small muted',style:'margin-top:28px'},'Progress is saved in this browser only.'));window.scrollTo(0,0)}
+  root.append(h('p',{class:'small muted',style:'margin-top:28px'},'Progress is saved in this browser only.'));window.scrollTo(0,0);animateHome(false)}
 function modulesPage(){root.innerHTML='';root.append(topBar('DSA course','#/'));
   root.append(h('h1',{},COURSE.title),h('p',{class:'muted'},'Pick a module.'));
   COURSE.modules.forEach(m=>{const inner=[h('div',{class:'small muted'},m.title),h('h3',{},m.sub)];
@@ -171,5 +177,5 @@ function revise(){
   const card=h('div',{class:'card'});root.append(card);miss.forEach(it=>renderQuiz(it,card,null,{revise:true}));
   root.append(h('div',{class:'ft'},h('span'),h('a',{class:'btn pri',href:'#/s/1',style:'text-decoration:none'},'Done')))}
 
-function route(){const H=location.hash;let m;if((m=H.match(/^#\/p\/(.+)$/)))partView(decodeURIComponent(m[1]));else if(H==='#/revise')revise();else if(H==='#/s/1')home();else if((m=H.match(/^#\/m\/(\d+)$/)))modulePage(+m[1]);else if((m=H.match(/^#\/rp\/(\d+)\/(\w+)$/)))rpPage(+m[1],m[2]);else modulesPage()}
+function route(){checkWins();const H=location.hash;let m;if(H!=='#/s/1')picking=false;if(H==='#/wins')return winsPreview();if((m=H.match(/^#\/p\/(.+)$/)))partView(decodeURIComponent(m[1]));else if(H==='#/revise')revise();else if(H==='#/s/1')home();else if((m=H.match(/^#\/m\/(\d+)$/)))modulePage(+m[1]);else if((m=H.match(/^#\/rp\/(\d+)\/(\w+)$/)))rpPage(+m[1],m[2]);else modulesPage()}
 window.addEventListener('hashchange',route);route();

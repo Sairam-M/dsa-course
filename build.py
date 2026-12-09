@@ -17,7 +17,7 @@ for p in m1s1.PARTS:
                 if it["k"] == "order": assert sorted(it["a"]) == sorted(it["items"])
 data = json.dumps(m1s1.COURSE, ensure_ascii=False).replace("</", "<\\/")
 css = (root / "src/style.css").read_text()
-js = "const COURSE=" + data + ";\n" + (root / "src/boards.js").read_text() + "\n" + (root / "src/app.js").read_text()
+js = "const COURSE=" + data + ";\n" + (root / "src/boards.js").read_text() + "\n" + (root / "src/wins.js").read_text() + "\n" + (root / "src/app.js").read_text()
 frag = f"""<title>DSA Foundations Lab</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="claude:viewport-fit-sides" content="cover">

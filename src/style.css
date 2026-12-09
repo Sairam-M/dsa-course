@@ -299,3 +299,65 @@ button.wcol{cursor:pointer}
 .rphow summary{cursor:pointer;font-family:"Bricolage Grotesque","Inter",system-ui,sans-serif;font-size:1.05rem;font-weight:600}
 .rphow[open] summary{margin-bottom:6px}
 .card>.rp:first-child{border-top:0;padding-top:0}
+/* Celebrations and today's plan (src/wins.js) */
+.spark{position:fixed;width:10px;height:10px;background:var(--hi);clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);pointer-events:none;z-index:70;animation:spark .75s ease-out forwards}
+@keyframes spark{0%{transform:translate(0,0) scale(.3) rotate(0);opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(1) rotate(90deg);opacity:0}}
+.winpill{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translate(-50%,24px);opacity:0;z-index:50;display:flex;gap:10px;align-items:center;background:var(--surface);border:1.5px solid var(--ok);border-radius:99px;padding:8px 18px 8px 8px;box-shadow:0 8px 28px rgba(0,0,0,.22);transition:opacity .25s,transform .3s cubic-bezier(.2,.9,.3,1.3);width:max-content;max-width:calc(100vw - 32px);cursor:pointer}
+.winpill.on{opacity:1;transform:translate(-50%,0)}
+.winpill .tick{flex:none;width:30px;height:30px;border-radius:50%;background:var(--ok);color:var(--bg);display:grid;place-items:center;font-weight:700}
+.winpill.big{border-color:var(--hi)}.winpill.big .tick{background:var(--hi);color:#1f2328}
+.winpill .pt{display:flex;flex-direction:column;min-width:0;line-height:1.3}
+.winpill .pt b{font-size:.92rem}.winpill .pt span{font-size:.82rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.winpill .pt .pp{color:var(--ok)}
+.winov{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.5);display:grid;place-items:center;padding:16px;animation:wfade .2s}
+.wincard{position:relative;width:100%;max-width:340px;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:22px 18px 18px;text-align:center;box-shadow:0 18px 48px rgba(0,0,0,.3);animation:wrise .4s cubic-bezier(.2,.9,.3,1.25)}
+.wincard h2{margin:4px 0 2px}
+.wincard .winic{display:inline-block;animation:wpop .5s .1s cubic-bezier(.2,.9,.3,1.5) backwards}
+.wincard .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0 10px}
+.wincard .stat{background:var(--bg);border-radius:10px;padding:8px 4px}
+.wincard .stat b{display:block;font-family:"Bricolage Grotesque","Inter",sans-serif;font-size:1.25rem}
+.wincard .stat span{display:block;font-size:.72rem;line-height:1.25;color:var(--muted)}
+.winbtns{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.winbtns .btn{width:100%;text-align:center}
+.wincard.wbadge{max-width:350px}
+.medal{position:relative;width:160px;height:160px;margin:-4px auto 2px;display:grid;place-items:center}
+.medal .rays{position:absolute;inset:0;border-radius:50%;background:repeating-conic-gradient(var(--hi) 0 7deg,transparent 7deg 22.5deg);opacity:.28;-webkit-mask:radial-gradient(circle,#000 35%,transparent 70%);mask:radial-gradient(circle,#000 35%,transparent 70%);animation:wspin 14s linear infinite}
+.medal .md{position:relative;animation:wmedal .7s .05s cubic-bezier(.2,.9,.3,1.4) backwards}
+.confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:65}
+.confetti i{position:absolute;width:7px;height:11px;border-radius:2px;margin:-5px 0 0 -3px;animation:wburst var(--t) cubic-bezier(.15,.7,.4,1) var(--d) forwards}
+@keyframes wburst{0%{transform:translate(0,0) rotate(0);opacity:1}75%{opacity:1}100%{transform:translate(var(--x),var(--y)) rotate(var(--r));opacity:0}}
+@keyframes wfade{from{opacity:0}}
+@keyframes wrise{from{opacity:0;transform:translateY(24px) scale(.94)}}
+@keyframes wpop{from{transform:scale(.2);opacity:0}}
+@keyframes wmedal{from{transform:scale(.3) rotate(-25deg);opacity:0}}
+@keyframes wspin{to{transform:rotate(360deg)}}
+.dot.pop{animation:wdot .55s cubic-bezier(.2,.9,.3,1.6)}
+@keyframes wdot{0%{transform:scale(.4)}60%{transform:scale(1.5)}100%{transform:scale(1)}}
+.plan .ph{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.plist{margin:6px 0 2px}
+.pitem{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.pitem:first-child{border-top:0}
+.pbox{flex:none;width:22px;height:22px;border-radius:6px;border:2px solid var(--line);display:grid;place-items:center;font-size:.8rem;font-weight:700;color:var(--bg);transition:background .25s,border-color .25s}
+.pitem.done .pbox{background:var(--ok);border-color:var(--ok)}
+.pitem .ptt{flex:1;min-width:0;color:inherit;text-decoration:none}
+.pitem .pn{color:var(--muted);font-size:.85rem}
+.pitem.done .ptt{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--ok);text-decoration-thickness:2px}
+.pitem.fresh .ptt{color:inherit;text-decoration:none;transition:color .45s}
+.pitem.fresh .pin{background:linear-gradient(var(--ok),var(--ok)) no-repeat 0 58%/0 2px;-webkit-box-decoration-break:clone;box-decoration-break:clone;transition:background-size .45s ease-out}
+.pitem.fresh.go .ptt{color:var(--muted)}.pitem.fresh.go .pin{background-size:100% 2px}
+.pitem.fresh:not(.go) .pbox{background:transparent;border-color:var(--line);color:transparent}
+.px{flex:none;width:36px;height:36px;border:0;background:none;color:var(--muted);font-size:1.2rem;border-radius:8px}
+.px:hover{background:var(--bg)}
+.dayd{margin-top:8px;padding:10px 12px;border-radius:10px;background:var(--ok-soft);font-size:.92rem}
+.dayd b{color:var(--ok)}
+.dayd.fresh{opacity:0;transform:translateY(6px);transition:opacity .4s,transform .4s}
+.dayd.fresh.go{opacity:1;transform:none}
+.dayd .btn{margin-left:4px}
+.part.pick{width:100%;text-align:left;font:inherit;color:inherit}
+.part.pick.sub{width:calc(100% - 28px)}
+.part.pick.on{border-color:var(--accent);background:var(--accent-soft)}
+.part.pick:disabled{opacity:.55;cursor:default}
+.padd{flex:none;font-size:.8rem;font-weight:600;color:var(--accent)}
+.part.pick:disabled .padd{color:var(--muted);font-weight:400}
+.pickbar{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:16px;padding:8px 8px 8px 16px;background:var(--surface);border:1px solid var(--accent);border-radius:99px;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+@media (prefers-reduced-motion:reduce){.winpill,.wincard,.winov,.wincard .winic,.medal .rays,.medal .md,.dot.pop,.pitem.fresh .ptt,.pitem.fresh .pin,.dayd.fresh{animation:none;transition:none}.pitem.fresh .pin{background-size:100% 2px}.dayd.fresh{opacity:1;transform:none}}

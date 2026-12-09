@@ -223,6 +223,7 @@ Plain words, short sentences, concrete numbers, key terms in bold. Feedback name
 | cmpbuild (results mode) | cfg.results keyed by the chosen option ids gives the output for non-sort code (4.1 events, 4.2 merge) |
 | tripick | 5.2 stage 1: tap any three numbers, see their sum, count triplets tried |
 | tripwalk | 5.2 fix one, then two sum: the fixed number, L and R on the numbers after it, the needed pair sum. Learn mode blocks a wrong move and explains it, finds one triplet and counts triplets settled. Challenge mode (cfg.scen tabs): record every different triplet; tests: all found, no repeats, every move has a reason (including Skip for a repeated fixed number) |
+| (wins.js) | Not a board: completion pill, segment card, badges and today's plan (see Celebrations) |
 | flash | Segment recap flashcards (`kind="recap"` part): a card deck with a 3D flip (question face, blue answer face), Knew it / Not yet slides the card away, progress bar, the end screen shows the score and links the Not yet cards' parts. Undo last card and Start over sit under the card and on the end screen; no swipe |
 | countfill | 6.1 count and replace: the learner types how many of each value, the board writes them back |
 | classify | X or not X: each item has chips for the options, a wrong pick explains itself (6.1 "which trick fits?") |
@@ -256,6 +257,15 @@ Target practice lives in the try parts; random practice is the other half of Sai
 - **Each problem:** "Problem n · difficulty · 25 min", the LeetCode link, an optional notes box (saved in the browser), "I tried it" and Revisit. The learner is not forced to write an approach (Sairam, 9 Dec); a try counts once "I tried it" is ticked. After the tick: the NeetCode video when one exists, else LeetCode's Solutions tab.
 - **Segment titles for M1 S2 to S4** come from the Notion DB pages per segment; they are drafts for Sairam to rename.
 - **Notion exports (checked 8 Dec):** one per module (M1 `ad2059fb`, M2 `6da060cd`, M3 `f8a2b960`, M4 `ead142b2`, M5 `cc5bb79c`, M6 `f0cafb4c`). Each holds every DSA DB page of its module (Notion cuts long page names to 50 characters). Each zip also carries the whole DSA DB table (205 rows). Module 6 has 12 pages with no segment (Tarjan, max flow, Bellman-Ford and similar). Five small link-only subpages that wrap a GfG link (Find the Missing Number, BST from level order and three others) are not exported.
+
+## Celebrations and today's plan (built 9 Dec, waiting for Sairam's reaction)
+
+Code in `src/wins.js`, styles at the end of `src/style.css`, test `tests/test_wins.py`. Preview every moment at `#/wins` (not linked from the app).
+
+- **Three tiers, so a bigger win feels bigger.** Part finished (Learn and Challenge, or every quiz item, or a try part ticked): a small pill slides up at the bottom for 3 seconds with a sparkle, no popup; back on the segment page the part's dot pops. Segment checkpoint finished (every S.q item answered): a small card with a light confetti burst, three stats (parts finished, checkpoint right first try, problems tried) and "Start random practice" as the next step (Segment 2 is not built). Random practice set, timed round or module finished: a gold badge with rays and more confetti.
+- **Each moment fires once** (`mem.won`). Progress saved before this release is recorded silently, so nobody gets a burst on first load. Unticking and ticking again does not repeat it.
+- **Today's plan:** a card on the segment page (and on the module page once it has parts). "Suggest 3" takes the next three parts Continue would pick; "Pick parts" turns the part list into add buttons with a sticky "n of 3 picked, Done" bar. Finished parts cannot be added. A finished part is struck through with a sparkle the next time the segment page shows; when every planned part is done the pill says "Today's plan done" and the card shows "Day done" with Plan more. On a new day, finished parts drop off and unfinished ones stay.
+- Colours come from the theme variables (`--ok`, `--hi`, `--accent`, `--fill`). With reduced motion on, nothing moves; the same pill, card and badge show still.
 
 ## Open items
 
