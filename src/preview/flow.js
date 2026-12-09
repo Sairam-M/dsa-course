@@ -14,10 +14,11 @@ function partViewFlow(id){
   const refresh=()=>[...tabs.children].forEach((x,k)=>x.classList.toggle('done',!!sdone(p.steps[k])));
   window.__refreshTabs=refresh;
   let cur=-1;
-  const show=i=>{cur=i;box.innerHTML='';[...tabs.children].forEach((x,k)=>{x.classList.toggle('on',k===i);x.setAttribute('aria-selected',String(k===i))});const s=p.steps[i];document.body.classList.toggle('flowing',s.id==='learn'||s.id==='quiz');
+  const show=i=>{cur=i;box.innerHTML='';[...tabs.children].forEach((x,k)=>{x.classList.toggle('on',k===i);x.setAttribute('aria-selected',String(k===i))});const s=p.steps[i];document.body.classList.toggle('flowing',s.id==='learn'||s.id==='quiz'||(s.id==='challenge'&&s.blocks.some(b=>b.k==='board'&&b.name==='mystery')));
     const ctx={done:()=>markStep(p.id,s.id),reached:(s.id==='learn'||s.id==='practice')?()=>markStep(p.id,s.id):null};
     if(hasCode(s))box.append(langBar());
     if(s.id==='learn')learnFlow(p,s,box,ctx);
+    else if(s.id==='challenge'&&s.blocks.some(b=>b.k==='board'&&b.name==='mystery'))mysteryFlow(p,s,box,ctx);
     else if(s.id==='quiz'&&s.blocks.some(b=>b.k==='quiz')){box.append(h('p',{class:'small muted fopt'},'Optional: the part counts as finished without it.'));quizFlow(p,s,box,ctx)}
     else s.blocks.forEach(b=>renderBlock(b,box,p,ctx))
     if(tabs.dataset.u)window.scrollTo(0,0);tabs.dataset.u='1'};
@@ -68,3 +69,35 @@ function quizFlow(p,s,box,ctx){
   const i=P.indexOf(p),np=P[i+1];
   cardFlow(p.id+':quiz',sc,box,tl?{label:tl.label+' →',go:()=>{location.hash=tl.href}}:{label:np.title+' →',go:()=>{location.hash='#/p/'+np.id}},k=>k<n?`Question ${k+1} of ${n}`:'Done')}
 window.addEventListener('hashchange',()=>document.body.classList.remove('flowing'));
+
+/* 1.1 challenge, guided: the prediction, then one mystery per screen, then a summary. */
+function mysteryFlow(p,s,box,ctx){
+  const cfg=s.blocks.find(b=>b.k==='board').cfg,pr=cfg.predict,rest=s.blocks.filter(b=>b.k!=='board'&&b.k!=='next'),nx=s.blocks.find(b=>b.k==='next');
+  const M=[{f:n=>5*Math.log2(n)+20,fam:'log N'},{f:n=>40*n+500,fam:'N'},{f:n=>3*n*Math.log2(n),fam:'N log N'},{f:n=>n*n/2+10*n,fam:'N²'}];
+  const FAM=['log N','N','N log N','N²','2^N'];
+  const say={'log N':'Doubling N adds only a few steps. That is logarithmic growth.','N':'Doubling N doubles the steps. That is linear growth.','N log N':'Doubling N a bit more than doubles the steps. That is N log N.','N²':'Doubling N makes the steps four times bigger. That is quadratic growth.'};
+  const st=M.map(m=>({rows:[{n:1024,v:m.f(1024)}],res:null}));
+  const sc=[{render:pane=>{const c=h('div',{class:'card fq'},h('h3',{},'Before you start'));
+      renderQuiz({id:'1.1-pred',k:'mcq',q:pr.q,o:pr.o,a:pr.a,why:pr.why},c,null);pane.append(c)},
+    gate:{msg:'Pick an answer to go on.',met:pane=>!!pane.querySelector('.msg')}}];
+  M.forEach((m,k)=>sc.push({render:pane=>{const S=st[k];
+      const tbl=h('div'),big=h('div',{class:'mgrew'}),fams=h('div',{class:'row mfams'}),coach=h('div',{class:'coach'}),lock=h('p',{class:'small muted'});
+      const draw=()=>{const R=S.rows;tbl.innerHTML='';tbl.append(h('table',{class:'tbl wrap num'},h('tr',{},h('th',{},'N'),h('th',{},'Steps'),h('th',{},'Steps grew')),
+          R.slice(-4).map(r=>h('tr',{},h('td',{},fmtC(r.n)),h('td',{},fmtC(r.v)),h('td',{},r.r?'× '+r.r.toFixed(2):'')))));
+        const last=R[R.length-1];big.innerHTML=last.r?`N doubled, the steps grew <b>× ${last.r.toFixed(2)}</b>`:'Press Double N to see how the steps grow.';
+        const ready=R.length>=3;fams.querySelectorAll('button').forEach(b=>{b.disabled=!ready||S.res==='pass'});lock.textContent=ready?'':`Double N ${3-R.length} more time${R.length===2?'':'s'} first.`};
+      FAM.forEach(f=>fams.append(h('button',{class:'btn',onclick:()=>{const last=S.rows[S.rows.length-1];
+        if(f===m.fam){S.res='pass';coach.className='coach good';coach.innerHTML=`Yes, ${f}. ${say[f]}`}
+        else{S.res='fail';coach.className='coach bad';coach.innerHTML=`Not ${f}. When N doubled, the steps grew × ${last.r.toFixed(2)}. Barely moves is log N, about × 2 is N, a bit over × 2 is N log N, about × 4 is N².`}
+        draw();if(st.every(x=>x.res==='pass'))ctx.done()}},f)));
+      const dbl=h('button',{class:'btn pri',onclick:()=>{const R=S.rows,pv=R[R.length-1];const n=pv.n*2,v=m.f(n);R.push({n,v,r:v/pv.v});draw()}},'Double N');
+      const rs=h('button',{class:'btn',onclick:()=>{S.rows=[S.rows[0]];draw()}},'Reset');
+      const hint=h('button',{class:'fskip small'},'Hint');hint.onclick=()=>{coach.className='coach';coach.innerHTML='Ignore the step counts. Only the last column matters: how many times bigger do the steps get each time N doubles?'};
+      pane.append(h('div',{class:'card fm'},h('h3',{},`Mystery ${k+1}`),h('p',{class:'muted small'},'You cannot see the code, only how many steps it takes.'),
+        h('div',{class:'mstep'},h('span',{class:'mn'},'1'),h('span',{},'Double N a few times and watch the steps.')),h('div',{class:'row'},dbl,rs),big,tbl,
+        h('div',{class:'mstep'},h('span',{class:'mn'},'2'),h('span',{},'Name its growth family.')),fams,lock,coach,hint));draw()},
+    gate:{msg:'Name the family to go on.',met:()=>st[k].res==='pass'}}));
+  sc.push({render:pane=>{const n=st.filter(x=>x.res==='pass').length;
+    pane.append(h('div',{class:'card'},h('h3',{},n===4?'Challenge done':'Challenge summary'),h('ul',{class:'tests'},st.map((x,i)=>h('li',{class:x.res==='pass'?'pass':'wait'},h('span',{class:'ic'},x.res==='pass'?'✓':'○'),`Mystery ${i+1}: ${x.res==='pass'?M[i].fam:'not named yet'}`)))));
+    rest.forEach(b=>renderBlock(b,pane,p,ctx))},gate:null});
+  cardFlow(p.id+':chal',sc,box,{label:(nx?nx.label:'Done')+' →',go:()=>nx&&window.__goStep(nx.goto)},k=>k===0?'Warm-up':k<=4?`Mystery ${k} of 4`:'Done')}

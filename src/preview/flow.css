@@ -34,10 +34,11 @@ body.flowing #app{padding-bottom:160px}body.flowing .ft{display:none}
 .langbar+.card,.langbar{margin-top:0}
 @media (prefers-reduced-motion:reduce){.fpane.inR,.fpane.inL{animation:none}.fdots i{transition:none}}
 body.flowing .winpill{bottom:calc(84px + env(safe-area-inset-bottom))}
-.fgate{display:none;max-width:728px;margin:0 auto 8px;align-items:center;justify-content:space-between;gap:10px}
+.fgate{display:none;max-width:728px;margin:0 auto 2px;align-items:center;justify-content:flex-end;gap:10px}
+.fwhy{display:none}
 .fnext.gated .fgate{display:flex}
 .fwhy{color:var(--muted)}
-.fskip{background:none;border:0;color:var(--accent);text-decoration:underline;padding:6px 0;flex:none}
+.fskip{background:none;border:0;color:var(--muted);text-decoration:underline;padding:4px 0;flex:none}
 .fnext .btn.pri:disabled{opacity:.4}
 .fq{margin-top:8px}.fq .q{padding-top:6px}
 .fopt{margin:0 0 8px}
@@ -47,3 +48,14 @@ body.flowing .winpill{bottom:calc(84px + env(safe-area-inset-bottom))}
 :root[data-theme="dark"]{--edge:#666666}
 .btn,.opt,.icon,.langbar button,.tabs button{border-color:var(--edge)}
 .btn.sel,.opt.on,.btn:hover,.opt:hover:not(:disabled){border-color:var(--accent)}
+.fm h3{font-size:1.3rem}
+.mstep{display:flex;gap:10px;align-items:center;margin:16px 0 8px;font-weight:600}
+.mn{width:24px;height:24px;border-radius:50%;background:var(--fill);color:var(--accent-ink);display:grid;place-items:center;font-size:.8rem;flex:none}
+.mgrew{margin:12px 0 4px;font-size:1.02rem}
+.mfams .btn{min-width:56px}
+.fm .tbl{margin-top:4px}
+/* card edges a little stronger too */
+:root{--cardedge:#D4D4D4}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--cardedge:#3C3C3C}}
+:root[data-theme="dark"]{--cardedge:#3C3C3C}
+.card:not(.soft):not(.sig),.board{border-color:var(--cardedge)}
