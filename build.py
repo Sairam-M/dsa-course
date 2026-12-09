@@ -32,4 +32,13 @@ frag = f"""<title>DSA Foundations Lab</title>
 (root / "docs").mkdir(exist_ok=True)
 (root / "docs/index.html").write_text("<!doctype html><html lang=en><head><meta charset=utf-8>" + frag + "</head></html>")  # GitHub Pages
 (root / "docs/.nojekyll").write_text("")
+# Preview of the one-card-at-a-time design: docs/preview/ only, the live page above is unchanged
+import preview
+pc = preview.apply(m1s1.COURSE)
+pdata = json.dumps(pc, ensure_ascii=False).replace("</", "<\\/")
+pjs = "window.PREVIEW_KEY='dsa-m1s1-preview';\nconst COURSE=" + pdata + ";\n" + (root / "src/boards.js").read_text() + "\n" + (root / "src/wins.js").read_text() + "\n" + (root / "src/preview/flow.js").read_text() + "\n" + (root / "src/app.js").read_text()
+pfrag = frag.replace("<title>DSA Foundations Lab</title>", "<title>Preview: DSA Foundations Lab</title>").replace(css, css + (root / "src/preview/flow.css").read_text()).replace(js, pjs)
+(root / "docs/preview").mkdir(exist_ok=True)
+(root / "docs/preview/index.html").write_text("<!doctype html><html lang=en><head><meta charset=utf-8><meta name=robots content=noindex>" + pfrag + "</head></html>")
+(root / "dist/preview.html").write_text("<!doctype html><html lang=en><head><meta charset=utf-8>" + pfrag + "</head></html>")
 print("parts", len(m1s1.PARTS), "quiz items", n, "bytes", len(frag))

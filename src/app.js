@@ -1,5 +1,5 @@
 /* App shell: home, part view, quiz renderer, revision queue. */
-const KEY='dsa-m1s1-v1';let mem={q:{}};
+const KEY=window.PREVIEW_KEY||'dsa-m1s1-v1';let mem={q:{}};
 const load=()=>{try{const s=localStorage.getItem(KEY);if(s)mem=JSON.parse(s)}catch(e){}};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(mem))}catch(e){}checkWins()};
 load();
@@ -153,6 +153,7 @@ function renderBlock(b,box,p,ctx){
 let nav=()=>{};
 function partView(id){
   const p=byId[id];if(!p){location.hash='#/s/1';return}
+  if(COURSE.flow&&COURSE.flow.includes(id)&&p.steps)return partViewFlow(id);
   root.innerHTML='';root.append(topBar());
   root.append(h('div',{class:'crumb'},p.topic===9?'Checkpoint':`Topic ${p.topic}: ${COURSE.topics[p.topic]}`),h('h2',{},(/^S\./.test(p.id)?'':p.id+' ')+p.title),h('div',{class:'obj'},h('b',{},'Objective'),p.obj),p.kind==='try'||p.kind==='recap'?'':langBar());
   const box=h('div');
