@@ -38,9 +38,10 @@ with sync_playwright() as p:
   sk=pg.get_by_role('button',name='Skip and just play')
   if sk.count(): sk.first.click()
   print('2.1 boxes:',pg.locator('.board .cells .cell').count())
-  inps=pg.locator('.board input.numin');last=inps.count()-1
-  inps.nth(last).fill('5');pg.locator('.board li').nth(last).get_by_role('button',name='Check').click();print(' answer before add:',co())
+  last=pg.locator('.board ul.tests > li').last  # the tasks are choice buttons now
+  last.get_by_role('button',name='5',exact=True).click();print(' answer before add:',co())
   bo('Add a student').click();print(' boxes after add:',pg.locator('.board .cells .cell').count())
+  last.get_by_role('button',name='5',exact=True).click();print(' answer after add:',co())
   bo('Learn').click();bo('Challenge').click();pg.wait_for_timeout(200)
   sk=pg.get_by_role('button',name='Skip and just play')
   if sk.count(): sk.first.click()
@@ -54,7 +55,7 @@ with sync_playwright() as p:
   # 2.2 workloads counts hidden on wrong
   pg.goto(U+'2.2');pg.wait_for_timeout(400);bo('Challenge').click();pg.wait_for_timeout(200)
   job=pg.locator('.job').first;job.get_by_role('button',name='Unsorted array').click();print('2.2 wrong shows counts?',repr(job.locator('p.small').inner_text()[:40]))
-  job.get_by_role('button',name='Sorted array').click();print(' right shows:',job.locator('p.small').inner_text()[:60])
+  job.get_by_role('button',name='Sorted array',exact=True).click();print(' right shows:',job.locator('p.small').inner_text()[:60])
   # 1.4 ask, 1.3 halving
   pg.goto(U+'1.4');bo('Challenge').click();bo('Two loops, one pass').click();print('1.4 ask:',pg.locator('.board p.small.muted').first.inner_text())
   pg.goto(U+'1.3');pg.wait_for_timeout(300);bo('Halving').click();bo('n = 1,024').click();bo('n = 2,048').click();print('1.3 halving:',pg.locator('.board .coach').first.inner_text())
